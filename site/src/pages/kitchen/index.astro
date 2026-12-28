@@ -1,0 +1,79 @@
+---
+// Every component on one page, from one list. Add a line here when you add a component.
+import Page from "ui-baseline/layouts/Page.astro";
+import PageHead from "ui-baseline/layouts/PageHead.astro";
+import { DataTable } from "ui-baseline/ui/data-table";
+import QuerySwitch from "../../components/QuerySwitch.astro";
+import { site } from "../../data/site-nav";
+
+const to = (path: string) => `${site.home}${path}`;
+const JS = { none: "None", script: "A few lines", maybe: "Only if hydrated", island: "Island" };
+/** name · the title of its demo ("" for the top of the page) · .astro file · React file · what it ships */
+type Line = [name: string, demo: string, astro: string, react: string, js: keyof typeof JS];
+const areas: { area: string; title: string; lines: Line[] }[] = [
+  { area: "actions", title: "Buttons", lines: [
+    ["Button", "Button", "Button", "button", "none"], ["Icon button", "Icon button and groups", "", "button", "maybe"], ["Button group", "Icon button and groups", "", "button", "maybe"],
+  ] },
+  { area: "text", title: "Text", lines: [
+    ["Title block", "Title block", "TitleBlock", "text", "none"], ["Heading", "Heading", "Heading", "text", "none"], ["Kicker", "Kicker, deck, lede, meta", "Kicker", "text", "none"], ["Dek", "Kicker, deck, lede, meta", "Dek", "text", "none"], ["Lede", "Kicker, deck, lede, meta", "Lede", "text", "none"], ["Meta", "Kicker, deck, lede, meta", "Meta", "text", "none"],
+    ["Section label", "Section label", "SectionLabel", "text", "none"], ["Prose", "Prose", "Prose", "text", "none"], ["List", "Lists", "List", "text", "none"], ["Inline list", "Lists", "InlineList", "text", "none"], ["Topic list", "Topic list", "TopicList", "text", "none"], ["Facts", "Facts", "Facts", "text", "none"],
+    ["Separator", "Separators", "Separator", "text", "none"], ["Section break", "Separators", "SectionBreak", "text", "none"], ["Keyboard key", "Keys", "Kbd", "text", "none"],
+  ] },
+  { area: "display", title: "Display", lines: [
+    ["Stat", "Stat", "Stat", "card", "none"], ["Delta", "Stat", "Delta", "card", "none"], ["Stat row", "Stat row", "StatRow", "card", "none"], ["Card", "Card", "Card", "card", "none"], ["Meter", "Meter and bar list", "Meter", "bars", "none"], ["Bar list", "Meter and bar list", "BarList", "bars", "none"],
+    ["Tag", "Tag, chip, swatch", "Tag", "tag", "none"], ["Chip", "Tag, chip, swatch", "Chip", "tag", "none"], ["Swatch", "Tag, chip, swatch", "Swatch", "tag", "none"], ["Alert", "Alert", "Alert", "alert", "none"], ["Callout", "Callout", "Callout", "alert", "none"], ["Item", "Item", "Item", "item", "none"], ["Item group", "Item", "ItemGroup", "item", "none"],
+    ["Avatar", "Avatar", "Avatar", "avatar", "none"], ["Avatar group", "Avatar", "AvatarGroup", "avatar", "none"], ["Skeleton", "Waiting", "Skeleton", "feedback", "none"], ["Spinner", "Waiting", "Spinner", "feedback", "none"], ["Progress", "Waiting", "Progress", "feedback", "none"], ["Empty", "Empty", "Empty", "feedback", "none"],
+    ["Code block", "Code block", "CodeBlock", "code", "script"], ["Figure", "Figure, pull figure, aspect ratio", "Figure", "figure", "none"], ["Pull figure", "Figure, pull figure, aspect ratio", "PullFigure", "figure", "none"], ["Aspect ratio", "Figure, pull figure, aspect ratio", "AspectRatio", "figure", "none"], ["Icon", "", "Icon", "icon", "none"],
+  ] },
+  { area: "forms", title: "Forms", lines: [
+    ["Field", "Text fields", "Field", "field", "none"], ["Text input", "Text fields", "Input", "input", "none"], ["Text area", "Text fields", "", "input", "island"], ["Search input", "Text fields", "", "input", "island"], ["Input group", "Joined inputs", "", "input", "island"], ["Number field", "Number field", "", "number-field", "island"],
+    ["Checkbox", "Checkbox, radio, switch", "Checkbox", "checkbox", "none"], ["Checkbox group", "Checkbox, radio, switch", "", "checkbox", "island"], ["Radio group", "Checkbox, radio, switch", "", "radio-group", "island"], ["Switch", "Checkbox, radio, switch", "", "switch", "island"], ["Toggle", "Toggle and toggle group", "", "toggle", "island"], ["Toggle group", "Toggle and toggle group", "", "toggle", "island"],
+    ["Slider", "Slider", "", "slider", "island"], ["Step slider", "Step slider", "", "slider", "island"],
+  ] },
+  { area: "pickers", title: "Pickers", lines: [
+    ["Multiselect", "Multiselect", "", "multi-select", "island"], ["Combobox", "Find one", "", "combobox", "island"], ["Native select", "Select", "NativeSelect", "select", "none"], ["Select", "Select", "", "select", "island"], ["Date and time input", "Dates", "", "date-picker", "island"], ["Calendar", "Dates", "", "date-picker", "island"], ["Date picker", "Dates", "", "date-picker", "island"], ["Date range picker", "Dates", "", "date-picker", "island"], ["Command palette", "Command palette", "", "command", "island"],
+  ] },
+  { area: "overlays", title: "Overlays", lines: [
+    ["Docked sheet", "Docked sheet", "", "sheet", "island"], ["Sheet", "Sheet", "", "sheet", "island"], ["Dialog", "Dialog", "Dialog", "dialog", "script"], ["Alert dialog", "Dialog", "", "dialog", "island"], ["Dropdown menu", "Menus", "", "dropdown-menu", "island"], ["Context menu", "Menus", "", "context-menu", "island"], ["Popover", "Popover", "Popover", "popover", "none"], ["Tooltip", "Tooltip and hover card", "Tooltip", "tooltip", "none"], ["Hover card", "Tooltip and hover card", "", "hover-card", "island"], ["Toast", "Toast", "", "toast", "island"],
+  ] },
+  { area: "navigation", title: "Navigation", lines: [
+    ["Navigation menu", "Navigation menu", "", "navigation-menu", "island"], ["Tabs", "Tabs", "Tabs", "tabs", "script"], ["Accordion", "Accordion", "Accordion", "accordion", "none"], ["Carousel", "Carousel", "", "carousel", "island"], ["Resizable panes", "Resizable panes", "", "resizable", "island"], ["Sidebar", "Sidebar", "", "sidebar", "island"],
+    ["Breadcrumb", "Breadcrumb and pager", "Breadcrumb", "", "none"], ["Pager", "Breadcrumb and pager", "Pager", "", "none"], ["On this page", "On this page, and scroll area", "Toc", "", "script"], ["Scroll area", "On this page, and scroll area", "ScrollArea", "", "none"],
+  ] },
+  { area: "tables", title: "Tables", lines: [["Data table", "Data table", "", "data-table", "island"], ["Table", "Table", "Table", "", "none"], ["Pagination", "Pagination", "Pagination", "pagination", "none"]] },
+  { area: "charts", title: "Charts", lines: [
+    ["Bar chart", "Bar chart", "", "charts/bar-chart", "maybe"], ["Line chart", "Line chart", "", "charts/line-chart", "maybe"], ["Area chart", "Area chart", "", "charts/area-chart", "maybe"], ["Treemap", "Treemap", "", "charts/treemap", "maybe"], ["Scatter chart", "Scatter chart", "", "charts/scatter-chart", "maybe"], ["Dot plot", "Dot plot", "", "charts/dot-plot", "maybe"], ["Small multiples", "Small multiples", "", "charts/small-multiples", "maybe"],
+    ["Sparkline", "Sparkline", "Sparkline", "charts/sparkline", "none"], ["Chart frame", "Chart frame", "ChartFrame", "charts/frame", "none"], ["Legend", "Charts that share a choice", "", "charts/legend", "maybe"],
+  ] },
+  { area: "sankey", title: "Sankey", lines: [["Sankey explorer", "", "", "charts/sankey-explorer", "island"], ["Sankey", "Sankey on its own", "", "charts/sankey", "island"]] },
+  { area: "layout", title: "Layouts", lines: [
+    ["Masthead", "Masthead", "Masthead", "", "none"], ["Way home", "Way home, edition strip, colour mode", "EscapeHeader", "", "none"], ["Ribbon", "Way home, edition strip, colour mode", "Ribbon", "", "none"], ["Theme toggle", "Way home, edition strip, colour mode", "ThemeToggle", "", "script"], ["Site footer", "", "SiteFooter", "", "none"], ["Hero", "", "Hero", "", "none"], ["Print", "Print", "Print", "", "none"],
+    ["Grid", "Grid and cells", "Grid", "", "none"], ["Cell", "Grid and cells", "Cell", "", "none"], ["Stack", "", "Stack", "", "none"], ["Cluster", "", "Cluster", "", "none"], ["Key figures", "", "layouts/KeyFigures", "", "none"], ["Page head", "", "layouts/PageHead", "", "none"],
+    ["Base", "", "layouts/Base", "", "none"], ["Page", "", "layouts/Page", "", "none"], ["Index", "", "layouts/Index", "", "none"], ["Dashboard", "", "layouts/Dashboard", "", "none"], ["Article", "", "layouts/Article", "", "none"], ["Explorer", "", "layouts/Explorer", "", "script"], ["Stage", "", "layouts/Stage", "", "none"], ["Split", "", "layouts/Split", "", "none"], ["Embed", "", "layouts/Embed", "", "none"],
+  ] },
+  { area: "scrolly", title: "Scrollytelling", lines: [["Scrolly", "Beside the graphic", "scrolly/Scrolly", "", "script"], ["Scrolly step", "Beside the graphic", "scrolly/ScrollyStep", "", "none"], ["Scrolly progress", "Beside the graphic", "scrolly/ScrollyProgress", "", "none"]] },
+];
+const path = (file: string, home: string, end: string) => (file ? `ui-baseline/${file.includes("/") ? file : `${home}/${file}`}${end}` : "");
+const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-"); // as Demo.astro makes its ids
+const rows = areas.flatMap((a) => a.lines.map(([name, demo, astro, react, js]) => ({
+  name, area: a.title, folder: a.area, anchor: slug(demo), js: JS[js], astro: path(astro, "astro", ".astro"), react: path(react, "ui", ""),
+})));
+const still = rows.filter((r) => r.js === JS.none).length;
+---
+<Page site={site} title="Kitchen sink" description="Every component in ui-baseline, with its import path and what JavaScript it ships.">
+  <QuerySwitch slot="head" />
+  <PageHead title="Every component" dek={`${still} of the ${rows.length} need no JavaScript. A chart is a finished drawing until you add a client directive.`} />
+  <div class="kitchen-table">
+    <DataTable client:load caption="Components by area" noun="components" density="compact" rowKey="name" pageSize={0} rows={rows} columns={[
+      { key: "name", label: "Component", type: "text", href: to("kitchen/{folder}/#{anchor}") },
+      { key: "area", label: "Area", type: "category", filter: "multiselect", order: areas.map((a) => a.title) },
+      { key: "js", label: "JavaScript", type: "category", filter: "multiselect", noun: "kinds", order: Object.values(JS) },
+      { key: "astro", label: "Astro import", type: "text", filter: false },
+      { key: "react", label: "React import", type: "text", filter: false },
+    ]} />
+  </div>
+</Page>
+
+<style>
+  .kitchen-table { padding-bottom: var(--space-10); }
+</style>

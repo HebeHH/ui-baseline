@@ -1,0 +1,91 @@
+---
+import Dashboard from "ui-baseline/layouts/Dashboard.astro";
+import Cell from "ui-baseline/astro/Cell.astro";
+import BarList from "ui-baseline/astro/BarList.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import { Legend } from "ui-baseline/charts/legend";
+import { DataTable } from "ui-baseline/ui/data-table";
+import { MultiSelect } from "ui-baseline/ui/multi-select";
+import { fill } from "ui-baseline/lib/chart-theme";
+import { money, share } from "ui-baseline/lib/format";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { Concentration, SpendingMap, TopProgrammes } from "../islands/page-dashboard-charts";
+import { MINISTRIES, SECTORS } from "../islands/page-dashboard-choice";
+import Summary from "../islands/page-dashboard-summary";
+import { budget, ministries, revenueSources, revenueTotal, spendingTotal, surplus, transfersTotal } from "../data/budget-tree";
+import { ministryDetails, ministryRows, programmeRows, sectorColors, sectorNames } from "../data/dashboard";
+import { site } from "../data/site-nav";
+
+const sgd = (v: number) => money(v, { symbol: "S$" });
+const S = { kind: "money", symbol: "S$" } as const;
+const nirc = revenueSources.find((r) => r.id === "rv:nirc")!.value;
+const topFive = ministries.slice(0, 5).reduce((n, m) => n + m.value, 0);
+const figures = [
+  { label: "Ministry spending", note: "running costs and development", value: sgd(spendingTotal) },
+  { label: "Special transfers and top-ups", note: "on top of ministry spending", value: sgd(transfersTotal) },
+  { label: "Budget surplus", note: "what is left of revenue", value: sgd(surplus) },
+  { label: "Revenue", note: "with investment returns", value: sgd(revenueTotal) },
+  { label: "Investment returns", note: "share of revenue", value: share(nirc, revenueTotal) },
+  { label: "Five largest ministries", note: "share of ministry spending", value: share(topFive, spendingTotal) },
+];
+
+const income = [...revenueSources.slice(0, 6).map((r) => ({ label: r.id === "rv:nirc" ? "Investment returns" : r.label, value: r.value })), { label: `${revenueSources.length - 6} smaller sources`, value: revenueSources.slice(6).reduce((n, r) => n + r.value, 0) }];
+const line = (id: string) => budget.transfers.find((r) => r[0] === id)!;
+const transfers = [
+  ...["tr:fund0", "tr:fund1", "tr:fund2"].map((id) => ({ label: line(id)[2], value: line(id)[3] })),
+  { label: "Households", value: line("tr:house")[3] },
+  { label: line("tr:fund3")[2], value: line("tr:fund3")[3] },
+  { label: "Long-term care fund and businesses", value: line("tr:fund4")[3] + line("tr:biz")[3] },
+];
+const slim = programmeRows.map(({ programme, ministry, sector, amount }) => ({ programme, ministry, sector, amount }));
+const sectorOf = Object.fromEntries(ministryDetails.map((m) => [m.name, m.sectors]));
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<Dashboard site={site} title="Singapore Budget 2026 at a glance" density="compact" figures={figures}
+  description="Singapore's 2026/27 budget on one screen: ministry spending by sector, revenue, special transfers and all 127 programmes."
+  dek="What the government plans to spend from April 2026 to March 2027, by sector, ministry and programme.">
+  <QuerySwitch slot="head" />
+  <Button slot="actions" size="sm" href={`${base}/compare/`} iconEnd="arrow-right">Compare two ministries</Button>
+
+  <div slot="controls" class="tools">
+    <div class="tools-filter"><MultiSelect client:load label="Sectors" labelHidden noun="sectors" options={sectorNames} bind={SECTORS} persist="url" /></div>
+    <Legend items={sectorNames.map((s, i) => ({ id: s, color: fill(i) }))} />
+    <Summary client:load rows={slim} />
+  </div>
+
+  <Cell slot="lead" weight="lead" title="Five ministries take two thirds of the money" note="Each block is a ministry, sized by its budget">
+    <SpendingMap client:load rows={slim} colors={sectorColors} height={384} />
+  </Cell>
+  <Cell slot="side" title="Where the money comes from" note={`${sgd(revenueTotal)} in all`}>
+    <BarList items={income} total={revenueTotal} format={S} label="Revenue by source, with each one's share" />
+  </Cell>
+  <Cell slot="tall" title="How much is one programme" note="One dot per ministry">
+    <Concentration client:visible rows={ministryRows} sectorOf={sectorOf} colors={sectorColors} height={300} />
+    <p class="ub-small">Manpower and Digital Development take the colour of their biggest part.</p>
+  </Cell>
+  <Cell slot="wide" title="Largest programmes" note="Follows the sectors and ministry you choose">
+    <TopProgrammes client:visible rows={slim} colors={sectorColors} count={5} />
+  </Cell>
+  <Cell slot="small" weight="quiet" title="Special transfers" note={sgd(transfersTotal)}>
+    <BarList items={transfers} format={S} label="Special transfers and fund top-ups" />
+  </Cell>
+
+  <div class="every">
+    <Cell title="Every programme" note={`Source: ${budget.meta.sources[0]!.title}`}>
+      <DataTable client:visible caption="Every programme in ministry spending, 2026/27" noun="programmes" rows={programmeRows} pageSize={15} sort={{ key: "amount", dir: "desc" }}
+        columns={[
+          { key: "programme", label: "Programme", filter: "text" },
+          { key: "ministry", label: "Ministry", noun: "ministries", bind: MINISTRIES, filter: "multiselect" },
+          { key: "sector", label: "Sector", noun: "sectors", bind: SECTORS, filter: "multiselect", order: sectorNames },
+          { key: "amount", label: "Budget", format: S, bar: true, total: true },
+          { key: "share", label: "Share of ministry spending", format: { kind: "percent", digits: 1 }, total: true },
+        ]} />
+    </Cell>
+  </div>
+</Dashboard>
+
+<style>
+  .tools { display: grid; grid-template-columns: calc(var(--space-16) * 3.5) auto minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: center; font: var(--text-xs) / var(--leading-snug) var(--font-ui); }
+  .every { margin-top: var(--space-8); }
+  @media (max-width: 980px) { .tools { grid-template-columns: minmax(0, 1fr); } .tools :global(.ub-cluster) { justify-content: flex-start; } }
+</style>

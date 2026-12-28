@@ -1,0 +1,33 @@
+---
+import "ui-baseline/css/layout.css";
+import Split from "ui-baseline/layouts/Split.astro";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { Difference, Half } from "../islands/page-dashboard-compare";
+import { budget } from "../data/budget-tree";
+import { ministryDetails as ministries } from "../data/dashboard";
+import { site } from "../data/site-nav";
+const start = { a: "Health", b: "Education" };
+---
+<Split site={site} title="Compare two ministries" description="Put any two of Singapore's ministries side by side: budgets, programmes and how concentrated each one is, 2026/27."
+  dek="Budgets for April 2026 to March 2027, programme by programme. Choose a ministry on each side."
+  a={{ title: "First ministry" }} b={{ title: "Second ministry" }}>
+  <QuerySwitch slot="head" />
+  <Half slot="a" client:load side="a" label="First ministry" ministries={ministries} start={start} />
+  <Half slot="b" client:load side="b" label="Second ministry" ministries={ministries} start={start} />
+  <p slot="a-note">Bars on both sides use one scale: a bar twice as long is twice the money.</p>
+  <p slot="b-note">The percentages are shares of each ministry’s own budget. Programmes after the eighth are added up.</p>
+
+  <section class="below">
+    <h2 class="ub-heading" data-size="section">The difference</h2>
+    <Difference client:visible ministries={ministries} start={start} />
+    <p class="ub-small">Source: {budget.meta.sources[0]!.title}. Organs of State groups the courts, Parliament and six other offices, and is counted as one ministry.</p>
+  </section>
+</Split>
+
+<style is:global>
+  .compare-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-5); align-items: center; }
+  .compare-pick > output { font-size: var(--text-3xl); line-height: var(--leading-none); letter-spacing: var(--tracking-tight); }
+  .compare-difference { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-6) var(--space-8); align-items: start; }
+  .below { display: grid; gap: var(--space-4); padding-top: var(--space-6); }
+  @media (max-width: 980px) { .compare-difference { grid-template-columns: minmax(0, 1fr); } }
+</style>

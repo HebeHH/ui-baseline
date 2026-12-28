@@ -1,0 +1,15 @@
+---
+// One figure that fills the window: the Stage layout round the Sankey explorer.
+import Stage from "ui-baseline/layouts/Stage.astro";
+import { SankeyExplorer } from "ui-baseline/charts/sankey-explorer";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { site } from "../data/site-nav";
+import { budget, budgetFormat, budgetNodes, budgetOpen, budgetTitles, ministryFilter, revenueTotal, spendingTotal } from "../data/budget-tree";
+const source = budget.meta.sources[0]!;
+---
+<Stage site={site} title="Singapore's budget, 2026/27" dek={`S$${revenueTotal.toFixed(1)}bn in; S$${spendingTotal.toFixed(1)}bn of it to ministries, programme by programme`} description="Every source of income and every ministry programme in Singapore's 2026/27 budget, as one flow chart.">
+  <QuerySwitch slot="head" />
+  {/* persist="url": what is open, picked and filtered goes in the address, so any view can be linked */}
+  <SankeyExplorer client:load bind="budget" persist="url" label="Singapore's budget for 2026/27: revenue, through the budget, to sectors, ministries and programmes" nodes={budgetNodes()} format={budgetFormat} titles={budgetTitles} filter={ministryFilter} defaultOpen={budgetOpen} find="Find a ministry, programme or tax" />
+  <Fragment slot="source"><span>Source: <a href={source.url}>{source.title}</a></span><span>Original estimates for {budget.meta.period}, not final accounts</span></Fragment>
+</Stage>

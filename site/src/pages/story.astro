@@ -1,0 +1,176 @@
+---
+// Scrollytelling on real figures. One island (the coins) reads story.step; the second graphic is HTML and CSS.
+// Every amount in the text comes from ../data/story, which works it out from the budget file.
+import Page from "ui-baseline/layouts/Page.astro";
+import Hero from "ui-baseline/astro/Hero.astro";
+import Heading from "ui-baseline/astro/Heading.astro";
+import Prose from "ui-baseline/astro/Prose.astro";
+import Grid from "ui-baseline/astro/Grid.astro";
+import Cell from "ui-baseline/astro/Cell.astro";
+import Table from "ui-baseline/astro/Table.astro";
+import Pager from "ui-baseline/astro/Pager.astro";
+import Swatch from "ui-baseline/astro/Swatch.astro";
+import Scrolly from "ui-baseline/scrolly/Scrolly.astro";
+import ScrollyStep from "ui-baseline/scrolly/ScrollyStep.astro";
+import ScrollyProgress from "ui-baseline/scrolly/ScrollyProgress.astro";
+import { wrap } from "ui-baseline/charts/geometry";
+import { fill } from "ui-baseline/lib/chart-theme";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { CoinField } from "../islands/page-story-coins";
+import { site } from "../data/site-nav";
+import { budget, revenueTotal, sectors, SERIES, spendingTotal, surplus, transfersTotal } from "../data/budget-tree";
+import { bn, coinSteps, defence, dollars, family, funds, halfTotal, health, healthParts, manpower, programmes, sector, smallest, sources, sourceTable, spendingTable, tail, tiles, transferTo, type Tile } from "../data/story";
+
+const to = (path: string) => `${site.home}${path}`;
+const list = (words: string[]) => `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+const fundsTotal = funds.reduce((s, f) => s + f.value, 0);
+const jump = [{ id: "whole", label: "S$100" }, { id: "sources", label: "Sources" }, { id: "sectors", label: "Sectors" }, { id: "ministries", label: "Ministries" }, { id: "health", label: "Health" }, { id: "transfers", label: "Transfers" }, { id: "surplus", label: "Left over" }];
+
+// the treemap, laid out once for a wide window and once for a phone; CSS stretches it and shows the right one
+const maps = [{ kind: "wide", w: 1400, h: 800 }, { kind: "narrow", w: 340, h: 320 }].map((m) => ({ ...m, tiles: tiles(m.w, m.h) }));
+/** A name goes on a tile only if it would still fit in a window three quarters the size. */
+const lines = (t: Tile) => { const big = t.w > 380, size = big ? 1.65 : 1, room = Math.floor((t.h * 0.72 - 12) / (18 * size)) - 1; return room > 0 && wrap(t.label, (t.w * 0.72 - 16) / size, Math.min(4, room)) ? (big ? "big" : "yes") : ""; };
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+const number = { kind: "number", digits: 2 } as const;
+const money = { kind: "money", symbol: "S$" } as const;
+const biggest = programmes[0]!, source = budget.meta.sources[0]!;
+---
+<Page site={site} width="none" title="Follow S$100 through Singapore's budget" description="Singapore's 2026/27 budget as a hundred coins: where they come from, who gets them and what is left.">
+  <QuerySwitch slot="head" />
+  <Hero slot="hero" size="page" title="Follow S$100 through Singapore's budget" dek={`The government expects ${bn(revenueTotal)} in 2026/27. Here is where it comes from and who gets it, as if it were a hundred S$1 coins.`} />
+
+  <div class="ub-wrap story-start">
+    <Scrolly bind="story" side="left" label="A hundred coins, from income to spending" class="story-coins">
+      <ScrollyProgress slot="progress" steps={jump} />
+      <CoinField slot="graphic" client:visible steps={coinSteps} bind="story" />
+      <ScrollyStep id="whole" level={2} title="Start with S$100">
+        <p>Between April 2026 and March 2027 Singapore's government expects to take in {bn(revenueTotal)}. Shrink that to S$100 and each coin is worth S${(revenueTotal / 100).toFixed(2)}bn.</p>
+      </ScrollyStep>
+      <ScrollyStep id="sources" level={2} title="Companies pay the most">
+        <p>Corporate income tax brings in {dollars(sources.corporate)}. The next biggest source isn't a tax. It is {dollars(sources.returns)} from what the reserves earn.</p>
+        <p>GST and personal income tax raise nearly the same: {dollars(sources.gst)} and {dollars(sources.personal)}.</p>
+      </ScrollyStep>
+      <ScrollyStep id="sectors" level={2} title="Social development gets four coins in ten">
+        <p>That covers health, schools, housing and families. Security and external relations take {dollars(sector.security!)} and economic development {dollars(sector.economic!)}. Running the government itself takes {dollars(sector.govt!)}.</p>
+        <p>The accounts don't say which tax pays for what. These are the same coins, sorted again.</p>
+      </ScrollyStep>
+      <ScrollyStep id="ministries" level={2} title="Defence is the biggest ministry">
+        <p>It gets {dollars(defence.value)}, ahead of Health at {dollars(health.value)}. Five budgets get less than a dollar each: {list(smallest.names)}. Together they come to {dollars(smallest.total)}.</p>
+        <p>Colour still shows the sector. Manpower and Digital Development and Information work for more than one.</p>
+      </ScrollyStep>
+      <ScrollyStep id="health" level={2} title="Most of Health is one programme">
+        <p>The Services Programme takes {dollars(healthParts[0]!.value)} of Health's {dollars(health.value)}. The headquarters programme takes {dollars(healthParts[1]!.value)}, and prevention and health promotion {dollars(healthParts[2]!.value)}.</p>
+      </ScrollyStep>
+      <ScrollyStep id="transfers" level={2} title="Some of it is put into funds">
+        <p>{dollars(transfersTotal)} goes out beside the ministries. {dollars(fundsTotal)} of that tops up five funds, which won't necessarily spend it this year.</p>
+        <p>The airport fund alone gets {dollars(funds[0]!.value)}, about as much as Social and Family Development ({dollars(family.value)}). Households get {dollars(transferTo.house)}.</p>
+      </ScrollyStep>
+      <ScrollyStep id="surplus" level={2} title={`${dollars(surplus)} is left over`}>
+        <p>This is the budget surplus: {bn(surplus)}, a little more than the whole of Manpower ({bn(manpower.value)}).</p>
+      </ScrollyStep>
+    </Scrolly>
+  </div>
+
+  <div class="ub-wrap story-between">
+    <Heading size="page" as="h2">Inside the ministries</Heading>
+    <p class="ub-lede">Coins are too coarse for the next level down. The smallest programme gets S${(programmes.at(-1)!.value * 1000).toFixed(1)}m, so here each one is a block instead.</p>
+  </div>
+
+  <Scrolly variant="over" side="right" label="Every programme, sized by budget" class="story-map">
+    <div slot="graphic" class="story-map-stage">
+      <ul class="story-map-key">{sectors.map((s) => <li><Swatch color={fill(SERIES[s.id]!)} />{s.label}</li>)}</ul>
+      {maps.map((m) => (
+        <div class="story-tiles" data-kind={m.kind} role="img" aria-label={`${programmes.length} programmes. The biggest are ${list(programmes.slice(0, 5).map((p) => `${p.label} ${bn(p.value)}`))}.`}>
+          {m.tiles.map((t) => { const name = lines(t); return <div class="story-tile" data-on={t.on} title={`${t.label}, ${t.ministry}: ${t.value >= 0.1 ? bn(t.value) : `S$${(t.value * 1000).toFixed(1)}m`}`} style={`left:${pct(t.x, m.w)};top:${pct(t.y, m.h)};width:${pct(t.w, m.w)};height:${pct(t.h, m.h)};--tile:${fill(SERIES[t.sector]!)}`}>{name && <p data-size={name}><b>{t.label === "Administration" || t.label === "Services" ? `${t.ministry}: ${t.label.toLowerCase()}` : t.label}</b><span>{bn(t.value)}</span></p>}</div>; })}
+        </div>
+      ))}
+    </div>
+    <ScrollyStep id="all" title={`${programmes.length} programmes and offices`}>
+      <p>Each block is one of them. Its size is its budget, and its colour is the sector it works for. Together they are the ministries' {bn(spendingTotal)}.</p>
+    </ScrollyStep>
+    <ScrollyStep id="half" title="Six of them are more than half">
+      <p>Defence reports a single programme of {bn(biggest.value)}. Add health services, transport administration, public housing, government schools and the Land Transport Authority, and the six come to {bn(halfTotal)}.</p>
+    </ScrollyStep>
+    <ScrollyStep id="tail" title={`The ${tail.count} smallest are less than Defence`}>
+      <p>Together they come to {bn(tail.total)}. They include Parliament, the courts and every university except the National University of Singapore.</p>
+    </ScrollyStep>
+  </Scrolly>
+
+  <div class="ub-wrap story-method" id="method">
+    <Grid>
+      <Cell span={4} title="How the coins are counted">
+        <Prose size="sm">
+          <p>One coin is a hundredth of revenue, S${(revenueTotal / 100).toFixed(2)}bn. Shares are rounded to whole coins by the largest remainder. Each row gets the whole dollars below its share, and the coins left over go to the rows closest to one more. So the coins always add up to 100, and a row can differ from its exact share by less than one coin.</p>
+          <p>Sectors and ministries are each rounded this way. The coins of ministries that work for two or three sectors, and of the five smallest, are then placed so that both sets of totals hold. Health's programmes share Health's coins, and the funds share the transfers' coins.</p>
+          <p>The surplus is revenue minus ministry spending and special transfers. The budget also reports a wider fiscal position, which is a different figure.</p>
+          <p>Source: <a href={source.url}>{source.title}</a>. These are original estimates, not final accounts.</p>
+        </Prose>
+      </Cell>
+      <Cell span={4} title="Money in"><Table density="compact" caption="Revenue by source" columns={[{ key: "name", label: "Source" }, { key: "amount", label: "Amount", format: money, total: true }, { key: "share", label: "Of S$100", format: number, total: true }, { key: "coins", label: "Coins", total: true }]} rows={sourceTable} /></Cell>
+      <Cell span={4} title="Money out"><Table density="compact" caption="Spending by ministry, transfers and the surplus" columns={[{ key: "name", label: "Goes to" }, { key: "amount", label: "Amount", format: money, total: true }, { key: "share", label: "Of S$100", format: number, total: true }, { key: "coins", label: "Coins", total: true }]} rows={spendingTable} /></Cell>
+    </Grid>
+    <Pager next={{ href: to("budget/"), title: "Look up any ministry or programme", label: "The whole budget" }} />
+  </div>
+</Page>
+
+<style is:global>
+  /* this page's own figures; everything else on it is the library's */
+  .story-start { padding-top: var(--space-6); }
+  .story-coins-figure { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); height: 100%; min-height: 0; margin: 0; }
+  .story-coins-figure > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font: var(--text-md) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+  .story-coins-figure > figcaption > strong { font: var(--font-weight-figure) var(--text-4xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); color: var(--color-ink); }
+  .story-coins-field { position: relative; min-height: 0; }
+  .story-coins-field > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .story-coins-field circle { vector-effect: non-scaling-stroke; stroke: var(--color-chart-node-edge); stroke-width: var(--border-width-hair); transition: fill var(--duration-slow) var(--ease-out); }
+  .story-coins-field circle[data-quiet] { fill: var(--color-chart-context); stroke: var(--color-ink-faint); }
+  /* the first coin leaves first, the last a third of a second later; under reduced motion the durations are 0 and they just change places */
+  .story-coins-field > svg[data-glide] circle { transition: transform calc(var(--duration-slow) * 2.5) var(--ease-in-out) calc(var(--duration-slow) * var(--i) / 100), fill calc(var(--duration-slow) * 2) var(--ease-out) calc(var(--duration-slow) * var(--i) / 100); }
+  .story-coins-tags { animation: story-arrive var(--duration-slow) var(--ease-out) calc(var(--duration-slow) * 1.5) backwards; }
+  @keyframes story-arrive { from { opacity: 0; } }
+  .story-coins-tags > p { position: absolute; display: flex; gap: 0 var(--space-3); align-items: center; font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
+  .story-coins-tags b { font-weight: var(--font-weight-semibold); }
+  .story-coins-tags span { flex: none; font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+  .story-coins-tags > [data-as="row"] { justify-content: space-between; }
+  .story-coins-tags > [data-as="pile"] { display: block; }
+  .story-coins-tags > [data-as="pile"] > :is(b, span) { display: block; }
+  .story-coins-tags > [data-as="rest"] { color: var(--color-ink-muted); }
+  .story-coins-foot { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); align-items: center; min-height: var(--space-6); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+  .story-coins-figure[data-narrow] .story-coins-tags > p { font-size: var(--text-xs); }
+  .story-coins-figure[data-narrow] > .story-coins-foot { display: none; }
+
+  .story-between { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2) var(--space-6); align-items: last baseline; margin-top: var(--space-16); padding-block: var(--space-3) var(--space-6); }
+  .story-between::before { content: ""; grid-column: 1 / -1; border-top: var(--border-width-section) solid var(--color-rule-strong); }
+
+  .story-map-stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-2) var(--layout-gutter); }
+  .story-map-key { display: flex; flex-wrap: wrap; gap: var(--space-0-5) var(--space-4); list-style: none; font: var(--text-xs) / var(--leading-snug) var(--font-ui); }
+  .story-map-key > li { display: inline-flex; align-items: center; gap: var(--space-1-5); }
+  .story-tiles { position: relative; min-height: 0; border: var(--border-width-hair) solid var(--color-chart-node-edge); }
+  .story-tiles[data-kind="narrow"] { display: none; }
+  .story-tile { position: absolute; overflow: hidden; background: var(--tile); color: var(--color-on-fill); border: solid var(--color-chart-node-edge); border-width: 0 var(--border-width-hair) var(--border-width-hair) 0; transition: background-color var(--duration-slow) var(--ease-out), color var(--duration-slow) var(--ease-out); }
+  .story-tile > p { padding: var(--space-1) var(--space-2); font: var(--text-xs) / var(--leading-snug) var(--font-ui); }
+  .story-tile > p > :is(b, span) { display: block; }
+  .story-tile > p > b { font-weight: var(--font-weight-semibold); }
+  .story-tile > p > span { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+  .story-tile > [data-size="big"] { padding: var(--space-3) var(--space-4); font-size: var(--text-lg); }
+  /* data-live is set once the steps are being followed, so with JavaScript off every block keeps its colour */
+  .story-map[data-live][data-step-id="half"] .story-tile:not([data-on~="half"]),
+  .story-map[data-live][data-step-id="tail"] .story-tile:not([data-on~="tail"]) { background: var(--color-surface-sunk); color: var(--color-ink-muted); }
+
+  .story-method { padding-block: var(--space-10) var(--space-8); }
+  .story-method .ub-pager { margin-top: var(--space-8); }
+
+  @media (max-width: 980px) {
+    /* the coins need more of a short screen than a photograph would */
+    .story-coins { --scrolly-stage: 56svh; --scrolly-land: 56svh; }
+    .story-start { padding-top: 0; }
+    .story-coins-figure { gap: var(--space-2); }
+    .story-coins-figure > figcaption { font-size: var(--text-sm); }
+    .story-coins-figure > figcaption > strong { font-size: var(--text-xl); }
+    .story-between { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-10); }
+  }
+  @media (max-width: 640px) {
+    .story-tiles[data-kind="wide"] { display: none; }
+    .story-tiles[data-kind="narrow"] { display: block; }
+    .story-tile > [data-size] { padding: var(--space-1); font-size: var(--text-2xs); }
+  }
+</style>

@@ -1,0 +1,29 @@
+import { useEffect, useRef } from "react";
+import { count, money, share } from "ui-baseline/lib/format";
+import { Button } from "ui-baseline/ui/button";
+import type { ProgrammeRow } from "../data/dashboard";
+import { kept, useChoice } from "./page-dashboard-choice";
+
+/** Says in words what is chosen and what it comes to. */
+export default function Summary({ rows }: { rows: Pick<ProgrammeRow, "ministry" | "sector" | "amount">[] }) {
+  const { sectors, ministries, setMinistries } = useChoice();
+  const before = useRef(sectors);
+  useEffect(() => {
+    // a new choice of sectors lets go of a ministry that isn't in any of them
+    if (before.current === sectors) return;
+    before.current = sectors;
+    const left = ministries.filter((m) => rows.some((r) => r.ministry === m && kept(sectors, r.sector)));
+    if (left.length < ministries.length) setMinistries(left);
+  }, [sectors, ministries, rows, setMinistries]);
+  const mine = rows.filter((r) => kept(sectors, r.sector) && kept(ministries, r.ministry));
+  const names = [...new Set(mine.map((r) => r.ministry))];
+  const sum = mine.reduce((n, r) => n + r.amount, 0), all = rows.reduce((n, r) => n + r.amount, 0);
+  return (
+    <div className="ub-cluster" data-justify="end">
+      <span role="status">
+        {!mine.length ? "No programme is in both choices." : <><strong>{names.length === 1 ? names[0] : count(names.length, "ministry", "ministries")}</strong>, {money(sum, { symbol: "S$" })}{mine.length < rows.length && `, ${share(sum, all)} of ministry spending`}, {count(mine.length, "programme")}</>}
+      </span>
+      {ministries.length > 0 ? <Button size="sm" onClick={() => setMinistries([])}>Show all ministries</Button> : <span className="ub-small">Click a ministry to follow it</span>}
+    </div>
+  );
+}

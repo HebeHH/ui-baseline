@@ -37,6 +37,9 @@
   --color-ink-muted: light-dark(#48536d, #aeb6cf);
   --color-ink-faint: light-dark(#5a6580, #98a2bf);
   --color-rule: light-dark(#d9d1c2, #26315a);
+  --color-shadow: light-dark(#c3c1c1, #050a1a);        /* hard offset shadows: always darker than the page */
+  --color-overlay: light-dark(#fbf8f1, #1b2753);       /* ground of popups and dialogs: a step above the page at night */
+  --color-control-edge: light-dark(#14213d, #7f8ab0);  /* borders of inputs and buttons: quieter than headings at night */
   --color-rule-strong: light-dark(#14213d, #f3ecdf);
 
   /* the accent and what sits on it */
@@ -100,7 +103,7 @@
   --border-width-table-head: 1.5px;
   --icon-stroke: 1.5;
   --icon-linecap: square;
-  --shadow-overlay: 3px 3px 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --shadow-overlay: 3px 3px 0 var(--color-shadow);
   --shadow-raised: none;
 
   /* prose signatures */

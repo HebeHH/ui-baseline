@@ -1,0 +1,85 @@
+---
+import Article from "ui-baseline/layouts/Article.astro";
+import Callout from "ui-baseline/astro/Callout.astro";
+import Pager from "ui-baseline/astro/Pager.astro";
+import Print from "ui-baseline/astro/Print.astro";
+import PullFigure from "ui-baseline/astro/PullFigure.astro";
+import Table from "ui-baseline/astro/Table.astro";
+import { BarChart } from "ui-baseline/charts/bar-chart";
+import { Treemap } from "ui-baseline/charts/treemap";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { f, hundred, ministryBars, revenueBars, sources, topFive, transferBars, tree } from "../data/article";
+import { sectorColors } from "../data/dashboard";
+import { site } from "../data/site-nav";
+
+const S = { kind: "money", symbol: "S$" } as const;
+const MOF = "Ministry of Finance, Budget 2026 estimates";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const headings = [
+  { slug: "revenue", text: "Where it comes from" },
+  { slug: "ministries", text: "Five ministries" },
+  { slug: "programmes", text: "Inside a ministry" },
+  { slug: "transfers", text: "Money outside the ministries" },
+  { slug: "left", text: "What is left" },
+  { slug: "sources", text: "Sources" },
+];
+---
+<Article site={site} title="Where Singapore’s budget goes" headings={headings} meta={["Financial year 2026/27", "Original estimates", "Four-minute read"]} dropcap
+  description="Singapore plans to take in S$163bn in 2026/27. This follows the money to the ministries, the funds and the surplus."
+  dek={`The government expects ${f.revenue} this year. Most of it goes to 17 ministries, and most of that to five of them.`}>
+  <QuerySwitch slot="head" />
+
+  <p>Singapore’s 2026 budget covers the year from April 2026 to March 2027. The government expects to take in {f.revenue}. It plans to spend {f.spending} through its ministries and {f.transfers} on special transfers, which go mostly into funds. That leaves {f.surplus}.</p>
+  <div data-note class="opening"><Print framed /></div>
+  <p>These are the original estimates. They show what the government intends to do with the money, not what it has done. They also leave out CPF contributions, which are compulsory savings and not tax, and what households pay themselves for housing and medical care.</p>
+
+  <h2 id="revenue">Where it comes from</h2>
+  <p>Three taxes bring in half of everything. Corporate income tax raises {f.corporate}, GST {f.gst} and personal income tax {f.personal}: {f.threeTaxes} together, or {f.threeTaxesShare} of revenue.</p>
+  <p>The second-largest source is not a tax. {f.nirc} comes from the returns on the country’s invested reserves, more than either GST or personal income tax. Of every S$100 the government takes in, about {f.nircPerHundred} is investment income.</p>
+  <aside data-note>The formal name is the Net Investment Returns Contribution, or NIRC. It is the part of the returns that goes to the budget, not everything the reserves earned.</aside>
+  <p>Cars matter too. Vehicle quota premiums, known as COE, raise {f.coe}, and motor vehicle taxes add {f.vehicle}. At {f.cars} together, they come to more than the whole Home Affairs budget.</p>
+  <div data-width="wide">
+    <BarChart bare title="Investment returns come second only to corporate income tax" subtitle="Revenue by source, S$ billion, 2026/27" source={MOF} data={revenueBars} label="source" value="amount" limit={9} format={S} highlight="Investment returns" />
+  </div>
+
+  <h2 id="ministries">Five ministries take two thirds</h2>
+  <p>Defence is the largest ministry, at {f.defence}. Health follows with {f.health}, then Education with {f.education}, Transport with {f.transport} and Home Affairs with {f.home}. The other twelve share {f.rest}, and the four smallest have less than S$1bn each.</p>
+  <PullFigure value={f.five} data-width="wide">goes to five ministries: Defence, Health, Education, Transport and Home Affairs. That is {f.fiveShare} of all ministry spending.</PullFigure>
+  <p>Grouped by purpose, the order changes. Social development, which takes in health, education, housing and family support, is the largest sector at {f.social}, {f.socialShare} of ministry spending. Security and external relations takes {f.securityShare}, economic development {f.economicShare}, and running the government itself {f.govtShare}.</p>
+  <aside data-note>Two ministries, Manpower and Digital Development and Information, are split between sectors by programme.</aside>
+  <div data-width="wide">
+    <BarChart bare title="After the first five, budgets fall away quickly" subtitle="Ministry spending, S$ billion, 2026/27" note="Organs of State groups the courts, Parliament and six other offices." source={MOF} data={ministryBars} label="ministry" value="amount" format={S} highlight={topFive} />
+  </div>
+
+  <h2 id="programmes">Inside a ministry</h2>
+  <p>A ministry’s budget is divided into programmes, and some are divided far more than others. Defence has a single programme, so this breakdown stops at the total. Education has {f.educationCount}. The largest, government schools and junior colleges, takes {f.schools}, or {f.schoolsShare} of the ministry’s money.</p>
+  <p>Several large ministries lean on one programme. Health puts {f.hospitals} of its budget, {f.hospitalsShare}, into the one called Services. National Development puts {f.housing} of its {f.national} into public housing.</p>
+  <p>A programme’s name doesn’t always say what it pays for. The largest in Transport is called Administration. It holds {f.transportAdmin}, {f.transportAdminShare} of the ministry’s budget, and is almost twice the size of the Land Transport Authority’s {f.lta}. Home Affairs is easier to read: {f.police} for the police, {f.immigration} for immigration and checkpoints, and seven smaller programmes. Open a block below to see how the others divide.</p>
+  <div data-width="wide">
+    <Treemap client:visible bare title="Every ministry and its programmes" subtitle="S$ billion, 2026/27. Click a ministry to open it" source={MOF} data={tree} colorBy="sector" colors={sectorColors} note="Manpower and Digital Development and Information take the colour of the sector that gets most of their money." format={S} height={400} />
+  </div>
+
+  <h2 id="transfers">Money outside the ministries</h2>
+  <p>On top of ministry spending there is {f.transfers} in special transfers. Households get {f.households} of it: {f.cpf} in CPF top-ups, {f.vouchers} in CDC vouchers, {f.payment} in cost-of-living payments and {f.otherHouse} in smaller schemes. Businesses get {f.businesses}, nearly all of it a cash grant that goes with the corporate income tax rebate.</p>
+  <p>The rest, {f.funds}, tops up five funds. Two of them, for Changi Airport’s development and for national productivity, get {f.airport} each. Either one is larger than the yearly budget of any of the {f.smallerThanFund === 9 ? "nine" : f.smallerThanFund} smallest ministries.</p>
+  <BarChart bare title="Three funds take most of the special transfers" subtitle="S$ billion, 2026/27" source={MOF} data={transferBars} label="name" value="amount" format={S} limit={7} highlight={["Changi Airport Development Fund", "National Productivity Fund", "National Research Fund"]} />
+  <p>A top-up is not the same as spending. The money is set aside in a fund this year and is not necessarily spent in it.</p>
+
+  <h2 id="left">What is left</h2>
+  <p>Without investment returns there would be no surplus. Operating revenue, which is every tax, fee and charge, comes to {f.operating}, which is {f.shortBefore} less than the ministries plan to spend. Add the special transfers and the gap is {f.shortAfter}. The {f.nirc} from the reserves closes it and leaves {f.surplus}.</p>
+  <Table caption="Out of every S$100 of revenue" captionShown density="compact" columns={[{ key: "goes", label: "Where it goes" }, { key: "amount", label: "Amount", format: S, total: true }, { key: "per", label: "Out of S$100", format: { kind: "number", digits: 1, prefix: "S$" }, bar: true, total: true }]} rows={hundred} />
+  <Callout title="Two balances, two numbers">The same accounts also give a fiscal position of {f.fiscal}. That is the balance after adjusting for SINGA capitalisation and interest. They are different balances, not two versions of one number. This article uses the {f.surplus} surplus throughout.</Callout>
+
+  <h2 id="sources">Sources</h2>
+  <ol>
+    {sources.map((s) => <li><Fragment set:html={s.url ? `<a href="${s.url}">${s.title}</a>` : s.title} />. {s.locator}</li>)}
+  </ol>
+  <p>Totals are added up from the published rows. They can differ from the printed totals by a few million dollars because of rounding.</p>
+
+  <Pager slot="after" prev={{ href: `${base}/dashboard/`, title: "Singapore Budget 2026 at a glance" }} next={{ href: `${base}/compare/`, title: "Compare two ministries" }} />
+</Article>
+
+<style>
+  .opening { padding: 0; border: 0; margin: 0; }
+  @media (max-width: 980px) { .opening { margin-top: var(--space-4); } }
+</style>

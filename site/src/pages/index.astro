@@ -1,4 +1,55 @@
 ---
-import Button from "ui-baseline/astro/Button.astro";
+// The front door. The Index layout does the ranking: one lead with a picture, three seconds of falling size, then lines.
+import Index from "ui-baseline/layouts/Index.astro";
+import { Treemap } from "ui-baseline/charts/treemap";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { site } from "../data/site-nav";
+import { budgetFormat, ministries, ministryParts, sectors, SERIES, spendingTotal } from "../data/budget-tree";
+
+const to = (path: string) => `${site.home}${path}`;
+// the picture is the library's own treemap with no client directive, so it is a finished SVG and ships no script
+const blocks = ministries.map((m) => {
+  const main = [...ministryParts.filter((p) => p.ministry === m.id)].sort((a, b) => b.value - a.value)[0]!;
+  return { id: m.id, parent: null, label: m.label, value: m.value, sector: sectors.find((s) => s.id === main.sector)!.label };
+});
+const colors = Object.fromEntries(sectors.map((s) => [s.label, SERIES[s.id]!]));
+const area = (name: string, title: string, dek: string) => ({ title, dek, href: to(`kitchen/${name}/`) });
 ---
-<html lang="en" data-look="linocut"><head><meta charset="utf-8" /><title>ui-baseline</title></head><body class="ub-page"><h1>ui-baseline</h1><a href="./kitchen/actions/">Buttons</a></body></html>
+<Index site={site} title="Components, charts and layouts for Astro" description="Test pages for ui-baseline, a UI library for Astro sites with React islands."
+  dek="ui-baseline is one set of parts in two looks, light and dark. Most of it is plain HTML and CSS; what moves is a React island, and islands share state by name."
+  lead={{ title: "A whole national budget on one screen", href: to("budget/"), dek: `Singapore plans to spend S$${spendingTotal.toFixed(0)}bn through its ministries this year. Follow it from each tax to each programme: find one, filter by ministry, zoom in, and link to what you see.`, kind: "Stage layout, Sankey explorer" }}
+  seconds={[
+    { title: "Follow S$100 through the budget", href: to("story/"), dek: "A hundred coins sort themselves by tax, by sector and by ministry as you scroll.", kind: "Scrollytelling" },
+    { title: "The budget as a dashboard", href: to("dashboard/"), dek: "Charts, filters and a table that answer to each other.", kind: "Dashboard layout" },
+    { title: "An article with figures", href: to("article/"), dek: "Long text, margin notes and charts that break out of the column.", kind: "Article layout" },
+  ]}
+  groups={[
+    { title: "More pages", items: [
+      { title: "Compare", dek: "Two things side by side, on one scale", href: to("compare/") },
+      { title: "Every component", dek: "One table, with import paths and what JavaScript each ships", href: to("kitchen/") },
+    ] },
+    { title: "Kitchen sink", items: [
+      area("charts", "Charts", "Bars, lines, areas, treemap, scatter, dot plot, small multiples"),
+      area("sankey", "Sankey", "The explorer, the chart alone, and its phone version"),
+      area("tables", "Tables", "Sorts and filters by itself, or a plain one to read"),
+      area("pickers", "Pickers", "Multiselect, combobox, select, dates, command palette"),
+      area("forms", "Forms", "Fields, numbers, checkboxes, switches, sliders"),
+      area("overlays", "Overlays", "Sheets, dialogs, menus, popovers, toasts"),
+      area("navigation", "Navigation", "Tabs, accordion, carousel, sidebar, contents list"),
+      area("display", "Display", "Stats, cards, bar lists, tags, alerts, avatars"),
+      area("text", "Text", "Headings, prose, lists, facts, section labels"),
+      area("actions", "Buttons", "Four kinds, three sizes, icons and groups"),
+      area("layout", "Layouts", "Masthead, hero, grid, and seven whole-page layouts"),
+      area("scrolly", "Scrollytelling", "Text beside a graphic, or over it"),
+    ] },
+  ]}>
+  <QuerySwitch slot="head" />
+  <div slot="visual" class="front-picture"><Treemap data={blocks} colorBy="sector" colors={colors} format={budgetFormat} drill={false} height={352} name="Ministry spending, 2026/27" legend="none" /></div>
+  <div class="front-end"></div>
+</Index>
+
+<style>
+  .front-picture { padding: var(--space-4) var(--space-4) var(--space-4) 0; }
+  .front-end { height: var(--space-12); }
+  @media (max-width: 980px) { .front-picture { padding: var(--space-3) 0 0; } }
+</style>

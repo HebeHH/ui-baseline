@@ -1,0 +1,7 @@
+---
+// Test pages only: ?look= ?mode= ?density= in the address set the page up before it paints.
+---
+<script is:inline>
+(() => { const q = new URLSearchParams(location.search), d = document.documentElement;
+  for (const k of ["look", "mode", "density"]) if (q.get(k)) d.dataset[k] = q.get(k); })();
+</script>

@@ -66,6 +66,9 @@
   --color-ink-muted: var(--color-ink-muted);
   --color-ink-faint: var(--color-ink-faint);
   --color-rule: var(--color-rule);
+  --color-shadow: var(--color-shadow);
+  --color-overlay: var(--color-overlay);
+  --color-control-edge: var(--color-control-edge);
   --color-rule-strong: var(--color-rule-strong);
   --color-accent: var(--color-accent);
   --color-on-accent: var(--color-on-accent);

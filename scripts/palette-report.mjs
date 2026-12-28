@@ -15,7 +15,7 @@ const PAIRS = [
   ["--color-on-hero", "--color-hero", 4.5], ["--color-on-hero-action", "--color-hero-action", 4.5],
   ["--color-on-feature", "--color-feature", 4.5], ["--color-on-feature-figure", "--color-feature-figure|--color-feature", 3],
   ["--color-up", "--color-surface", 4.5], ["--color-down", "--color-surface", 4.5], ["--color-warn", "--color-surface", 4.5],
-  ["--color-focus", "--color-ground", 3], ["--color-rule-strong", "--color-ground", 3], ["--color-accent", "--color-ground", 1],
+  ["--color-control-edge", "--color-ground", 3], ["--color-control-edge", "--color-surface", 3], ["--color-control-edge", "--color-overlay", 3], ["--color-ink", "--color-overlay", 4.5], ["--color-ink-muted", "--color-overlay", 4.5], ["--color-ink-faint", "--color-overlay", 4.5], ["--color-focus", "--color-ground", 3], ["--color-rule-strong", "--color-ground", 3], ["--color-accent", "--color-ground", 1],
   ["--color-ink", "--color-panel", 4.5], ["--color-ink-muted", "--color-panel", 4.5], ["--color-ink-faint", "--color-panel", 4.5], ["--color-link", "--color-panel", 4.5],
   ["--color-ink-muted", "--color-panel-sunk", 4.5], ["--color-panel-edge", "--color-panel", 3],
 ];

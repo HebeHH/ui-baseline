@@ -1,5 +1,6 @@
 ---
 // The plainest possible page around test content: head, look/mode/density switches, slot.
+import QuerySwitch from "./QuerySwitch.astro";
 import Button from "ui-baseline/astro/Button.astro";
 import "ui-baseline/css/layout.css";
 import "ui-baseline/css/text.css";
@@ -13,7 +14,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · ui-baseline</title>
-    <script is:inline>{`(()=>{const q=new URLSearchParams(location.search),d=document.documentElement;if(q.get("look"))d.dataset.look=q.get("look");if(q.get("mode"))d.dataset.mode=q.get("mode");if(q.get("density"))d.dataset.density=q.get("density")})()`}</script>
+    <QuerySwitch />
     <slot name="head" />
   </head>
   <body class="ub-page">
