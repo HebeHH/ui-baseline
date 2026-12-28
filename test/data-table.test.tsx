@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { DataTable, guessType, type Column, type DataTableProps, type Row, type TableState } from "../src/ui/data-table.js";
+import { getShared, setShared } from "../src/state/index.js";
+
+const rows: Row[] = [
+  { id: "a", name: "National Defence", ministry: "Defence", amount: 24.9 },
+  { id: "b", name: "Health Services", ministry: "Health", amount: 17.6 },
+  { id: "c", name: "Health Promotion", ministry: "Health", amount: 1 },
+  { id: "d", name: "Government Schools", ministry: "Education", amount: 6 },
+  { id: "e", name: "Special Education", ministry: "Education", amount: null },
+  { id: "f", name: "Polytechnics", ministry: "Education", amount: 10 },
+];
+const columns: Column[] = [
+  { key: "name", label: "Programme", href: "/p/{id}/" },
+  { key: "ministry", label: "Ministry" },
+  { key: "amount", label: "Amount", format: { kind: "money", symbol: "S$" }, total: true },
+];
+const setup = (props: Partial<DataTableProps> = {}) => { render(<DataTable caption="Spending" noun="programmes" columns={columns} rows={rows} {...props} />); return userEvent.setup(); };
+const names = () => [...document.querySelectorAll("tbody tr[data-row] td:first-child")].map((c) => c.textContent);
+const header = (name: string) => screen.getByRole("columnheader", { name });
+beforeEach(() => { for (const k of ["t.state", "t.rows", "t.ministries"]) setShared(k, undefined); });
+afterEach(cleanup);
+
+describe("automatic filters", () => {
+  it("guesses from the values", () => {
+    expect(guessType(rows, "amount")).toBe("number");
+    expect(guessType(rows, "ministry")).toBe("category");
+    expect(guessType(rows, "name")).toBe("text");
+  });
+  it("numbers sort only, repeats get a multiselect, the rest a search", () => {
+    setup();
+    expect(screen.getByRole("combobox", { name: "Ministry" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Programme" })).toBeTruthy();
+    expect(screen.queryByLabelText("Amount")).toBeNull();
+  });
+  it("a column can override", () => {
+    setup({ columns: [{ ...columns[0]!, filter: false }, { ...columns[1]!, filter: "text" }, { ...columns[2]!, filter: "multiselect" }] });
+    expect(screen.queryByLabelText("Programme")).toBeNull();
+    expect(screen.getByRole("searchbox", { name: "Ministry" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Amount" })).toBeTruthy();
+  });
+  it("filters, counts, totals, and clears", async () => {
+    const user = setup();
+    expect(document.querySelector(".ub-dt-status")!.textContent).toBe("6 programmes");
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: /Health/ }));
+    expect(names()).toEqual(["Health Services", "Health Promotion"]);
+    expect(document.querySelector(".ub-dt-status")!.textContent).toContain("2 of 6 programmes");
+    expect(document.querySelector("tfoot")!.textContent).toBe("Total of these 2S$18.6bn");
+    await user.type(screen.getByRole("searchbox"), "promo health");
+    expect(names()).toEqual(["Health Promotion"]);
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(names()).toHaveLength(6);
+  });
+  it("says when nothing is left, with a way back", async () => {
+    const user = setup();
+    await user.type(screen.getByRole("searchbox"), "zzz");
+    expect(screen.getByText("No programmes match these filters.")).toBeTruthy();
+    await user.click(within(document.querySelector("tbody")!).getByRole("button", { name: "Clear filters" }));
+    expect(names()).toHaveLength(6);
+  });
+});
+
+describe("sorting", () => {
+  it("numbers biggest first, then smallest, then as given, with blanks last", async () => {
+    const user = setup();
+    const press = () => user.click(within(header("Amount")).getByRole("button"));
+    await press();
+    expect(header("Amount").getAttribute("aria-sort")).toBe("descending");
+    expect(names()).toEqual(["National Defence", "Health Services", "Polytechnics", "Government Schools", "Health Promotion", "Special Education"]);
+    await press();
+    expect(names().slice(-2)).toEqual(["National Defence", "Special Education"]);
+    await press();
+    expect(names()[0]).toBe("National Defence");
+    expect(header("Amount").getAttribute("aria-sort")).toBeNull();
+  });
+  it("words A to Z, or in the column's own order", async () => {
+    const user = setup({ columns: [columns[0]!, { ...columns[1]!, order: ["Health", "Defence", "Education"] }] });
+    await user.click(within(header("Ministry")).getByRole("button"));
+    expect(names().slice(0, 3)).toEqual(["Health Services", "Health Promotion", "National Defence"]);
+  });
+});
+
+it("formats and links from plain data", () => {
+  setup();
+  expect(screen.getByText("S$24.9bn")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "National Defence" }).getAttribute("href")).toBe("/p/a/");
+  expect(document.querySelectorAll("tbody tr")[4]!.textContent).toContain("–");
+});
+
+describe("long data", () => {
+  const long: Row[] = Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}`, amount: i }));
+  it("splits into pages, and can show all", async () => {
+    const user = setup({ rows: long, noun: "rows", columns: [columns[0]!, columns[2]!] });
+    expect(names()).toHaveLength(25);
+    await user.click(screen.getByRole("button", { name: "Page 3" }));
+    expect(names()[0]).toBe("Row 50");
+    await user.type(screen.getByRole("searchbox"), "Row 1");
+    expect(names()[0]).toBe("Row 1");
+    await user.clear(screen.getByRole("searchbox"));
+    await user.click(screen.getByRole("button", { name: "Show all" }));
+    expect(names()).toHaveLength(60);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+describe("sharing", () => {
+  it("shares its filters and the rows that pass", async () => {
+    const user = setup({ bind: "t.state", bindRows: "t.rows" });
+    expect(getShared("t.rows")).toEqual(["a", "b", "c", "d", "e", "f"]);
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: /Education/ }));
+    expect(getShared<TableState>("t.state")!.filters).toEqual({ ministry: ["Education"] });
+    expect(getShared("t.rows")).toEqual(["d", "e", "f"]);
+    act(() => setShared<TableState>("t.state", { filters: { ministry: ["Defence"] }, sort: null }));
+    expect(names()).toEqual(["National Defence"]);
+  });
+  it("one column's filter can be shared on its own", async () => {
+    const user = setup({ columns: [columns[0]!, { ...columns[1]!, bind: "t.ministries" }, columns[2]!] });
+    act(() => setShared("t.ministries", ["Health"]));
+    expect(names()).toEqual(["Health Services", "Health Promotion"]);
+    await user.click(screen.getByRole("button", { name: "Remove Health" }));
+    expect(getShared("t.ministries")).toEqual([]);
+    expect(names()).toHaveLength(6);
+  });
+});

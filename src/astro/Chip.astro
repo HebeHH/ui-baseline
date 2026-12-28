@@ -1,0 +1,8 @@
+---
+// A filter that is a link: the choice lives in the address, so it needs no JavaScript. For one that toggles in place, use Chip from ui/tag.
+import "ui-baseline/css/card.css";
+import Swatch from "./Swatch.astro";
+interface Props { href: string; current?: boolean; series?: number; count?: string | number; class?: string; [attr: string]: unknown }
+const { href, current, series, count, class: cls, ...rest } = Astro.props;
+---
+<a class:list={["ub-chip", cls]} href={href} aria-current={current ? "true" : undefined} {...rest}>{series !== undefined && <Swatch series={series} />}<slot />{count !== undefined && <span class="ub-chip-count">{count}</span>}</a>

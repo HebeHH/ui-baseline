@@ -1,0 +1,7 @@
+---
+// Date, author, length, with a dot between. Give `items`, or one element per child.
+import "ui-baseline/css/text.css";
+interface Props { items?: string[]; class?: string; [attr: string]: unknown }
+const { items, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-meta", cls]} {...rest}>{items?.map((it) => <span>{it}</span>)}<slot /></div>

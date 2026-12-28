@@ -1,0 +1,6 @@
+---
+import "ui-baseline/css/text.css";
+interface Props { href?: string; class?: string; [attr: string]: unknown }
+const { href, class: cls, ...rest } = Astro.props;
+---
+<p class:list={["ub-kicker", cls]} {...rest}>{href ? <a href={href}><slot /></a> : <slot />}</p>

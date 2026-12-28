@@ -18,6 +18,7 @@
   --font-body: "Barlow", system-ui, sans-serif;
   --font-ui: "Barlow", system-ui, sans-serif;
   --font-data: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-code: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;                /* code blocks */
   --font-label: var(--font-display);       /* section labels, legend titles */
   --font-weight-display: var(--font-weight-bold);
   --font-weight-label: var(--font-weight-bold);
@@ -89,6 +90,9 @@
   --color-print-ink-hero: var(--color-on-accent);
   --color-print-spot-hero: light-dark(#fff4e3, #ffe2c4);
   --color-print-paper-hero: var(--color-accent);
+
+  --print-carved: block;   /* which cut of a Print shows: carved ink or halftone dots */
+  --print-dots: none;
 
   /* shape */
   --radius-control: 3px;

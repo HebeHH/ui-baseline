@@ -1,0 +1,21 @@
+---
+// A story or an explainer. See ArticleBody.astro for what goes inside.
+//   slots: default, notes, after (full width, below the text: next article, related data), head, ribbon, hero
+import Page from "./Page.astro";
+import ArticleBody from "./ArticleBody.astro";
+import { filled } from "./slots";
+import type { PageProps } from "./site";
+interface Props extends PageProps { dek?: string; kicker?: string; meta?: string[]; headings?: Array<{ slug: string; text: string; depth?: number }>; dropcap?: boolean; updated?: string }
+const { dek, kicker, meta, headings, dropcap, ...page } = Astro.props;
+const { after } = await filled(Astro.slots, "after");
+---
+<Page {...page} width="none">
+  <slot name="head" slot="head" />
+  <slot name="ribbon" slot="ribbon" />
+  <slot name="hero" slot="hero" />
+  <ArticleBody title={page.title} dek={dek} kicker={kicker} meta={meta} headings={headings} dropcap={dropcap}>
+    <slot />
+    <slot name="notes" slot="notes" />
+  </ArticleBody>
+  {after && <div class="ub-wrap"><Fragment set:html={after} /></div>}
+</Page>

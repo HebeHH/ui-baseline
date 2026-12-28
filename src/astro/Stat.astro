@@ -1,0 +1,21 @@
+---
+// The key figure: label, figure, unit, change with what it is measured against. The default slot is a small chart beside the figure.
+import "ui-baseline/css/card.css";
+import { formatter, type FormatSpec } from "../lib/format";
+import Delta from "./Delta.astro";
+interface Props {
+  label: string; value: number | string; format?: FormatSpec; unit?: string;
+  change?: number | string; basis?: string; good?: "up" | "down"; note?: string;
+  size?: "sm" | "md" | "lg" | "hero"; emphasis?: boolean; class?: string; [attr: string]: unknown;
+}
+const { label, value, format, unit, change, basis, good, note, size = "md", emphasis, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-stat", cls]} data-size={size} data-emphasis={emphasis ? "" : undefined} {...rest}>
+  <p class="ub-stat-label">{label}</p>
+  <div class="ub-stat-figure">
+    <p class="ub-stat-value">{typeof value === "number" ? formatter(format)(value) : value}{unit && <small>{unit}</small>}</p>
+    {Astro.slots.has("default") && <div class="ub-stat-chart"><slot /></div>}
+  </div>
+  {change !== undefined && <p class="ub-stat-change"><Delta value={change} good={good} />{basis && ` ${basis}`}</p>}
+  {note && <p class="ub-stat-note">{note}</p>}
+</div>

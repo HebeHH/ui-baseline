@@ -1,0 +1,30 @@
+---
+/**
+ * The browser's own popover: no JavaScript. Escape and a click outside close it,
+ * and focus returns to the button. Anchored to the button where the browser can
+ * do that, centred where it can't.
+ */
+import "ui-baseline/css/overlay.css";
+import "ui-baseline/css/scroll.css";
+import type { IconName } from "../lib/icons";
+import Button from "./Button.astro";
+interface Props {
+  /** The button's words. */
+  trigger: string;
+  icon?: IconName;
+  variant?: "primary" | "secondary" | "default" | "ghost" | "link";
+  size?: "sm" | "md" | "lg";
+  title?: string;
+  align?: "start" | "end";
+  side?: "bottom" | "top";
+  id?: string;
+  class?: string;
+}
+const page = Astro.locals as { ubId?: number };
+const { trigger, icon, variant, size, title, align, side, id = `ub-pop-${(page.ubId = (page.ubId ?? 0) + 1)}`, class: cls } = Astro.props;
+---
+<Button icon={icon} variant={variant} size={size} popovertarget={id} style={`anchor-name: --${id}`}>{trigger}</Button>
+<div class:list={["ub-popover", cls]} popover id={id} data-align={align} data-side={side} style={`position-anchor: --${id}`} role="dialog" aria-label={title ?? trigger}>
+  {title && <div class="ub-overlay-head"><div class="ub-overlay-title"><h2 class="ub-heading">{title}</h2></div><Button class="ub-overlay-close" variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" popovertarget={id} popovertargetaction="hide" /></div>}
+  <div class="ub-overlay-body ub-scroll-cue"><slot /></div>
+</div>

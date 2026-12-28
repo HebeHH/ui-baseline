@@ -1,0 +1,23 @@
+---
+// One figure, to sit in an <iframe> on another site. It fills the frame and ends with a line that leads to the
+// full page; links leave the frame. Search engines are pointed at the full page instead.
+//   slots: default (the figure), head
+import "ui-baseline/css/layout.css";
+import Base from "./Base.astro";
+import EscapeHeader from "../astro/EscapeHeader.astro";
+import type { HeadProps, Site } from "./site";
+interface Props extends HeadProps {
+  site: Site;
+  /** The full page this figure comes from. */
+  page: { label: string; href: string };
+}
+const { site, page, ...head } = Astro.props;
+const canonical = Astro.site ? new URL(page.href, Astro.site).href : page.href;
+---
+<Base site={site} noindex canonical={canonical} {...head}>
+  <slot name="head" slot="head" />
+  <div class="ub-embed">
+    <main id="main" tabindex="-1" class="ub-embed-figure"><slot /></main>
+    <EscapeHeader name={site.name} home={site.home} parent={page} target="_top" tone="plain" as="footer" />
+  </div>
+</Base>

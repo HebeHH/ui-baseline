@@ -1,0 +1,104 @@
+---
+// The slot for a page's illustration. On its own it draws a stand-in: a coin purse and coins, cut the way
+// the look cuts things (carved for Linocut, dots for Halftone). Use your own drawing in one of these ways:
+//   default slot              one picture for every look, coloured with .ub-ink / .ub-spot / .ub-paper
+//   slot="carved" and "dots"  one per look; the look's tokens choose
+import "ui-baseline/css/print.css";
+import { filled } from "../layouts/slots";
+interface Props {
+  /** What the picture shows, for people who can't see it. Leave out if it is only decoration. */
+  label?: string;
+  framed?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { label, framed, class: cls, slot: _slot, ...rest } = Astro.props;
+const { default: own } = await filled(Astro.slots, "default");
+
+const n1 = (v: number) => String(Math.round(v * 10) / 10);
+/** One pull of the gouge: a sliver that starts at a point, widens and closes again, bent to one side. */
+const gouge = (x1: number, y1: number, x2: number, y2: number, width: number, bend = 0) => {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  const mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
+  return `M${n1(x1)} ${n1(y1)}Q${n1(mx + nx * width)} ${n1(my + ny * width)} ${n1(x2)} ${n1(y2)}Q${n1(mx - nx * width)} ${n1(my - ny * width)} ${n1(x1)} ${n1(y1)}Z`;
+};
+/** The same small unevenness on every build, so the marks look cut by hand but the file never changes. */
+const wobble = (i: number) => (Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) - 0.5;
+
+// purse: an ellipse with its top cut off by the frame, centred on 160,147
+const pleats = Array.from({ length: 15 }, (_, i) => {
+  const t = (i - 7) / 7, top = 160 + t * 60, lit = (1 - t) / 2; // the light comes from the left
+  const drop = 34 + lit * 44 + wobble(i) * 16 - Math.abs(t) * 12;
+  return gouge(top, 100 + Math.abs(t) * 3, top + t * 34, 100 + drop, 1.4 + lit * 3.6, -t * 7);
+}).join("");
+const belly = Array.from({ length: 11 }, (_, i) => {
+  const t = (i - 5) / 5, x = 160 + t * 78, y = 206 - t * t * 26;
+  return gouge(x - 10, y - 2 - t * 6, x + 10 + wobble(i) * 6, y - 2 + t * 6 * -1, 1.6 + (1 - t) * 0.7, 3);
+}).join("");
+const rays = Array.from({ length: 31 }, (_, i) => {
+  const a = Math.PI * (1.02 + (i / 30) * 0.96), r = 128 + wobble(i) * 14, out = r + 18 + (i % 3) * 9;
+  const at = (d: number): [number, number] => [160 + Math.cos(a) * d, 150 + Math.sin(a) * d * 0.9];
+  const [x1, y1] = at(r), [x2, y2] = at(out);
+  return Math.hypot(x2 - 302, y2 - 92) < 48 || y2 < 6 || (x1 > 260 && y1 > 110) ? "" : gouge(x1, y1, x2, y2, 2.4);
+}).join("");
+const pile = [0, 1, 2, 3].map((k) => ({ x: 292 + [0, 4, -3, 2][k]!, y: 207 - k * 14 }));
+const edge = (x: number, y: number) => [-24, -14, -4, 6, 16, 25].map((d) => gouge(x + d, y - 2 + (1 - (d / 34) ** 2) * 8, x + d, y + 6 + (1 - (d / 34) ** 2) * 8, 1.3)).join("");
+/** A civic building small enough for a coin: roof, three columns, base. */
+const hall = (x: number, y: number, s: number) => { const p = (dx: number, dy: number) => `${n1(x + dx * s)} ${n1(y + dy * s)}`; return `M${p(-9, -3)}L${p(0, -10)}L${p(9, -3)}Z` + [-6, 0, 6].map((c) => `M${p(c - 1.4, -1)}L${p(c + 1.4, -1)}L${p(c + 1.4, 6)}L${p(c - 1.4, 6)}Z`).join("") + `M${p(-9, 7.5)}L${p(9, 7.5)}L${p(9, 10)}L${p(-9, 10)}Z`; };
+
+// dots: the same picture as tone. One unit is half the screen's pitch; a dot sits on every other unit, so
+// the rows run at 45 degrees. Darker means a bigger dot, in seven sizes, one path each.
+const tone = (x: number, y: number): number => {
+  const px = x * 4, py = y * 4;
+  if (Math.hypot(px - 302, py - 92) < 31) return Math.max(0, (px - 302 + py - 92) / 62) * 0.7;
+  for (const c of pile) if (Math.abs(px - c.x) < 34 && py > c.y - 7 && py < c.y + 13) return 0.12 + Math.max(0, (px - c.x) / 34) * 0.6;
+  if (py >= 78 && py <= 95 && px > 82 && px < 238) return 1;
+  const ex = (px - 160) / 112, ey = (py - 147) / 70, d = ex * ex + ey * ey;
+  if (py > 95 && d < 1) return Math.min(1, 0.4 + ex * 0.34 + ey * 0.26 + 0.3 * d * d + 0.12 * Math.sin((px - 160) / (7 + ey * 3)));
+  const sx = (px - 185) / 165, sy = (py - 221) / 10, s = sx * sx + sy * sy;
+  return s < 1 && py > 212 ? 0.55 * (1 - s) + 0.1 : 0;
+};
+const SIZES = 7;
+const screen: string[] = Array.from({ length: SIZES }, () => "");
+for (let y = 0; y <= 60; y++) for (let x = y % 2; x <= 90; x += 2) {
+  const size = Math.round(tone(x, y) * SIZES);
+  if (size > 0) screen[Math.min(SIZES, size) - 1] += `M${x} ${y}h0`;
+}
+---
+<div class:list={["ub-print", cls]} data-framed={framed ? "" : undefined} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"} {...rest}>
+  {own ? <Fragment set:html={own} /> : <Fragment>
+    <slot name="carved">
+      <svg viewBox="0 0 360 240" data-cut="carved">
+        <path class="ub-ink" d={rays} />
+        <path class="ub-ink" d={gouge(14, 222, 348, 220, 6)} />
+        <path class="ub-ink" d="M91 92A112 70 0 1 0 229 92Z" />
+        <path class="ub-paper" d={pleats + belly} />
+        <path class="ub-ink" d="M88 76H232L240 86L232 97H88L80 86Z" />
+        <path class="ub-paper" d={gouge(90, 86.5, 230, 86.5, 2.2) + gouge(96, 91, 150, 91, 1.2)} />
+        <path class="ub-ink" d="M146 76L139 61L149 49L163 53L167 65L159 76ZM170 76L163 64L171 52L185 55L189 66L182 76Z" />
+        <path class="ub-spot" d="M147 69L144 61L150 54L159 57L161 65L155 71ZM171 70L168 64L173 57L181 59L184 66L179 72Z" />
+        {pile.map(({ x, y }) => <g>
+          <path class="ub-ink" d={`M${x - 36} ${y - 3}A36 12 0 0 1 ${x + 36} ${y - 3}V${y + 5}A36 12 0 0 1 ${x - 36} ${y + 5}Z`} />
+          <path class="ub-spot" d={`M${x - 32} ${y - 3}A32 8.5 0 0 1 ${x + 32} ${y - 3}A32 8.5 0 0 1 ${x - 32} ${y - 3}Z`} />
+          <path class="ub-spot" d={edge(x, y)} />
+        </g>)}
+        <circle class="ub-ink" cx="302" cy="92" r="33" />
+        <path class="ub-spot" d="M302 64L322 72L330 92L322 112L302 120L282 112L274 92L282 72Z" />
+        <path class="ub-ink" d={hall(302, 92, 1.7)} />
+        <path class="ub-ink" d={gouge(286, 50, 283, 22, 2.5) + gouge(303, 47, 303, 10, 3) + gouge(320, 51, 325, 28, 2.5)} />
+      </svg>
+    </slot>
+    <slot name="dots">
+      <svg viewBox="0 0 90 60" data-cut="dots">
+        <circle class="ub-spot" cx="31" cy="25" r="20" />
+        <path class="ub-paper" d="M22.75 23A28 17.5 0 1 0 57.25 23Z" />
+        {pile.map(({ x, y }) => <path class="ub-spot" d={`M${(x - 34) / 4} ${(y - 5) / 4}A8.5 2.2 0 0 1 ${(x + 34) / 4} ${(y - 5) / 4}V${(y + 3) / 4}A8.5 2.2 0 0 1 ${(x - 34) / 4} ${(y + 3) / 4}Z`} />)}
+        <circle class="ub-spot" cx="75.5" cy="23" r="7.8" />
+        <circle class="ub-ink" cx="37.6" cy="16" r="2.7" /><circle class="ub-ink" cx="43.4" cy="15.4" r="2.7" />
+        {screen.map((d, i) => d && <path class="ub-ink-line" stroke-width={n1(0.4 + (i / (SIZES - 1)) * 1.2)} d={d} />)}
+        {pile.map(({ x, y }) => <path class="ub-ink-line" stroke-width="0.3" d={`M${(x - 34) / 4} ${(y - 5) / 4}A8.5 2.2 0 0 0 ${(x + 34) / 4} ${(y - 5) / 4}`} />)}
+        <path class="ub-ink" d={hall(75.5, 23, 0.44)} />
+      </svg>
+    </slot>
+  </Fragment>}
+</div>

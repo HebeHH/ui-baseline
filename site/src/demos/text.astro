@@ -1,0 +1,141 @@
+---
+export const title = "Text";
+import Demo from "../components/Demo.astro";
+import Heading from "ui-baseline/astro/Heading.astro";
+import Kicker from "ui-baseline/astro/Kicker.astro";
+import Dek from "ui-baseline/astro/Dek.astro";
+import Lede from "ui-baseline/astro/Lede.astro";
+import Meta from "ui-baseline/astro/Meta.astro";
+import TitleBlock from "ui-baseline/astro/TitleBlock.astro";
+import SectionLabel from "ui-baseline/astro/SectionLabel.astro";
+import SectionBreak from "ui-baseline/astro/SectionBreak.astro";
+import Separator from "ui-baseline/astro/Separator.astro";
+import Prose from "ui-baseline/astro/Prose.astro";
+import Callout from "ui-baseline/astro/Callout.astro";
+import List from "ui-baseline/astro/List.astro";
+import TopicList from "ui-baseline/astro/TopicList.astro";
+import InlineList from "ui-baseline/astro/InlineList.astro";
+import Facts from "ui-baseline/astro/Facts.astro";
+import Kbd from "ui-baseline/astro/Kbd.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import * as R from "ui-baseline/ui/text";
+import { money, share } from "ui-baseline/lib/format";
+import data from "../data/sg-budget.json";
+
+type Row = [id: string, parent: string | null, label: string, value: number];
+const S$ = { symbol: data.meta.symbol } as const;
+const at = (rows: unknown, id: string) => (rows as Row[]).find((r) => r[0] === id)!;
+const spend = (id: string) => at(data.spending, id)[3];
+const total = spend("sp:s");
+const top = (data.spending as unknown as Row[]).filter((r) => r[1] === "sp:s").slice(0, 3).map((r) => r[2]);
+---
+<Demo title="Title block" from="astro/TitleBlock.astro · ui/text"><Fragment slot="note">Kicker, title, deck, meta. Leave out any that would repeat another. Hero is for the top of a site, page for everything else.</Fragment>
+  <div class="split">
+    <TitleBlock size="hero" as="h4" kicker="Singapore" title={`Where ${money(total, S$)} goes in ${data.meta.fy}`} dek="Every ministry and programme in the original budget, and what is counted elsewhere." meta={[data.meta.status, data.meta.period]}>
+      <div class="demo-row"><Button variant="primary" size="sm" iconEnd="arrow-right">Explore the budget</Button><Button variant="link" href="#prose">Sources and method</Button></div>
+    </TitleBlock>
+    <TitleBlock as="h4" kicker="Health" kickerHref="#title-block" title="Most of the health budget runs services" dek={`The Services Programme takes ${money(spend("sp:O-D"), S$)} of ${money(spend("sp:h-O"), S$)}. Headquarters and prevention share the rest.`} meta={["Budget 2026", "3 programmes"]} />
+  </div>
+</Demo>
+
+<Demo title="Heading" from="astro/Heading.astro · ui/text"><Fragment slot="note">The size is the job. The tag is the page's outline, set with <code>as</code>.</Fragment>
+  <div class="ramp">
+    <code>hero</code><Heading size="hero" as="p">Revenue and expenditure</Heading>
+    <code>page</code><Heading size="page" as="p">Ministry of Education</Heading>
+    <code>section</code><Heading size="section" as="p">Schools and junior colleges</Heading>
+    <code>sub</code><Heading size="sub" as="p">Government-aided schools</Heading>
+    <code>card</code><Heading size="card" as="p">Science Centre Board</Heading>
+  </div>
+</Demo>
+
+<Demo title="Kicker, deck, lede, meta" from="astro/Kicker.astro · Dek · Lede · Meta">
+  <div class="split">
+    <div class="stack"><Kicker>Transport</Kicker><Kicker href="#kicker-deck-lede-meta">Transport, as a link</Kicker><Dek>A deck: one or two sentences under a title, in the muted ink.</Dek><Meta><span>{data.meta.status}</span><time datetime="2026-04-01">From 1 April 2026</time><a href="#prose">Sources</a></Meta></div>
+    <Lede>The budget draws {money(at(data.revenue, "rv:nirc")[3], S$)} from returns on invested reserves, {share(at(data.revenue, "rv:nirc")[3], at(data.revenue, "rv:r")[3])} of everything it counts as revenue.</Lede>
+  </div>
+</Demo>
+
+<Demo title="Section label" from="astro/SectionLabel.astro · ui/text"><Fragment slot="note">Heavy over a column, light inside a panel. The right side holds a unit, a count or a link.</Fragment>
+  <div class="thirds">
+    <SectionLabel as="h4" note="S$bn, FY2026/27">Spending by ministry</SectionLabel>
+    <SectionLabel as="h4" href="#section-label" linkText="Show all 17">Largest heads of spending</SectionLabel>
+    <SectionLabel as="h4" weight="light" note="7 programmes">National Development</SectionLabel>
+  </div>
+</Demo>
+
+<Demo title="Prose" from="astro/Prose.astro · ui/text"><Fragment slot="note">Styles plain HTML, so Markdown works as it comes. A component dropped into the text keeps its own looks. The drop cap only shows in Halftone.</Fragment>
+  <div class="split wide-left">
+    <Prose dropcap>
+      <p>The {money(total, S$)} figure is ministry expenditure: what ministries spend on running services, plus what they spend on building things. It leaves out {money(at(data.transfers, "tr:t")[3], S$)} of special transfers and top-ups, which are <a href="#prose">counted separately</a>.</p>
+      <p>Two balances come out of it, and they are <strong>not the same number</strong>. The budget surplus is S$4.176bn. The fiscal position, after infrastructure borrowing and interest are adjusted for, is S$8.543bn.</p>
+      <h4 class="ub-heading" data-size="sub">What “running costs” covers</h4>
+      <p>Programmes split into operating and development. Operating includes:</p>
+      <ul><li>grants to public bodies, which can be large</li><li>staff and administration</li><li>services bought from others</li></ul>
+      <Callout title="Reading the figures">Development projects appear only where their sums reconcile. Where they don’t, the total stays whole and says so.</Callout>
+      <blockquote><p>Top-ups are allocations to funds, not necessarily spending by recipients this year.</p></blockquote>
+      <SectionBreak />
+      <p>The rows are keyed by head and programme, such as <code>sp:O-D</code> for health services.<sup><a href="#prose">1</a></sup></p>
+    </Prose>
+    <div class="stack">
+      <SectionLabel as="h4" weight="light">The same, small</SectionLabel>
+      <Prose size="sm"><p>For panels and notes beside a chart. CPF contributions are outside this budget, because compulsory saving is not tax revenue.</p><p>Land-sale principal goes to protected reserves, so it isn’t counted as ordinary revenue.</p><ol><li>Open a ministry</li><li>Choose a programme</li><li>Download the rows behind it</li></ol></Prose>
+    </div>
+  </div>
+</Demo>
+
+<Demo title="Lists" from="astro/List.astro · ui/text"><Fragment slot="note">Give plain strings as <code>items</code>, or write the li yourself for a nested list.</Fragment>
+  <div class="thirds">
+    <List><li>Health<ul><li>Services</li><li>Headquarters</li><li>Prevention</li></ul></li><li>Education</li><li>National Development</li></List>
+    <List ordered><li>Pick a sector</li><li>Pick a ministry<ol><li>Or leave them all on</li></ol></li><li>Download the table</li></List>
+    <List marker="ruled" items={["Operating expenditure", "Development expenditure", "Special transfers and top-ups"]} />
+  </div>
+  <p>The three largest ministries are <InlineList items={top} />.</p>
+</Demo>
+
+<Demo title="Topic list" from="astro/TopicList.astro · ui/text"><Fragment slot="note">Numbers mean an order: what to read first, or what is largest.</Fragment>
+  <div class="split">
+    <TopicList items={[
+      { title: "Where the money comes from", meta: `${money(at(data.revenue, "rv:r")[3], S$)} in 16 kinds of revenue, plus reserves`, href: "#topic-list" },
+      { title: "Where it goes", meta: `${money(total, S$)} across 17 heads of spending`, href: "#topic-list" },
+      { title: "What is counted separately", meta: `${money(at(data.transfers, "tr:t")[3], S$)} in transfers and fund top-ups`, href: "#topic-list" },
+    ]} />
+    <TopicList items={[{ title: "Corporate income tax", meta: money(at(data.revenue, "rv:r0")[3], S$) }, { title: "GST", meta: money(at(data.revenue, "rv:r6")[3], S$) }, { title: "Personal income tax", meta: money(at(data.revenue, "rv:r1")[3], S$) }]} />
+  </div>
+</Demo>
+
+<Demo title="Facts" from="astro/Facts.astro · ui/text"><Fragment slot="note">Label left, value right. Two columns fold to one by themselves when there is no room.</Fragment>
+  <Facts columns={2} items={[
+    { label: "Financial year", value: data.meta.fy }, { label: "Stage", value: "Original estimates" }, { label: "Currency", value: "S$, nominal" },
+    { label: "Ministry expenditure", value: money(total, { ...S$, exact: true }) }, { label: "Budget surplus", value: "S$4.176bn" }, { label: "Fiscal position", value: "S$8.543bn", note: "After infrastructure borrowing and interest" },
+  ]} />
+  <div class="narrow"><Facts weight="light" items={[{ label: "Programmes", value: 7 }, { label: "Largest", value: "Public Housing Development" }]} /></div>
+</Demo>
+
+<Demo title="Separators" from="astro/Separator.astro · SectionBreak"><Fragment slot="note">Hair between things, heavy between parts of a page. The short rule marks a change of subject in reading text.</Fragment>
+  <div><Separator space="sm" /><Separator space="sm" weight="heavy" /><SectionBreak /></div>
+  <div class="demo-row tight"><span>S$bn</span><Separator orientation="vertical" /><span>FY2026/27</span><Separator orientation="vertical" /><span>Original estimates</span></div>
+</Demo>
+
+<Demo title="Keys" from="astro/Kbd.astro · ui/text">
+  <p>Press <Kbd>/</Kbd> to search, <Kbd keys={["Ctrl", "K"]} /> to jump to a ministry, <Kbd>Esc</Kbd> to close the panel.</p>
+</Demo>
+
+<Demo title="The React versions" from="ui/text"><Fragment slot="note">Same markup, for use inside an island. No hooks, so with no client directive they ship no script either.</Fragment>
+  <div class="split">
+    <R.TitleBlock as="h4" size="section" kicker="Education" title="Six billion for government schools" dek="The largest of the ministry’s programmes by some way." meta={["FY2026/27", money(spend("sp:K-D"), S$)]} />
+    <R.Facts items={[{ label: "Ministry total", value: money(spend("sp:h-K"), S$) }, { label: "Government schools and junior colleges", value: share(spend("sp:K-D"), spend("sp:h-K")) }]} />
+  </div>
+</Demo>
+
+<style>
+  .split, .thirds { display: grid; gap: var(--space-4) var(--space-8); align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
+  .wide-left { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .stack { display: grid; gap: var(--space-2); }
+  .narrow { max-width: var(--popover-width); }
+  .tight { gap: 0; font-size: var(--text-xs); }
+  .ramp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: baseline; }
+  .ramp code { font: var(--text-xs) var(--font-data); color: var(--color-ink-faint); }
+  @media (max-width: 980px) { .thirds { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) { .split { grid-template-columns: minmax(0, 1fr); } }
+</style>

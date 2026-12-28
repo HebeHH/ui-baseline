@@ -1,0 +1,13 @@
+---
+// How far along a job is. For a share of a total, use Meter.
+import "ui-baseline/css/feedback.css";
+interface Props { label: string; value?: number; max?: number; valueText?: string; class?: string; [attr: string]: unknown }
+const { label, value, max = 100, valueText, class: cls, ...rest } = Astro.props;
+const known = value !== undefined;
+const pct = known ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+const text = valueText ?? (known ? `${Math.round(pct)}%` : undefined);
+---
+<div class:list={["ub-progress", cls]} data-indeterminate={known ? undefined : ""} {...rest}>
+  <span aria-hidden="true">{label}</span>{text && <span class="ub-progress-value" aria-hidden="true">{text}</span>}
+  <div class="ub-progress-track" role="progressbar" aria-label={label} aria-valuemin={known ? 0 : undefined} aria-valuemax={known ? max : undefined} aria-valuenow={value} aria-valuetext={valueText}><div class="ub-progress-fill" style={known ? `--value: ${pct}%` : undefined}></div></div>
+</div>

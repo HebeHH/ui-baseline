@@ -1,0 +1,36 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  accordion.css: sections that open and close.
+    .ub-disclosure  one <details> (Accordion.astro, no JavaScript)
+    .ub-accordion   the React one: several open at once, or shared through bind
+  Same look: ruled rows, the title across the full width, an optional quiet figure
+  on the right, and a chevron that turns.
+*/
+.ub-disclosure, .ub-accordion-item { border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-disclosure:last-of-type, .ub-accordion-item:last-of-type { border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-disclosure > summary, .ub-accordion-trigger {
+  list-style: none; display: flex; align-items: center; gap: var(--space-3);
+  width: 100%; min-height: var(--size-control-lg); padding: var(--space-1-5) 0;
+  border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left;
+  font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display);
+}
+.ub-disclosure > summary::-webkit-details-marker { display: none; }
+.ub-disclosure > summary:hover .ub-accordion-title, .ub-accordion-trigger:hover .ub-accordion-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.ub-accordion-title { flex: 1 1 auto; min-width: 0; }
+.ub-disclosure-hint { flex: 0 1 auto; margin-left: auto; font: var(--text-xs) / var(--leading-snug) var(--font-ui); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); text-align: right; }
+.ub-disclosure > summary .ub-icon, .ub-accordion-trigger .ub-icon { transition: rotate var(--duration-base) var(--ease-out); }
+.ub-disclosure[open] > summary .ub-icon, .ub-accordion-trigger[data-panel-open] .ub-icon { rotate: 180deg; }
+.ub-disclosure-body { padding: 0 0 var(--space-4); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+.ub-disclosure-body > * + *, .ub-disclosure-body > astro-slot > * + * { margin-top: var(--space-2); }
+.ub-accordion-header { margin: 0; }
+.ub-accordion-trigger[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+.ub-accordion-panel { height: var(--accordion-panel-height, auto); overflow: clip; overflow-clip-margin: var(--space-1); transition: height var(--duration-base) var(--ease-out); }
+.ub-accordion-panel:is([data-starting-style], [data-ending-style]) { height: 0; }
+/* <details> opens smoothly where the browser can animate to an automatic height */
+@supports (interpolate-size: allow-keywords) {
+  .ub-disclosure { interpolate-size: allow-keywords; }
+  .ub-disclosure::details-content { height: 0; overflow: clip; transition: height var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete; }
+  .ub-disclosure[open]::details-content { height: auto; }
+}
+}

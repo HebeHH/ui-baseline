@@ -1,0 +1,270 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import type { ReactElement } from "react";
+import { AreaChart } from "../src/charts/area-chart.js";
+import { BarChart } from "../src/charts/bar-chart.js";
+import { DotPlot } from "../src/charts/dot-plot.js";
+import { ChartFrame } from "../src/charts/frame.js";
+import { clip, declutter, fitLine, overlaps, placeLabels, placeTip, textWidth, thin, tickLabels, tierOf, TIERS, wrap, type Box } from "../src/charts/geometry.js";
+import { Legend } from "../src/charts/legend.js";
+import { LineChart } from "../src/charts/line-chart.js";
+import { ScatterChart } from "../src/charts/scatter-chart.js";
+import { SmallMultiples } from "../src/charts/small-multiples.js";
+import { Sparkline } from "../src/charts/sparkline.js";
+import { Treemap } from "../src/charts/treemap.js";
+import { getShared, setShared } from "../src/state/index.js";
+
+const budget = JSON.parse(readFileSync("site/src/data/sg-budget.json", "utf8"));
+type Raw = [string, string | null, string, number];
+const spending: Raw[] = budget.spending;
+const sectorOf = (id: string) => budget.sectors.find((s: { id: string }) => s.id === budget.ministrySector[id])?.label ?? "Shared by sectors";
+const money = { kind: "money", symbol: "S$" } as const;
+const ministries = spending.filter((r) => r[1] === "sp:s").map(([id, , name, amount]) => ({ id, name, amount, sector: sectorOf(id) }));
+const tree = spending.map(([id, parent, label, value]) => ({ id, parent, label, value, sector: parent === "sp:s" ? sectorOf(id) : "" }));
+const names = ["Health", "Education", "Defence", "Transport", "Sustainability and the Environment", "Social and Family Development"];
+const trend = names.flatMap((ministry, k) => Array.from({ length: 11 }, (_, i) => ({ year: 2016 + i, ministry, amount: 6 + k * 2.4 + Math.sin(i + k) * 1.2 + i * (k % 3) * 0.6 })));
+const parts = ministries.slice(0, 6).flatMap((m) => [{ name: m.name, kind: "Running costs", amount: m.amount * 0.8 }, { name: m.name, kind: "Development", amount: m.amount * 0.2 }]);
+const signed = [{ n: "Company tax", v: 2.4 }, { n: "GST", v: 1.1 }, { n: "Stamp duties", v: -0.8 }, { n: "Vehicle quota premiums", v: -1.9 }];
+const ranges = ministries.slice(0, 8).map((m, i) => ({ name: m.name, a: m.amount * (i % 2 ? 0.8 : 1.15), b: m.amount }));
+const cloud = ministries.map((m) => { const kids = spending.filter((r) => r[1] === m.id); return { name: m.name, sector: m.sector, total: m.amount, programmes: kids.length, biggest: (Math.max(...kids.map((k) => k[3])) / m.amount) * 100 }; });
+
+/* ---------- a box model of the drawing, from its own attributes ---------- */
+
+interface Text extends Box { text: string }
+/** Every label's box when the chart is `W` px wide. Reads the static markup as CSS would: percentages, tiers and all. */
+function textsAt(svg: Element, W: number): { texts: Text[]; left: number; right: number; height: number } {
+  const style = (svg as SVGSVGElement).style, ml = parseFloat(style.marginLeft), total = parseFloat(/- (\d+(?:\.\d+)?)px/.exec(style.width)![1]!);
+  const w = W - total, tier = String(tierOf(W));
+  const len = (v: string | null) => (v?.endsWith("%") ? (parseFloat(v) / 100) * w : Number(v ?? 0));
+  const texts: Text[] = [];
+  for (const t of svg.querySelectorAll("text")) {
+    const off = t.closest("[data-tiers]");
+    if (off && !off.getAttribute("data-tiers")!.split(" ").includes(tier)) continue;
+    const move = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(t.getAttribute("style") ?? "");
+    const cls = t.getAttribute("class") ?? "", size = cls.includes("ub-tick") ? 11 : 12, bold = cls.includes("ub-tile-head");
+    const boxes = [...t.children].map((line) => {
+      const figure = line.querySelector("tspan"), all = line.textContent!, fig = figure?.textContent ?? "";
+      const lead = all.slice(0, all.length - fig.length);
+      const tw = cls.includes("ub-value") ? textWidth(all, { face: "data" }) : textWidth(lead, { size, bold }) + (fig ? textWidth(fig, { face: "data" }) + (lead ? 5 : 0) : 0);
+      const x = len(line.getAttribute("x")) + Number(line.getAttribute("dx") ?? 0) + Number(move?.[1] ?? 0), base = Number(line.getAttribute("y")) + Number(move?.[2] ?? 0);
+      const anchor = t.getAttribute("text-anchor"), x0 = ml + (anchor === "end" ? x - tw : anchor === "middle" ? x - tw / 2 : x);
+      return { x0, x1: x0 + tw, y0: base - size * 0.75, y1: base + size * 0.2 };
+    });
+    texts.push({ text: t.textContent!, x0: Math.min(...boxes.map((b) => b.x0)), x1: Math.max(...boxes.map((b) => b.x1)), y0: Math.min(...boxes.map((b) => b.y0)), y1: Math.max(...boxes.map((b) => b.y1)) });
+  }
+  return { texts, left: 0, right: W, height: Number(svg.getAttribute("height")) };
+}
+const visible = (root: Element, W: number) => [...root.querySelectorAll(".ub-chart-canvas > svg")].filter((s) => { const v = s.closest("div[data-tiers]"); return !v || v.getAttribute("data-tiers")!.split(" ").includes(String(tierOf(W))); });
+function check(svg: Element, W: number) {
+  const { texts, right, height } = textsAt(svg, W);
+  const faults: string[] = [];
+  for (const t of texts) if (t.x0 < -1 || t.x1 > right + 1 || t.y0 < -1 || t.y1 > height + 1) faults.push(`"${t.text}" leaves the box at ${W}: ${[t.x0, t.x1, t.y0, t.y1].map(Math.round)} of ${W}x${height}`);
+  texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => { if (overlaps(a, b)) faults.push(`"${a.text}" over "${b.text}" at ${W}`); }));
+  return { faults, count: texts.length };
+}
+
+const cases: Record<string, ReactElement> = {
+  "line, six series": <LineChart data={trend} x="year" y="amount" series="ministry" format={money} />,
+  "line, highlight, reference, notes": <LineChart data={trend} x="year" y="amount" series="ministry" format={money} highlight="Health" references={[{ y: 20, label: "Ceiling S$20bn" }, { x: 2020, label: "Circuit breaker" }]} annotations={[{ x: 2021, series: "Health", text: "Vaccination and testing peak" }]} />,
+  "line, one series": <LineChart data={trend.filter((r) => r.ministry === "Health")} x="year" y="amount" format={money} zero={false} />,
+  "area, stacked": <AreaChart data={trend} x="year" y="amount" series="ministry" format={money} />,
+  "area, share": <AreaChart data={trend} x="year" y="amount" series="ministry" format={money} mode="share" />,
+  "bars, ministries": <BarChart data={ministries} label="name" value="amount" format={money} colorBy="sector" />,
+  "bars, values inside": <BarChart data={ministries} label="name" value="amount" format={money} values="inside" />,
+  "bars, stacked": <BarChart data={parts} label="name" value="amount" series="kind" format={money} values="inside" />,
+  "bars, grouped": <BarChart data={parts} label="name" value="amount" series="kind" layout="grouped" format={money} />,
+  "bars, negative": <BarChart data={signed} label="n" value="v" format={money} />,
+  "columns, years": <BarChart data={trend.filter((r) => r.ministry === "Health")} label="year" value="amount" format={money} orientation="vertical" />,
+  "columns, four names": <BarChart data={signed} label="n" value="v" format={money} orientation="vertical" />,
+  "columns, stacked": <BarChart data={trend} label="year" value="amount" series="ministry" format={money} orientation="vertical" />,
+  "dots, range": <DotPlot data={ranges} label="name" from="a" to="b" fromName="Last year" toName="This year" format={money} />,
+  "scatter": <ScatterChart data={cloud} x="total" y="biggest" label="name" size="programmes" series="sector" xScale="log" format={{ kind: "percent", digits: 0 }} xFormat={money} xLabel="Ministry budget" yLabel="Share of the largest programme" trend />,
+  "scatter, linear": <ScatterChart data={cloud} x="programmes" y="total" label="name" format={money} zero trend />,
+  "treemap": <Treemap data={tree} format={money} colorBy="sector" />,
+  "treemap, two levels": <Treemap data={tree} format={money} colorBy="sector" levels={2} />,
+};
+
+describe("every label fits", () => {
+  const widths = [280, 326, 360, 420, 479, 480, 560, 640, 760, 979, 980, 1100, 1360];
+  for (const [name, el] of Object.entries(cases)) {
+    it(`${name}: static, inside the box and clear of each other at every width`, () => {
+      const div = document.createElement("div");
+      div.innerHTML = renderToString(el);
+      for (const W of widths) for (const svg of visible(div, W)) {
+        const { faults, count } = check(svg, W);
+        expect(faults).toEqual([]);
+        expect(count).toBeGreaterThan(1);
+      }
+    });
+    it(`${name}: hydrated, same rules and same height`, () => {
+      const still = document.createElement("div");
+      still.innerHTML = renderToString(el);
+      for (const W of [286, 360, 560, 640, 1100]) {
+        const spy = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(W);
+        const { container } = render(el);
+        const svgs = visible(container, W);
+        expect(svgs).toHaveLength(1);
+        expect(check(svgs[0]!, W).faults).toEqual([]);
+        expect(svgs[0]!.getAttribute("height")).toBe(visible(still, W)[0]!.getAttribute("height"));
+        expect(container.querySelector("[data-tiers]")).toBeNull();
+        cleanup(); spy.mockRestore();
+      }
+    });
+  }
+});
+
+describe("geometry", () => {
+  it("measures, wraps and clips text", () => {
+    expect(textWidth("iii")).toBeLessThan(textWidth("WWW"));
+    expect(wrap("Social and Family Development", 110)).toEqual(["Social and Family", "Development"]);
+    expect(wrap("Social and Family Development", 70)).toBeNull();
+    expect(wrap("Sustainability", 20)).toBeNull();
+    for (const line of clip("Agency for Science, Technology and Research Programme", 100, 2)) expect(textWidth(line)).toBeLessThanOrEqual(100);
+    expect(clip("Agency for Science, Technology and Research Programme", 100, 2).at(-1)).toMatch(/…$/);
+  });
+  it("keeps the last tick when thinning", () => {
+    const ticks = Array.from({ length: 11 }, (_, i) => ({ f: i / 10, label: String(2016 + i) }));
+    expect(thin(ticks, 1000)).toHaveLength(11);
+    expect(thin(ticks, 150).at(-1)).toBe(10);
+    expect(thin(ticks, 150).length).toBeLessThan(6);
+  });
+  it("drops needless decimals from axis labels, and keeps needed ones", () => {
+    expect(tickLabels([0, 10, 20], (v) => `S$${v.toFixed(1)}bn`)).toEqual(["S$0bn", "S$10bn", "S$20bn"]);
+    expect(tickLabels([0, 0.5, 1], (v) => `S$${v.toFixed(1)}bn`)).toEqual(["S$0.0bn", "S$0.5bn", "S$1.0bn"]);
+  });
+  it("separates labels and drops the least important first", () => {
+    const at = declutter([{ y: 50, h: 15, rank: 3 }, { y: 52, h: 15, rank: 2 }, { y: 54, h: 15, rank: 1 }], 0, 100) as number[];
+    expect(at[1]! - at[0]!).toBeGreaterThanOrEqual(15);
+    expect(at[2]! - at[1]!).toBeGreaterThanOrEqual(15);
+    expect(declutter([{ y: 5, h: 15, rank: 3 }, { y: 6, h: 15, rank: 1 }], 0, 20)).toEqual([7.5, null]);
+  });
+  it("never puts two labels in one place", () => {
+    const b = { x0: 0, y0: 0, x1: 10, y1: 10 };
+    expect(placeLabels([[b], [b, { x0: 20, y0: 0, x1: 30, y1: 10 }], [b]], [], { x0: 0, y0: 0, x1: 100, y1: 100 })).toEqual([0, 1, -1]);
+  });
+  it("flips the hover card inside its box", () => {
+    expect(placeTip(10, 10, 100, 50, 400, 300)).toEqual([24, 24]);
+    expect(placeTip(390, 290, 100, 50, 400, 300)).toEqual([276, 226]);
+    const [x] = placeTip(150, 10, 200, 50, 280, 300);
+    expect(x).toBeGreaterThanOrEqual(4); expect(x + 200).toBeLessThanOrEqual(276);
+  });
+  it("fits a line", () => { expect(fitLine([[0, 1], [1, 3], [2, 5]])).toEqual({ a: 1, b: 2 }); expect(fitLine([[1, 1], [1, 2]])).toBeNull(); });
+  it("has tiers that match chart.css", () => {
+    const css = readFileSync("src/css/chart.css", "utf8");
+    for (const t of TIERS.slice(1)) expect(css).toContain(`${t}px`);
+  });
+});
+
+describe("in the browser", () => {
+  let spy: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => { spy = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(640); });
+  afterEach(() => { cleanup(); spy.mockRestore(); });
+  const plot = () => screen.getByRole("application");
+
+  it("static: an image with a name and a summary, no tab stop", () => {
+    const html = renderToString(<LineChart name="Spending" data={trend} x="year" y="amount" series="ministry" format={money} />);
+    expect(html).toContain('role="img"'); expect(html).toContain('aria-label="Spending"'); expect(html).not.toContain("tabindex");
+    expect(html).toContain("6 series, 2016 to 2026");
+  });
+  it("hydrates every chart without a mismatch", () => {
+    const wrong: unknown[] = [];
+    for (const [name, el] of Object.entries(cases)) {
+      const div = document.createElement("div");
+      div.innerHTML = renderToString(el);
+      document.body.append(div);
+      let root!: Root;
+      act(() => { root = hydrateRoot(div, el, { onRecoverableError: (e) => { wrong.push([name, String(e)]); } }); });
+      act(() => root.unmount());
+      div.remove();
+    }
+    expect(wrong).toEqual([]);
+  });
+  it("reads every point from the keyboard", () => {
+    render(cases["line, six series"]!);
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getByRole("status")).toHaveProperty("textContent", expect.stringContaining("2016"));
+    fireEvent.keyDown(plot(), { key: "End" });
+    expect(screen.getByRole("status")).toHaveProperty("textContent", expect.stringContaining("2026"));
+    expect(document.querySelector(".ub-datatip")!.hasAttribute("hidden")).toBe(false);
+    fireEvent.keyDown(plot(), { key: "Escape" });
+    expect(document.querySelector(".ub-datatip")!.hasAttribute("hidden")).toBe(true);
+  });
+  it("follows a shared highlight and sets it on a click", () => {
+    render(<BarChart data={ministries} label="name" value="amount" bind="t.pick" format={money} />);
+    act(() => setShared("t.pick", "Health"));
+    expect(document.querySelectorAll(".ub-bar:not([data-quiet])")).toHaveLength(1);
+    fireEvent.keyDown(plot(), { key: "Home" }); fireEvent.keyDown(plot(), { key: "Enter" });
+    expect(getShared("t.pick")).toBe("Defence");
+    fireEvent.keyDown(plot(), { key: "Enter" });
+    expect(getShared("t.pick")).toBeNull();
+  });
+  it("ignores a highlight this chart doesn't have", () => {
+    render(<BarChart data={ministries} label="name" value="amount" highlight="Nowhere" />);
+    expect(document.querySelectorAll(".ub-bar[data-quiet]")).toHaveLength(0);
+  });
+  it("lets a separate legend hide a series, which keeps the others' colours", () => {
+    const items = names.map((id) => ({ id, color: "red" }));
+    render(<><Legend items={items} bind="t.hidden" /><LineChart data={trend} x="year" y="amount" series="ministry" bindHidden="t.hidden" /></>);
+    const before = document.querySelector<SVGPathElement>('[data-series="Education"]')!.style.stroke;
+    fireEvent.click(screen.getByRole("button", { name: "Health" }));
+    expect(getShared("t.hidden")).toEqual(["Health"]);
+    expect(document.querySelector('[data-series="Health"]')).toBeNull();
+    expect(document.querySelector<SVGPathElement>('[data-series="Education"]')!.style.stroke).toBe(before);
+  });
+  it("shows only what a multiselect chose", () => {
+    render(<LineChart data={trend} x="year" y="amount" series="ministry" bindShow="t.show" />);
+    expect(document.querySelectorAll("[data-series]")).toHaveLength(6);
+    act(() => setShared("t.show", ["Health", "Defence"]));
+    expect(document.querySelectorAll("[data-series]")).toHaveLength(2);
+  });
+  it("glides when the figures change, not when the width does", () => {
+    const { rerender, container } = render(<BarChart data={ministries} label="name" value="amount" />);
+    expect(container.querySelector(".ub-chart")!.hasAttribute("data-moving")).toBe(false);
+    rerender(<BarChart data={ministries.map((m) => ({ ...m, amount: m.amount * 2 }))} label="name" value="amount" />);
+    expect(container.querySelector(".ub-chart")!.hasAttribute("data-moving")).toBe(true);
+  });
+  it("opens a treemap block and goes back by the path", () => {
+    render(<Treemap data={tree} format={money} bind="t.open" />);
+    fireEvent.keyDown(plot(), { key: "ArrowRight" }); fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    fireEvent.keyDown(plot(), { key: "Enter" });
+    expect(getShared("t.open")).toBe("sp:h-O");
+    const path = screen.getByRole("navigation", { name: "Open part" });
+    expect(within(path).getByText("Health")).toBeTruthy();
+    fireEvent.click(within(path).getByRole("button"));
+    expect(getShared("t.open")).toBeNull();
+  });
+  it("frames itself when it has a title, with a table of its figures", () => {
+    render(<BarChart title="Ministries" subtitle="S$ billion" source="MOF" data={ministries} label="name" value="amount" format={money} colorBy="sector" />);
+    expect(screen.getByRole("figure", { name: "Ministries" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Table" })).toBeTruthy();
+    const table = document.querySelector("table")!;
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(ministries.length);
+    expect(table.textContent).toContain("S$22.5bn");
+    expect(document.querySelectorAll(".ub-legend button")).toHaveLength(new Set(ministries.map((m) => m.sector)).size);
+  });
+  it("adds up the tail", () => {
+    render(<BarChart data={ministries} label="name" value="amount" limit={5} />);
+    expect(document.querySelectorAll(".ub-bar")).toHaveLength(6);
+    expect(document.body.textContent).toContain(`${ministries.length - 5} others`);
+  });
+  it("puts figures in the fixed order", () => {
+    const { container } = render(<ChartFrame title="T" legend={<p>key</p>} source="S" table={{ columns: [{ key: "a", label: "A" }], rows: [{ a: 1 }] }}><i /></ChartFrame>);
+    expect([...container.firstElementChild!.children].map((e) => e.className || e.tagName)).toEqual(["ub-chart-head", "P", "ub-chart-body", "ub-chart-foot"]);
+  });
+  it("draws small multiples on one scale", () => {
+    render(<SmallMultiples title="By ministry" data={trend} facet="ministry" x="year" y="amount" context format={money} />);
+    const axes = [...document.querySelectorAll(".ub-multiple")].map((p) => [...p.querySelectorAll(".ub-gridline .ub-tick, .ub-axis .ub-tick")].map((t) => t.textContent).join());
+    expect(new Set(axes).size).toBe(1);
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(6);
+  });
+  it("copes with nothing, one and missing", () => {
+    for (const data of [[], [{ year: 2020, amount: 3, ministry: "A" }], [{ year: 2020, amount: null, ministry: "A" }, { year: 2021, amount: 4, ministry: "A" }]]) {
+      const { container } = render(<><LineChart data={data} x="year" y="amount" series="ministry" /><AreaChart data={data} x="year" y="amount" series="ministry" /><BarChart data={data} label="year" value="amount" /><BarChart data={data} label="year" value="amount" orientation="vertical" /><ScatterChart data={data} x="year" y="amount" label="ministry" trend /><DotPlot data={data} label="year" to="amount" /><Treemap data={data} id="year" label="ministry" value="amount" /><Sparkline values={data.map((d) => d.amount)} label="x" /></>);
+      expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+      cleanup();
+    }
+  });
+});

@@ -1,0 +1,29 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  css/alert.css: Alert and Callout.
+
+  Alert: something the reader has to know before going on. An icon, a title, a sentence, an action.
+    <div class="ub-alert" data-tone="info|success|warning|error">icon · .ub-alert-body · .ub-alert-actions</div>
+  The tone shows in the icon, the border and a faint wash; the words stay in ink so they read in both modes.
+*/
+.ub-alert { --alert-tone: var(--color-ink-muted); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); align-items: start; padding: var(--space-2) var(--space-3); border: var(--border-width-hair) solid var(--alert-tone); border-radius: var(--radius-card); background: color-mix(in srgb, var(--alert-tone) 7%, var(--color-surface)); color: var(--color-ink); font: var(--text-sm) / var(--leading-normal) var(--font-ui); }
+.ub-alert[data-tone="success"] { --alert-tone: var(--color-up); }
+.ub-alert[data-tone="warning"] { --alert-tone: var(--color-warn); }
+.ub-alert[data-tone="error"] { --alert-tone: var(--color-down); }
+/* the icon is centred on the first line of text, whatever its height */
+.ub-alert-icon { display: grid; align-items: center; height: calc(var(--text-sm) * var(--leading-normal)); color: var(--alert-tone); }
+/* text and actions share a line when there is room, and the actions drop under the text when there isn't */
+.ub-alert-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.ub-alert-body { flex: 1 1 calc(var(--space-16) * 3.5); max-width: var(--measure); }
+.ub-alert-title { font-weight: var(--font-weight-semibold); }
+.ub-alert a:not([class]) { color: inherit; text-underline-offset: 0.18em; }
+.ub-alert-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: none; }
+
+/* callout: an aside in reading text. A thin rule above and a step in, so the text around it stays first. */
+.ub-callout { display: grid; gap: var(--space-0-5); padding: var(--space-2) 0 var(--space-2) var(--space-6); border-block: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+.ub-callout :is(.ub-callout-title, strong:first-child) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
+.ub-callout[data-tone="warn"] .ub-callout-title { color: var(--color-warn); }
+.ub-callout[data-boxed], .ub-callout[data-tone="boxed"] { padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-card); background: var(--color-surface-sunk); }
+.ub-callout a:not([class]) { color: var(--color-link); text-underline-offset: 0.18em; }
+}

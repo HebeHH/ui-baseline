@@ -1,0 +1,38 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* css/feedback.css: Skeleton, Spinner, Progress and Empty: what shows while there is nothing to show yet. */
+
+/* skeleton: the shape of what is coming. Decorative; the box around it says "Loading". */
+.ub-skeleton { display: block; width: var(--skeleton-width, 100%); height: var(--skeleton-height, var(--space-3)); border-radius: var(--radius-bar); background: color-mix(in srgb, var(--color-ink) 13%, transparent); animation: ub-pulse calc(var(--duration-slow) * 5) var(--ease-in-out) infinite alternate; }
+.ub-skeleton[data-shape="circle"] { width: var(--skeleton-width, var(--space-8)); height: auto; aspect-ratio: 1; border-radius: var(--radius-round); }
+.ub-skeleton[data-shape="block"] { height: var(--skeleton-height, calc(var(--space-16) * 2)); border-radius: var(--radius-card); }
+.ub-skeleton-lines { display: grid; gap: var(--space-2); width: 100%; }
+.ub-skeleton-lines .ub-skeleton:last-child:not(:first-child) { width: 62%; }
+@keyframes ub-pulse { to { opacity: 0.45; } }
+
+.ub-spinner { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-spinner::before { content: ""; flex: none; width: var(--size-icon); height: var(--size-icon); border: var(--border-width-focus) solid currentColor; border-right-color: transparent; border-radius: var(--radius-round); animation: ub-spin calc(var(--duration-slow) * 3) linear infinite; }
+.ub-spinner[data-size="sm"]::before { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-spinner[data-size="lg"]::before { width: var(--space-8); height: var(--space-8); border-width: var(--border-width-current); }
+@keyframes ub-spin { to { transform: rotate(1turn); } }
+
+/* progress: how far along a job is. For a share of a total, use Meter. */
+.ub-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: baseline; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-progress-value { font-family: var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink); }
+.ub-progress-track { grid-column: 1 / -1; height: var(--size-track); overflow: hidden; border-radius: var(--radius-bar); background: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+.ub-progress-fill { height: 100%; width: var(--value, 0%); background: var(--color-ink); transition: width var(--duration-base) var(--ease-out); }
+.ub-progress[data-indeterminate] .ub-progress-fill { width: 30%; animation: ub-slide calc(var(--duration-slow) * 5) var(--ease-in-out) infinite alternate; }
+@keyframes ub-slide { from { margin-inline-start: 0; } to { margin-inline-start: 70%; } }
+/* standing still, a part-filled bar would read as 30% done */
+@media (prefers-reduced-motion: reduce) { .ub-progress[data-indeterminate] .ub-progress-fill { width: 100%; opacity: 0.4; } }
+
+/* empty: why there is nothing here, and what to do about it */
+.ub-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: var(--space-0-5) var(--space-3); padding: var(--space-6) var(--space-4); border-block: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+.ub-empty[data-size="sm"] { padding: var(--space-3) var(--space-2); }
+.ub-empty-icon { grid-row: 1 / span 3; padding-top: var(--space-0-5); color: var(--color-ink-faint); }
+.ub-empty-title { grid-column: 2; color: var(--color-ink); font-weight: var(--font-weight-semibold); }
+.ub-empty-body { grid-column: 2; max-width: var(--measure-narrow); text-wrap: pretty; }
+.ub-empty-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.ub-empty:not(:has(.ub-empty-icon)) { grid-template-columns: minmax(0, 1fr); }
+.ub-empty:not(:has(.ub-empty-icon)) :is(.ub-empty-title, .ub-empty-body, .ub-empty-actions) { grid-column: 1; }
+}

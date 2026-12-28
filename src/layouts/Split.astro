@@ -1,0 +1,22 @@
+---
+// A page that compares two things. See SplitBody.astro.
+//   slots: a, b, a-note, b-note, default (below: the difference, a table), head, ribbon
+import Page from "./Page.astro";
+import PageHead from "./PageHead.astro";
+import SplitBody, { type Half } from "./SplitBody.astro";
+import { filled } from "./slots";
+import type { PageProps } from "./site";
+interface Props extends PageProps { dek?: string; a: Half; b: Half; ratio?: "even" | "lead"; updated?: string }
+const { dek, a, b, ratio, ...page } = Astro.props;
+const { default: below } = await filled(Astro.slots, "default");
+---
+<Page {...page} width="none">
+  <slot name="head" slot="head" />
+  <slot name="ribbon" slot="ribbon" />
+  <div class="ub-wrap"><PageHead title={page.title} dek={dek} /></div>
+  <SplitBody a={a} b={b} ratio={ratio}>
+    <slot name="a" slot="a" /><slot name="b" slot="b" />
+    <slot name="a-note" slot="a-note" /><slot name="b-note" slot="b-note" />
+  </SplitBody>
+  {below && <div class="ub-wrap"><Fragment set:html={below} /></div>}
+</Page>

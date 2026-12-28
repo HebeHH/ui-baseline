@@ -1,0 +1,22 @@
+---
+// One row that stands for one thing. Slots: media (left), meta (right, figures), actions (far right), default (under the description).
+import "ui-baseline/css/item.css";
+interface Props {
+  title: string; description?: string; meta?: string; href?: string; current?: boolean;
+  size?: "sm" | "md"; variant?: "plain" | "boxed"; as?: "li" | "div"; class?: string; [attr: string]: unknown;
+}
+const { title, description, meta, href, current, size = "md", variant = "plain", as: Tag = "li", class: cls, ...rest } = Astro.props;
+const has = (name: string) => Astro.slots.has(name);
+---
+<Tag class:list={["ub-item", cls]} data-size={size === "sm" ? "sm" : undefined} data-variant={variant === "boxed" ? "boxed" : undefined} data-current={current ? "" : undefined} {...rest}>
+  {has("media") && <div class="ub-item-media"><slot name="media" /></div>}
+  <div class="ub-item-main">
+    <div class="ub-item-body">
+      <div class="ub-item-title">{href ? <a class="ub-item-link" href={href} aria-current={current ? "true" : undefined}>{title}</a> : title}</div>
+      {description && <div class="ub-item-description">{description}</div>}
+      <slot />
+    </div>
+    {(meta || has("meta")) && <div class="ub-item-meta">{meta}<slot name="meta" /></div>}
+  </div>
+  {has("actions") && <div class="ub-item-actions"><slot name="actions" /></div>}
+</Tag>

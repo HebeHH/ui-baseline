@@ -1,11 +1,23 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
-/* ---------- print slot: where the look's illustration sits ---------- */
-.ub-print { margin: 0; display: grid; place-items: center; aspect-ratio: 3 / 2; background: var(--color-print-paper); color: var(--color-print-ink); }
-.ub-print svg { width: 100%; height: 100%; }
+/*
+  print.css: the slot for a page's illustration.
+
+  Each picture is drawn twice, once carved and once in halftone dots, and the look's
+  tokens show one of them: --print-carved and --print-dots are "block" or "none".
+  Colours are --color-print-ink, -spot and -paper, which a hero band remaps.
+*/
+.ub-print { margin: 0; display: grid; place-items: center; overflow: hidden; aspect-ratio: 3 / 2; background: var(--color-print-paper); color: var(--color-print-ink); }
+.ub-print > svg { grid-area: 1 / 1; width: 100%; height: 100%; }
+.ub-print > [data-cut="carved"] { display: var(--print-carved); }
+.ub-print > [data-cut="dots"] { display: var(--print-dots); }
 .ub-print .ub-ink { fill: var(--color-print-ink); }
 .ub-print .ub-spot { fill: var(--color-print-spot); }
 .ub-print .ub-paper { fill: var(--color-print-paper); }
+/* gouges and dots are strokes: a dot is a zero-length line with a round cap */
+.ub-print :is(.ub-ink-line, .ub-spot-line, .ub-paper-line) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ub-print .ub-ink-line { stroke: var(--color-print-ink); }
+.ub-print .ub-spot-line { stroke: var(--color-print-spot); }
+.ub-print .ub-paper-line { stroke: var(--color-print-paper); }
 .ub-print[data-framed] { border: var(--border-width-hair) solid var(--color-rule); }
-
 }

@@ -1,0 +1,131 @@
+---
+export const title = "Navigation";
+import Demo from "../components/Demo.astro";
+import data from "../data/sg-budget.json";
+import Accordion from "ui-baseline/astro/Accordion.astro";
+import AccordionItem from "ui-baseline/astro/AccordionItem.astro";
+import AstroTabs from "ui-baseline/astro/Tabs.astro";
+import Breadcrumb from "ui-baseline/astro/Breadcrumb.astro";
+import Pager from "ui-baseline/astro/Pager.astro";
+import ScrollArea from "ui-baseline/astro/ScrollArea.astro";
+import Toc from "ui-baseline/astro/Toc.astro";
+import { Accordion as LiveAccordion } from "ui-baseline/ui/accordion";
+import { Tabs } from "ui-baseline/ui/tabs";
+import { NavigationMenu } from "ui-baseline/ui/navigation-menu";
+import { Sidebar } from "ui-baseline/ui/sidebar";
+import { Resizable } from "ui-baseline/ui/resizable";
+import { Carousel } from "ui-baseline/ui/carousel";
+import { BarList } from "ui-baseline/ui/bars";
+import { money, share } from "ui-baseline/lib/format";
+import "ui-baseline/css/table.css";
+import "ui-baseline/css/card.css";
+import "ui-baseline/css/masthead.css";
+
+type Row = [string, string | null, string, number];
+const spending = data.spending as unknown as Row[], revenue = data.revenue as unknown as Row[], transfers = data.transfers as unknown as Row[];
+const S = { symbol: "S$" };
+const FMT = { kind: "money", symbol: "S$" } as const;
+const total = spending[0][3];
+const ministries = spending.filter((r) => r[1] === spending[0][0]);
+const under = (rows: Row[], id: string, n = 6) => rows.filter((r) => r[1] === id).sort((a, b) => b[3] - a[3]).slice(0, n);
+const bars = (rows: Row[], series: number) => rows.map((r) => ({ label: r[2].replace(/ Programme$/, ""), value: r[3], series }));
+const sector = (id: string) => ministries.filter((m) => (data.ministrySector as Record<string, string>)[m[0]] === id);
+const at = "#spending";
+const main = [
+  { label: "Spending", columns: 2 as const, links: [
+    { label: "All ministries", href: at, note: "S$137.3bn across 17 ministries and organs of state" },
+    { label: "Social development", href: "#social", note: "Health, education, housing and family" },
+    { label: "Security", href: "#security", note: "Defence, home affairs and diplomacy" },
+    { label: "Economic development", href: "#economic", note: "Transport, trade and manpower" },
+    { label: "Special transfers", href: "#transfers", note: "Vouchers, CPF top-ups and long-term funds" },
+    { label: "Development projects", href: "#projects", note: "Rail lines, hospitals and housing" },
+  ], feature: { title: "Where a dollar goes", text: "Sixteen cents of each ministry dollar is health. Eighteen is defence.", href: "#dollar", action: "Follow a dollar" } },
+  { label: "Revenue", links: [
+    { label: "Taxes", href: "#taxes", note: "Income tax, GST and duties" },
+    { label: "Investment returns", href: "#nirc", note: "S$28.5bn from past reserves" },
+    { label: "Fees and charges", href: "#fees", note: "COE premiums and the foreign worker levy" },
+  ] },
+  { label: "Stories", href: "#stories" },
+  { label: "Sources and method", href: "#method" },
+];
+const side = [
+  { title: "Explore", links: [
+    { label: "Spending", href: at, icon: "flow" as const, count: "137.3", links: [{ label: "By ministry", href: "#by-ministry" }, { label: "By programme", href: "#by-programme" }] },
+    { label: "Revenue", href: "#revenue", icon: "chart" as const, count: "163.2" },
+    { label: "Transfers", href: "#side-transfers", icon: "layers" as const, count: "21.7" },
+  ] },
+  { title: "Work with it", links: [{ label: "Tables", href: "#tables", icon: "table" as const }, { label: "Downloads", href: "#downloads", icon: "download" as const }, { label: "Sources and method", href: "#side-method", icon: "book" as const }] },
+];
+---
+<Demo title="Navigation menu" from="ui/navigation-menu"><Fragment slot="note">The site's main links, with panels that say what is behind them. On small screens it is one Menu button.</Fragment>
+  <NavigationMenu client:load items={main} currentHref={at} />
+  <div class="ub-on-masthead" style="padding-inline: var(--space-3)"><NavigationMenu client:load items={main} currentHref="#stories" label="Main, on the masthead" /></div>
+</Demo>
+
+<Demo title="Tabs" from="ui/tabs · astro/Tabs.astro"><Fragment slot="note">Views of the same thing. Use the Astro one unless another island has to know which is open.</Fragment>
+  <AstroTabs label="Money in and out" tabs={[{ value: "out", label: "Spending", count: "137.3" }, { value: "in", label: "Revenue", count: "163.2" }, { value: "transfers", label: "Special transfers", count: "21.7" }, { value: "method", label: "Sources and method" }]}>
+    <div slot="out"><BarList items={bars(ministries.slice(0, 6), 0)} format={FMT} total={total} label="Largest ministries" /></div>
+    <div slot="in"><BarList items={bars(under(revenue, "rv:operating"), 1)} format={FMT} total={163.236} label="Largest taxes and charges" /></div>
+    <div slot="transfers"><BarList items={bars(under(transfers, "tr:fund"), 3)} format={FMT} label="Top-ups to funds" /></div>
+    <div slot="method">{data.meta.notes.slice(0, 3).map((n: string) => <p style="margin-bottom: var(--space-2); max-width: var(--measure)">{n}</p>)}</div>
+  </AstroTabs>
+  <Tabs client:visible label="Sector" orientation="vertical" bind="demo.sector" tabs={data.sectors.map((s: { id: string; label: string }) => ({ value: s.id, label: s.label, count: money(sector(s.id).reduce((a, m) => a + m[3], 0), S) }))}>
+    <div slot="panel-social"><BarList items={bars(sector("social"), 0)} format={FMT} label="Social development" /></div>
+    <div slot="panel-security"><BarList items={bars(sector("security"), 1)} format={FMT} label="Security" /></div>
+    <div slot="panel-economic"><BarList items={bars(sector("economic"), 2)} format={FMT} label="Economic development" /></div>
+    <div slot="panel-govt"><BarList items={bars(sector("govt"), 3)} format={FMT} label="Government administration" /></div>
+  </Tabs>
+</Demo>
+
+<Demo title="Accordion" from="astro/Accordion.astro · ui/accordion"><Fragment slot="note">Left: no JavaScript, and find-in-page opens the right one. Right: React, several open at once, open rows shared through bind.</Fragment>
+  <div class="ub-cols-2" style="gap: var(--space-8)">
+    <Accordion>
+      <AccordionItem title="Is CPF in these figures?" name="faq" open><p>No. {data.meta.notes[0]}</p></AccordionItem>
+      <AccordionItem title="Why are there two surpluses?" hint="S$4.2bn and S$8.5bn" name="faq"><p>{data.meta.notes[3]}</p></AccordionItem>
+      <AccordionItem title="Does selling land count as revenue?" name="faq"><p>{data.meta.notes[1]}</p></AccordionItem>
+    </Accordion>
+    <LiveAccordion client:visible multiple bind="demo.rows" defaultValue={["health"]} items={[{ value: "health", title: "Health", hint: "S$22.5bn" }, { value: "transport", title: "Transport", hint: "S$16.1bn" }, { value: "housing", title: "National Development", hint: "S$10.1bn" }]}>
+      <div slot="panel-health"><BarList items={bars(under(spending, "sp:h-O"), 0)} format={FMT} label="Health programmes" /></div>
+      <div slot="panel-transport"><BarList items={bars(under(spending, "sp:h-W"), 2)} format={FMT} label="Transport programmes" /></div>
+      <div slot="panel-housing"><BarList items={bars(under(spending, "sp:h-T"), 0)} format={FMT} label="National Development programmes" /></div>
+    </LiveAccordion>
+  </div>
+</Demo>
+
+<Demo title="Carousel" from="ui/carousel"><Fragment slot="note">The browser scrolls it, so swiping works. The next item peeks in, and the position says how many there are.</Fragment>
+  <Carousel client:visible label="The eight largest ministries" showLabel per={3}>
+    {ministries.slice(0, 8).map((m, i) => (
+      <article class="ub-card"><h4 class="ub-heading" data-size="card">{m[2]}</h4><p class="ub-popover-figure">{money(m[3], S)}</p><p class="ub-small">{share(m[3], total)} of ministry spending. Rank {i + 1}.</p></article>
+    ))}
+  </Carousel>
+</Demo>
+
+<Demo title="Resizable panes" from="ui/resizable"><Fragment slot="note">Drag the bar, or focus it and use the arrow keys. Double-click puts it back. On phones the panes stack.</Fragment>
+  <Resizable client:visible label="Width of the ministry list" defaultValue={40} min={25} max={70} size="md">
+    <div slot="start" style="padding-right: var(--space-4)"><BarList items={bars(ministries.slice(0, 9), 0)} format={FMT} label="Ministries" /></div>
+    <div slot="end" style="padding-left: var(--space-4)"><table class="ub-table"><thead><tr><th>Programme</th><th data-num>S$</th></tr></thead><tbody>{under(spending, "sp:h-K", 9).map((r) => <tr><td>{r[2]}</td><td data-num>{money(r[3], S)}</td></tr>)}</tbody></table></div>
+  </Resizable>
+</Demo>
+
+<Demo title="Sidebar" from="ui/sidebar"><Fragment slot="note">A tool's own navigation. Fold it to icons; it remembers. On small screens it is a bar with a button.</Fragment>
+  <div class="ub-with-sidebar" style="border: var(--border-width-hair) solid var(--color-rule-strong)">
+    <Sidebar client:load title="Budget explorer" groups={side} currentHref={at} bind="demo.folded" persist="local"><p slot="footer">S$ billions, FY2026/27</p></Sidebar>
+    <div style="padding: var(--space-4)">
+      <Breadcrumb items={[{ label: "Singapore", href: "#sg" }, { label: "FY2026/27", href: "#fy" }, { label: "Spending" }]} />
+      <BarList items={bars(ministries.slice(0, 7), 0)} format={FMT} total={total} label="Largest ministries" />
+    </div>
+  </div>
+</Demo>
+
+<Demo title="Breadcrumb and pager" from="astro/Breadcrumb.astro · astro/Pager.astro"><Fragment slot="note">Slashes for pages of a site; chevrons for steps down into the data.</Fragment>
+  <Breadcrumb items={[{ label: "Public purse", href: "#home" }, { label: "Singapore", href: "#sg" }, { label: "Budget 2026", href: "#budget-2026" }, { label: "Health" }]} />
+  <Breadcrumb sep="chevron" label="Where this sits" items={[{ label: "Ministry spending", href: "#all" }, { label: "Social development", href: "#soc" }, { label: "Sustainability and the Environment", href: "#mse" }, { label: "National Environment Agency" }]} />
+  <Pager prev={{ href: "#p1", title: "Where the money comes from", label: "Chapter 1" }} next={{ href: "#p3", title: "Who gets the special transfers", label: "Chapter 3" }} />
+</Demo>
+
+<Demo title="On this page, and scroll area" from="astro/Toc.astro · astro/ScrollArea.astro"><Fragment slot="note">The list marks the section being read. The box shows a line at any edge that hides more.</Fragment>
+  <div class="ub-cols-2">
+    <Toc headings={[{ slug: "navigation-menu", text: "Navigation menu", depth: 2 }, { slug: "tabs", text: "Tabs", depth: 2 }, { slug: "accordion", text: "Accordion", depth: 3 }, { slug: "carousel", text: "Carousel", depth: 2 }, { slug: "sidebar", text: "Sidebar", depth: 2 }, { slug: "on-this-page-and-scroll-area", text: "On this page, and scroll area", depth: 2 }]} />
+    <ScrollArea label="All ministries" size="sm" pad><BarList items={bars(ministries, 0)} format={FMT} total={total} label="All ministries" /></ScrollArea>
+  </div>
+</Demo>

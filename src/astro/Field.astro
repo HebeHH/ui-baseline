@@ -1,0 +1,22 @@
+---
+// A label, whatever control you put inside, and a hint or error. No JavaScript.
+// Give the control the same id; its description is `${id}-hint` or `${id}-error`.
+// The React controls bring their own label, so they don't need this around them.
+import "ui-baseline/css/form.css";
+interface Props {
+  label: string;
+  id: string;
+  hint?: string;
+  error?: string;
+  /** A quiet word at the end of the label line, such as "Optional". */
+  note?: string;
+  size?: "sm" | "md" | "lg";
+  class?: string;
+}
+const { label, id, hint, error, note, size, class: cls } = Astro.props;
+---
+<div class:list={["ub-field", cls]} data-size={size === "md" ? undefined : size} data-invalid={error ? "" : undefined}>
+  <label class="ub-field-label" for={id}>{label}{note && <span class="ub-field-note">{note}</span>}</label>
+  <slot />
+  {error ? <p class="ub-field-error" id={`${id}-error`}>{error}</p> : hint && <p class="ub-field-hint" id={`${id}-hint`}>{hint}</p>}
+</div>

@@ -1,0 +1,8 @@
+---
+// Things under each other with one gap.
+import "ui-baseline/css/layout.css";
+interface Props { gap?: "sm" | "md" | "lg"; as?: string; class?: string; [attr: string]: unknown }
+const { gap = "md", as = "div", class: cls, slot: _slot, ...rest } = Astro.props;
+const Tag = as as "div";
+---
+<Tag class:list={["ub-stack", cls]} data-gap={gap} {...rest}><slot /></Tag>

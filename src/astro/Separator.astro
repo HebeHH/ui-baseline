@@ -1,0 +1,7 @@
+---
+import "ui-baseline/css/text.css";
+interface Props { weight?: "hair" | "heavy" | "emphasis"; space?: "none" | "sm" | "md"; orientation?: "horizontal" | "vertical"; decorative?: boolean; class?: string; [attr: string]: unknown }
+const { weight = "hair", space = "md", orientation = "horizontal", decorative, class: cls, ...rest } = Astro.props;
+const vertical = orientation === "vertical";
+---
+<hr class:list={["ub-rule", cls]} data-weight={weight === "hair" ? undefined : weight} data-space={space === "md" ? undefined : space} data-orientation={vertical ? "vertical" : undefined} aria-orientation={vertical && !decorative ? "vertical" : undefined} aria-hidden={decorative ? "true" : undefined} {...rest} />

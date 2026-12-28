@@ -1,46 +1,72 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  shells/shells.css: layer 3. Page skeletons and recurring compositions,
-  built from primitives and tokens only.
+  surface.css: the page ground, the page's side margins, and the coloured bands.
 
-  Surfaces (.ub-on-masthead, .ub-on-hero, .ub-on-feature) remap the ink roles for
-  everything inside them, so a Button or Field dropped into an orange band
-  recolours itself without a variant. That is how one primitive covers both
-  looks: Linocut's hero is an orange band, Halftone's is paper with a stripe,
-  and the tokens say which.
+  A band (.ub-on-masthead, .ub-on-hero, .ub-on-feature, .ub-on-panel) remaps the ink
+  roles for everything inside it, so a Button or a field dropped into an orange band
+  recolours itself with no variant of its own. That is how one component covers both
+  looks: Linocut's hero is an orange band, Halftone's is paper with a stripe, and the
+  tokens say which.
+
+  Every band remaps the same set of roles. If one is left out, the component keeps
+  the page's value and can end up ink on ink.
 */
-.ub-page { min-height: 100vh; background: var(--color-ground); color: var(--color-ink); font: var(--text-base) / var(--leading-normal) var(--font-ui); -webkit-font-smoothing: antialiased; }
-.ub-wrap { max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
+.ub-page { min-height: 100vh; min-height: 100dvh; background: var(--color-ground); color: var(--color-ink); font: var(--text-base) / var(--leading-normal) var(--font-ui); -webkit-font-smoothing: antialiased; }
+.ub-wrap { width: 100%; max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
+.ub-wrap[data-width="full"] { max-width: none; }
 
-/* ---------- surfaces ---------- */
+/* the first Tab stop on every page */
+.ub-skip { position: absolute; z-index: var(--z-toast); inset: var(--space-1) auto auto var(--space-1); translate: 0 -200%; padding: var(--space-2) var(--space-3); background: var(--color-ink); color: var(--color-ground); font: var(--font-weight-semibold) var(--text-sm) / var(--leading-none) var(--font-ui); text-decoration: none; }
+.ub-skip:focus { translate: 0 0; }
+#main:focus-visible { outline: none; } /* it takes focus from the skip link; an outline round the whole page says nothing */
+
+/* ---------- bands ---------- */
+.ub-on-masthead, .ub-on-hero, .ub-on-feature {
+  --color-ink-faint: var(--color-ink-muted);
+  --color-rule: color-mix(in srgb, var(--color-ink) 32%, transparent);
+  --color-surface-sunk: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
+  --color-link: var(--color-ink);
+  --color-focus: var(--color-ink);
+  --color-selected: var(--color-ink);
+  color: var(--color-ink);
+}
 .ub-on-masthead {
   --color-ink: var(--color-on-masthead);
   --color-ink-muted: var(--color-on-masthead-muted);
-  --color-ink-faint: var(--color-on-masthead-muted);
+  --color-surface: var(--color-masthead);
   --color-rule-strong: var(--color-masthead-field);
-  --color-focus: var(--color-on-masthead);
-  background: var(--color-masthead); color: var(--color-ink);
+  --color-on-selected: var(--color-masthead);
+  background: var(--color-masthead);
 }
 .ub-on-hero {
   --color-ink: var(--color-on-hero);
   --color-ink-muted: var(--color-on-hero);
-  --color-ink-faint: var(--color-on-hero);
+  --color-surface: var(--color-hero);
   --color-rule-strong: var(--color-on-hero);
   --color-accent-2: var(--color-hero-kicker);
-  --color-link: var(--color-on-hero);
   --color-accent: var(--color-hero-action);
   --color-on-accent: var(--color-on-hero-action);
+  --color-on-selected: var(--color-on-hero-action);
   --color-print-ink: var(--color-print-ink-hero);
   --color-print-spot: var(--color-print-spot-hero);
   --color-print-paper: var(--color-print-paper-hero);
-  background: var(--color-hero); color: var(--color-ink);
+  background: var(--color-hero);
 }
 .ub-on-feature {
   --color-ink: var(--color-on-feature);
   --color-ink-muted: var(--color-on-feature);
+  --color-surface: var(--color-feature);
   --color-rule-strong: var(--color-on-feature);
-  background: var(--color-feature); color: var(--color-ink);
+  background: var(--color-feature);
 }
-
+/* a tone apart from the page: a docked panel, or the second half of a comparison */
+.ub-on-panel {
+  --color-surface: var(--color-panel);
+  --color-surface-sunk: var(--color-panel-sunk);
+  --color-rule: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  --color-chart-halo: var(--color-panel);
+  --color-chart-grid: var(--color-rule);
+  background: var(--color-panel);
+}
 }

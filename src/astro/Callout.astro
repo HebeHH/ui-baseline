@@ -1,0 +1,7 @@
+---
+// An aside in reading text: a definition, a method note, a revision.
+import "ui-baseline/css/alert.css";
+interface Props { title?: string; tone?: "note" | "warn"; boxed?: boolean; class?: string; [attr: string]: unknown }
+const { title, tone = "note", boxed, class: cls, ...rest } = Astro.props;
+---
+<div role="note" class:list={["ub-callout", cls]} data-tone={tone === "note" ? undefined : tone} data-boxed={boxed ? "" : undefined} {...rest}>{title && <p class="ub-callout-title">{title}</p>}<div><slot /></div></div>

@@ -1,0 +1,57 @@
+---
+/**
+ * Views of the same thing, one at a time, with a few lines of script and no React.
+ *   <Tabs label="Spending by" tabs={[{ value: "ministry", label: "Ministry" }, …]}>
+ *     <div slot="ministry">…</div> …
+ *   </Tabs>
+ * If other islands need to know which is open, use ui/tabs with `bind`.
+ */
+import "ui-baseline/css/nav.css";
+import Icon from "./Icon.astro";
+import type { IconName } from "../lib/icons";
+interface Props {
+  tabs: { value: string; label: string; icon?: IconName; count?: string | number }[];
+  label: string;
+  /** The tab to start on. The first, unless set. */
+  selected?: string;
+  orientation?: "horizontal" | "vertical";
+  class?: string;
+}
+const { tabs, label, selected = tabs[0]?.value, orientation = "horizontal", class: cls } = Astro.props;
+const page = Astro.locals as { ubId?: number };
+const id = `ub-tabs-${(page.ubId = (page.ubId ?? 0) + 1)}`;
+const panels = await Promise.all(tabs.map((t) => Astro.slots.render(t.value)));
+---
+<div class:list={["ub-tabs", cls]} data-ub-tabs data-orientation={orientation}>
+  <div class="ub-tabs-list" role="tablist" aria-label={label} aria-orientation={orientation} data-orientation={orientation}>
+    {tabs.map((t, i) => <button class="ub-tab" type="button" role="tab" id={`${id}-t${i}`} aria-controls={`${id}-p${i}`} aria-selected={t.value === selected ? "true" : "false"} tabindex={t.value === selected ? 0 : -1}>{t.icon && <Icon name={t.icon} size="sm" />}{t.label}{t.count != null && <span class="ub-tab-count">{t.count}</span>}</button>)}
+  </div>
+  <div>{tabs.map((t, i) => <div class="ub-tab-panel" role="tabpanel" id={`${id}-p${i}`} aria-labelledby={`${id}-t${i}`} tabindex="0" hidden={t.value !== selected} set:html={panels[i]} />)}</div>
+</div>
+<script>
+  // one listener for every set on the page
+  const tabOf = (e: Event) => (e.target as Element).closest<HTMLElement>("[data-ub-tabs] [role=tab]");
+  const strip = (tab: HTMLElement) => [...tab.parentElement!.querySelectorAll<HTMLElement>("[role=tab]")];
+  const select = (tab: HTMLElement) => {
+    for (const t of strip(tab)) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls")!);
+      if (panel) panel.hidden = !on;
+    }
+    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  document.addEventListener("click", (e) => { const tab = tabOf(e); if (tab) select(tab); });
+  document.addEventListener("keydown", (e) => {
+    const tab = tabOf(e);
+    if (!tab) return;
+    const all = strip(tab), i = all.indexOf(tab), up = tab.parentElement!.dataset.orientation === "vertical";
+    const to = { [up ? "ArrowDown" : "ArrowRight"]: i + 1, [up ? "ArrowUp" : "ArrowLeft"]: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = all[(to + all.length) % all.length];
+    next.focus();
+    select(next);
+  });
+</script>

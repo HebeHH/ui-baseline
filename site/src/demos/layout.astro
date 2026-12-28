@@ -1,0 +1,200 @@
+---
+export const title = "Layouts";
+import Demo from "../components/Demo.astro";
+import "ui-baseline/css/table.css";
+import "ui-baseline/css/figure.css";
+import "ui-baseline/css/form.css";
+import "ui-baseline/css/card.css";
+import Masthead from "ui-baseline/astro/Masthead.astro";
+import EscapeHeader from "ui-baseline/astro/EscapeHeader.astro";
+import Ribbon from "ui-baseline/astro/Ribbon.astro";
+import SiteFooter from "ui-baseline/astro/SiteFooter.astro";
+import ThemeToggle from "ui-baseline/astro/ThemeToggle.astro";
+import Hero from "ui-baseline/astro/Hero.astro";
+import Print from "ui-baseline/astro/Print.astro";
+import Grid from "ui-baseline/astro/Grid.astro";
+import Cell from "ui-baseline/astro/Cell.astro";
+import Stack from "ui-baseline/astro/Stack.astro";
+import Cluster from "ui-baseline/astro/Cluster.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import PageHead from "ui-baseline/layouts/PageHead.astro";
+import KeyFigures from "ui-baseline/layouts/KeyFigures.astro";
+import DashboardGrid from "ui-baseline/layouts/DashboardGrid.astro";
+import IndexBody from "ui-baseline/layouts/IndexBody.astro";
+import ArticleBody from "ui-baseline/layouts/ArticleBody.astro";
+import ExplorerBody from "ui-baseline/layouts/ExplorerBody.astro";
+import StageBody from "ui-baseline/layouts/StageBody.astro";
+import SplitBody from "ui-baseline/layouts/SplitBody.astro";
+import { money, share } from "ui-baseline/lib/format";
+import { Bars, Waffle, type Row } from "../islands/scrolly-figures";
+import budget from "../data/sg-budget.json";
+
+type Raw = [string, string | null, string, number];
+const under = (list: unknown, parent: string): Row[] => (list as Raw[]).filter((r) => r[1] === parent).map((r) => ({ label: r[2], value: r[3] })).sort((a, b) => b.value - a.value);
+const ministries = under(budget.spending, "sp:s");
+const income = under(budget.revenue, "rv:operating");
+const health = under(budget.spending, "sp:h-O");
+const funds = under(budget.transfers, "tr:t");
+const total = ministries.reduce((s, r) => s + r.value, 0);
+const sgd = (v: number) => money(v, { symbol: "S$" });
+const nav = [{ label: "Budget", href: "#budget" }, { label: "Ministries", href: "#ministries" }, { label: "Stories", href: "#stories" }, { label: "Data", href: "#data" }, { label: "Method", href: "#method" }];
+const about = "Singapore's public accounts, from the Ministry of Finance's estimates for 2026/27.";
+const figures = [
+  { label: "Ministry spending", note: "operating and development", value: "S$137.3bn" },
+  { label: "Operating revenue", value: "S$134.8bn" },
+  { label: "Investment returns", value: "S$28.5bn" },
+  { label: "Special transfers", value: "S$21.7bn" },
+  { label: "Ministries", value: "17" },
+];
+const here = Astro.url.pathname;
+---
+<Demo title="Masthead" from="astro/Masthead.astro"><Fragment slot="note">The current page is marked. Below 980 wide the same navigation opens as a native popover from the Menu button. The compact form names the page in the bar.</Fragment>
+  <Masthead name="Public purse" home="#" nav={[...nav.slice(0, 1), { label: "Ministries", href: here }, ...nav.slice(2)]} search={{ action: "#", placeholder: "Search 127 programmes" }} width="full" />
+  <Masthead name="Public purse" home="#" variant="compact" title="Where the money goes, 2026/27" width="full" />
+</Demo>
+<Demo title="Way home, edition strip, colour mode" from="astro/EscapeHeader · Ribbon · ThemeToggle">
+  <EscapeHeader name="Public purse" home="#" parent={{ label: "Health", href: "#" }} title="Services Programme, by facility"><ThemeToggle slot="tools" /></EscapeHeader>
+  <EscapeHeader name="Public purse" home="#" title="Chart from: Where the money goes" tone="plain" />
+  <Ribbon width="full" items={[{ label: "Year", value: "April 2026 to March 2027" }, { label: "Basis", value: "Original estimates" }, { label: "Total", value: "S$137.3bn" }]} />
+  <Cluster><ThemeToggle variant="full" /></Cluster>
+</Demo>
+
+<h2 class="ub-heading lay-title" data-size="section">Hero</h2>
+<div class="lay-frame">
+  <Hero title="Who pays for Singapore, and what they get for it" dek="Every dollar the government plans to raise and spend this year, down to the programme.">
+    <Button slot="actions" variant="primary" iconEnd="arrow-right" href="#budget">Open the budget</Button>
+    <Print slot="print" label="A coin purse beside a stack of coins" />
+  </Hero>
+</div>
+<div class="lay-frame">
+  <Hero size="page" title="Health spending, programme by programme" dek="Three programmes make up the ministry's S$22.5bn. Most of it runs hospitals and clinics.">
+    <Button slot="actions" variant="secondary" icon="download" href="#data">Download CSV</Button>
+  </Hero>
+</div>
+<Demo title="Print" from="astro/Print.astro"><Fragment slot="note">Stand-in drawings. The look's tokens choose the carved or the dotted one.</Fragment>
+  <div class="ub-cols-3"><Print framed label="A coin purse beside a stack of coins" /></div>
+</Demo>
+
+<Demo title="Grid and cells" from="astro/Grid.astro · Cell.astro"><Fragment slot="note">Cells take columns and rows. Titles in one row share a baseline whatever their size.</Fragment>
+  <Grid>
+    <Cell span={7} rows={2} title="Ministries by budget" note="S$bn, 2026/27" weight="lead"><Bars rows={ministries.slice(0, 8)} label="The eight biggest ministry budgets" width={560} /></Cell>
+    <Cell span={5} title="Health" note="three programmes"><Bars rows={health} label="Health's programmes" width={420} labelWidth={210} /></Cell>
+    <Cell span={3} title="Funds" weight="quiet"><Stack gap="sm">{funds.map((f) => <span>{f.label}: {sgd(f.value)}</span>)}</Stack></Cell>
+    <Cell span={2} title="Share" weight="quiet"><span class="ub-figure-num">{share(health[0]!.value, total)}</span></Cell>
+  </Grid>
+</Demo>
+
+<h2 class="ub-heading lay-title" data-size="section">Dashboard</h2>
+<div class="lay-frame lay-pad">
+  <PageHead title="Singapore's budget, 2026/27" dek="Planned spending by ministry, and where the money comes from."><Fragment slot="actions"><Button size="sm" icon="download">Download CSV</Button></Fragment></PageHead>
+  <KeyFigures figures={figures} />
+  <DashboardGrid>
+    <Cell slot="lead" title="Five ministries take two thirds of the spending" note="S$bn, by ministry" weight="lead"><Bars rows={ministries} highlight={ministries.slice(0, 5).map((m) => m.label)} label="Spending by ministry" width={860} rowHeight={25} labelWidth={240} /></Cell>
+    <Cell slot="side" title="Funds and transfers" note="S$21.7bn"><Bars rows={funds} label="Special transfers by kind" width={400} labelWidth={220} /></Cell>
+    <Cell slot="tall" title="Where it comes from" note="operating revenue"><Bars rows={income} highlight={income.slice(0, 3).map((i) => i.label)} label="Operating revenue by source" width={400} rowHeight={27} labelWidth={220} /></Cell>
+    <Cell slot="small" title="Health's share" weight="quiet"><p class="ub-figure-num lay-big">{share(ministries[1]!.value, total)}</p><p class="ub-small">of ministry spending, second to Defence</p></Cell>
+    <Cell slot="wide" title="Inside Health" note="S$22.5bn"><Bars rows={health} label="Health's programmes" width={540} labelWidth={270} /></Cell>
+  </DashboardGrid>
+</div>
+
+<h2 class="ub-heading lay-title" data-size="section">Index</h2>
+<div class="lay-frame">
+  <div class="ub-wrap"><PageHead title="Public purse" dek="What Singapore's government raises and spends, with the numbers to check it." /></div>
+  <IndexBody
+    lead={{ title: "Five ministries, two thirds of the money", href: "#budget", dek: "Defence, Health, Education, Transport and Home Affairs spend S$91.7bn between them.", kind: "Story", date: "18 December" }}
+    seconds={[
+      { title: "GST raises more than personal income tax", href: "#gst", dek: "S$22.3bn against S$21.8bn in this year's estimates. Both are well behind corporate income tax.", kind: "Story", date: "11 December" },
+      { title: "What the reserves pay for", href: "#nirc", dek: "Investment returns add S$28.5bn, a sixth of all income.", kind: "Explainer", date: "4 December" },
+      { title: "The S$6bn airport fund", href: "#airport", dek: "One top-up is bigger than most ministries.", kind: "Data", date: "27 November" },
+    ]}
+    groups={[
+      { title: "Spending", items: [{ title: "Every ministry, every programme", href: "#a", dek: "Flows from income to programme", kind: "Explorer", date: "Dec 2026" }, { title: "Health", href: "#b", dek: "Hospitals, clinics and prevention", kind: "Data", date: "Dec 2026" }, { title: "Defence", href: "#c", dek: "The biggest single budget", kind: "Data", date: "Nov 2026" }] },
+      { title: "Income", items: [{ title: "Corporate income tax", href: "#d", dek: "S$37.8bn, the biggest tax", kind: "Data", date: "Nov 2026" }, { title: "Car ownership", href: "#e", dek: "Vehicle permits raise S$9.4bn", kind: "Story", date: "Oct 2026" }] },
+    ]}
+  ><Print slot="visual" /></IndexBody>
+  <div class="lay-end"></div>
+</div>
+
+<h2 class="ub-heading lay-title" data-size="section">Article</h2>
+<div class="lay-frame">
+  <ArticleBody level={2} title="What the reserves pay for" dek="Singapore spends part of what its investments earn. This year that is S$28.5bn." meta={["4 December 2026", "Four minutes"]} headings={[{ slug: "a-rule", text: "How much may be spent" }, { slug: "a-size", text: "How big it is" }, { slug: "a-without", text: "Without it" }]}>
+    <p>The government's income has two parts. The first is ordinary: taxes, fees and charges, S$134.8bn this year. The second is a share of what its investments earn.</p>
+    <aside data-note>The formal name is the Net Investment Returns Contribution, or NIRC.</aside>
+    <p>That second part is S$28.5bn. It is bigger than GST and bigger than personal income tax. Only corporate income tax raises more.</p>
+    <h2 id="a-rule">How much may be spent</h2>
+    <p>The constitution sets the limit. A government may spend up to half of the long-term return it expects on its net assets, and the rest stays in the reserves.</p>
+    <figure class="ub-figure" data-width="wide"><Bars rows={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 9)]} highlight={["Investment returns"]} label="Investment returns beside the nine biggest taxes and charges" width={860} labelWidth={230} /><figcaption>Investment returns beside the nine biggest taxes and charges, 2026/27. Source: Ministry of Finance.</figcaption></figure>
+    <h2 id="a-size">How big it is</h2>
+    <p>Of every S$100 the government takes in, about S$17 comes from investment returns. Corporate income tax gives S$23, and GST about S$14.</p>
+    <figure class="ub-figure" data-width="full"><div class="ub-wrap"><KeyFigures figures={figures.slice(0, 4)} /></div><figcaption>A full-width figure runs to both edges and passes over the contents list.</figcaption></figure>
+    <h2 id="a-without">Without it</h2>
+    <p>Taxes and fees alone fall S$2.6bn short of what the ministries spend, before any special transfers.</p>
+  </ArticleBody>
+</div>
+
+<h2 class="ub-heading lay-title" data-size="section">Explorer</h2>
+<div class="lay-frame lay-pad">
+  <ExplorerBody>
+    <Fragment slot="filters">
+      <label class="ub-field"><span class="ub-label">Find a programme</span><input class="ub-input" type="search" placeholder="Polyclinics" /></label>
+      <fieldset class="lay-fieldset"><legend>Sector</legend>{(budget.sectors as Array<{ id: string; label: string }>).map((s) => <label><input type="checkbox" checked /> {s.label}</label>)}</fieldset>
+    </Fragment>
+    <Fragment slot="summary"><span><b>17 ministries</b>, {sgd(total)}</span><Button size="sm" icon="download">Download CSV</Button></Fragment>
+    <Waffle slot="figure" rows={ministries} steps={[{ show: ministries.slice(0, 5).map((m) => m.label), caption: "The five biggest ministries" }]} />
+    <div slot="table" class="ub-table-wrap"><table class="ub-table" data-density="compact"><thead><tr><th>Ministry</th><th data-num>Budget</th><th data-num>Share</th></tr></thead><tbody>{ministries.slice(0, 8).map((m) => <tr><td>{m.label}</td><td data-num>{sgd(m.value)}</td><td data-num>{share(m.value, total)}</td></tr>)}</tbody></table></div>
+  </ExplorerBody>
+</div>
+
+<h2 class="ub-heading lay-title" data-size="section">Stage</h2>
+<div class="lay-frame"><div class="ub-layout-stage lay-stage">
+  <EscapeHeader name="Public purse" home="#" parent={{ label: "Budget", href: "#" }}><ThemeToggle slot="tools" /></EscapeHeader>
+  <StageBody level={2} title="S$137bn, a square for each billion" dek="Ministry spending, 2026/27">
+    <Cluster slot="tools" data-density="compact"><Button size="sm" aria-pressed="true">Biggest five</Button><Button size="sm">All ministries</Button><Button size="sm" variant="ghost" icon="undo">Reset</Button></Cluster>
+    <Waffle rows={ministries} steps={[{ show: ministries.slice(0, 5).map((m) => m.label), caption: "The five biggest ministries" }]} />
+    <aside slot="panel" class="ub-on-panel lay-panel" data-docked aria-label="Health"><div class="ub-title-block"><h3 class="ub-heading" data-size="sub">Health</h3><p class="ub-small">{sgd(ministries[1]!.value)}, second to Defence</p></div><Bars rows={health} label="Health's programmes" width={330} labelWidth={190} rowHeight={28} /></aside>
+    <Fragment slot="source"><span>Source: Ministry of Finance, revenue and expenditure estimates</span><span>Original estimates, 2026/27</span></Fragment>
+  </StageBody>
+</div></div>
+
+<h2 class="ub-heading lay-title" data-size="section">Split</h2>
+<div class="lay-frame">
+  <SplitBody a={{ title: "Money in", value: "S$163.2bn", dek: "Taxes, fees and investment returns" }} b={{ title: "Money out", value: "S$159.1bn", dek: "Ministries and special transfers" }}>
+    <Bars slot="a" rows={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 7)]} label="The biggest sources of income" max={income[0]!.value} width={520} labelWidth={210} />
+    <Bars slot="b" rows={ministries.slice(0, 8)} label="The biggest ministry budgets" max={income[0]!.value} width={520} labelWidth={210} />
+    <span slot="a-note">Corporate income tax alone would pay for Defence and Trade and Industry.</span>
+    <span slot="b-note">Special transfers of S$21.7bn are not drawn here. Most go into funds.</span>
+  </SplitBody>
+</div>
+
+<h2 class="ub-heading lay-title" data-size="section">Embed</h2>
+<div class="lay-frame lay-embed"><div class="ub-embed lay-embed-box"><div class="ub-embed-figure"><Bars rows={ministries.slice(0, 6)} label="The six biggest ministry budgets" width={520} /></div><EscapeHeader name="Public purse" home="#" parent={{ label: "See the whole budget", href: "#" }} tone="plain" as="footer" /></div></div>
+
+<h2 class="ub-heading lay-title" data-size="section">Footer</h2>
+<SiteFooter name="Public purse" about={about} links={[...nav, { label: "Corrections", href: "#corrections" }]} updated="18 December 2026" width="full" />
+
+<style is:global>
+  /* only this demo page */
+  .lay-title { padding-block: var(--space-6) var(--space-2); }
+  .lay-frame { margin-bottom: var(--space-4); border: var(--border-width-hair) solid var(--color-rule); }
+  .lay-pad { padding: 0 var(--layout-gutter) var(--layout-gutter); }
+  .lay-pad > .ub-explorer { margin-top: var(--space-4); }
+  .lay-end { height: var(--space-6); }
+  .lay-big { font-size: var(--text-4xl); line-height: var(--leading-none); }
+  .lay-fieldset { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; font-size: var(--text-sm); }
+  .lay-fieldset > legend { padding: 0 0 var(--space-1); font-weight: var(--font-weight-semibold); }
+  .lay-frame > .lay-stage { height: calc(var(--space-16) * 10); min-height: 0; }
+  .lay-panel { width: var(--sheet-width); max-width: 100%; height: 100%; display: grid; align-content: start; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-left: var(--border-width-panel) solid var(--color-panel-edge); }
+  @media (max-width: 980px) {
+    .lay-frame > .lay-stage { height: auto; }
+    .lay-stage .ub-stage-panel { height: auto; }
+    .lay-stage .demo-waffle { height: calc(var(--space-16) * 6); }
+    .lay-panel { border-left: 0; border-top: var(--border-width-panel) solid var(--color-panel-edge); }
+  }
+  .lay-frame .lay-embed-box { min-height: 0; max-width: calc(var(--space-16) * 9); }
+  .ub-explorer-figure > .demo-waffle { height: calc(var(--space-16) * 5); }
+  .demo-waffle { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); height: 100%; margin: 0; }
+  .demo-waffle > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font: var(--text-sm) var(--font-ui); color: var(--color-ink-muted); }
+  .demo-waffle > figcaption > strong { font: var(--font-weight-figure) var(--text-xl) / var(--leading-tight) var(--font-data); color: var(--color-ink); }
+  .demo-waffle > svg { width: 100%; height: 100%; min-height: 0; }
+  .demo-waffle rect { stroke: var(--color-chart-node-edge); stroke-width: var(--chart-node-edge); vector-effect: non-scaling-stroke; }
+</style>

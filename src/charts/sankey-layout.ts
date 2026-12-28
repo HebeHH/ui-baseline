@@ -1,0 +1,583 @@
+/**
+ * Where everything in a Sankey goes. Pure: no DOM, no React, same answer on
+ * the server and in the browser, so it can be tested as arithmetic.
+ *
+ * The data is one tree with a hub (the budget). Branches on the "in" side sit
+ * left of it, branches on the "out" side right of it, each level in its own
+ * column. Because it is a tree, no two flows ever cross.
+ *
+ * What makes it readable:
+ * - Bars are to scale, everywhere. A bar too thin for a line of text still
+ *   gets a line's worth of room, so every box on screen has its label.
+ * - The scale is as large as that rule allows. Only when a column can't hold
+ *   its boxes at a decent scale are the smallest siblings folded into one
+ *   "9 smaller programmes" box, which opens like any other.
+ * - Parents sit level with their children, and slack becomes space between boxes.
+ */
+export type SankeySide = "in" | "out";
+export type SankeyMode = "fit" | "zoom";
+
+/** One row of the tree. All of it is data, so an .astro page can pass it. */
+export interface SankeyNode {
+  id: string;
+  label: string;
+  /** Leave it out to use the sum of the children. */
+  value?: number;
+  /** The row with no parent is the hub. */
+  parent?: string | null;
+  /** Which side of the hub. Only needed on the hub's own children; the rest follow their parent. */
+  side?: SankeySide;
+  /** Series slot, 0 to 7. Children take their parent's. None is the quiet neutral. */
+  color?: number;
+  /** "Ministry": said in the panel and the hover card when the name doesn't already say it. */
+  kind?: string;
+  /** What its children are called, one and many: ["ministry", "ministries"]. */
+  nouns?: [string, string];
+  description?: string;
+  /** Extra words the search box should find it by. */
+  keywords?: string[];
+}
+
+export interface TreeNode extends SankeyNode {
+  value: number;
+  /** Its share of the hub, in the hub's units, after rounding differences are evened out. Drawn heights use this. */
+  flow: number;
+  side: SankeySide;
+  /** 0 for the hub. */
+  depth: number;
+  up: TreeNode | null;
+  kids: TreeNode[];
+}
+export interface SankeyTree { root: TreeNode; byId: Map<string, TreeNode> }
+
+/** Published figures rarely add up to the last digit. Inside this, it's rounding; outside it, a gap worth showing. */
+const ROUNDING = 0.004;
+const sum = <T,>(xs: readonly T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+export function buildTree(nodes: readonly SankeyNode[]): SankeyTree {
+  const byId = new Map<string, TreeNode>();
+  for (const n of nodes) byId.set(n.id, { ...n, value: n.value ?? NaN, flow: 0, side: n.side ?? "out", depth: 0, up: null, kids: [] });
+  const root = [...byId.values()].find((n) => n.parent == null) ?? [...byId.values()][0];
+  if (!root) throw new Error("Sankey: it needs at least one node");
+  for (const n of byId.values()) {
+    if (n === root) continue;
+    const up = (n.parent != null && byId.get(n.parent)) || root;
+    if (up === n) continue;
+    n.up = up; up.kids.push(n);
+  }
+  const value = (n: TreeNode): number => {
+    for (const k of n.kids) value(k);
+    if (Number.isNaN(n.value)) n.value = n === root ? Math.max(sum(n.kids.filter((k) => k.side === "in"), (k) => k.value), sum(n.kids.filter((k) => k.side === "out"), (k) => k.value)) : sum(n.kids, (k) => k.value);
+    return n.value;
+  };
+  value(root);
+  const settle = (n: TreeNode) => {
+    const groups = n === root ? [n.kids.filter((k) => k.side === "in"), n.kids.filter((k) => k.side === "out")] : [n.kids];
+    n.kids = [];
+    for (const group of groups) {
+      const live = group.filter((k) => k.value > 0);
+      if (!live.length) continue;
+      const total = sum(live, (k) => k.value);
+      // the parts fall short of the whole: say so, don't stretch them to fit
+      if (total < n.value * (1 - ROUNDING)) {
+        const id = `rest:${n.id}${n === root ? `:${live[0]!.side}` : ""}`;
+        const gap: TreeNode = { id, label: "Not broken down", value: n.value - total, flow: 0, side: live[0]!.side, depth: 0, up: n, kids: [] };
+        byId.set(id, gap); live.push(gap);
+      }
+      const all = sum(live, (k) => k.value);
+      for (const k of live) {
+        k.flow = (n.flow * k.value) / all; k.depth = n.depth + 1;
+        if (n !== root) { k.side = n.side; k.color ??= n.color; }
+        n.kids.push(k);
+        settle(k);
+      }
+    }
+  };
+  root.flow = root.value;
+  settle(root);
+  return { root, byId };
+}
+
+/** From the hub down to the node's parent. */
+export function pathTo(tree: SankeyTree, id: string): TreeNode[] {
+  const out: TreeNode[] = [];
+  for (let n = tree.byId.get(id)?.up; n; n = n.up) out.unshift(n);
+  return out;
+}
+
+// ---------- opening and closing ----------
+export const MORE = "more:";
+export const canOpen = (tree: SankeyTree, id: string) => id !== tree.root.id && (id.startsWith(MORE) || !!tree.byId.get(id)?.kids.length);
+
+/** Closing a branch closes everything inside it, so opening it again starts tidy. */
+export function closeBranch(tree: SankeyTree, open: readonly string[], id: string): string[] {
+  const inside = (e: string) => {
+    for (let n = tree.byId.get(e.startsWith(MORE) ? e.slice(MORE.length) : e); n; n = n.up ?? undefined) if (n.id === id) return true;
+    return false;
+  };
+  return open.filter((e) => !inside(e));
+}
+export const openBranch = (open: readonly string[], ...ids: string[]) => [...new Set([...open, ...ids])];
+export const toggleBranch = (tree: SankeyTree, open: readonly string[], id: string) =>
+  !canOpen(tree, id) ? [...open] : open.includes(id) ? closeBranch(tree, open, id) : openBranch(open, id);
+
+/** What has to be open for this node to be on the chart. */
+export const reveal = (tree: SankeyTree, open: readonly string[], id: string) =>
+  openBranch(open, ...pathTo(tree, id).filter((n) => n !== tree.root).map((n) => n.id));
+
+/**
+ * The closed boxes one level down from what shows: the shallowest closed level,
+ * on both sides. Empty once every branch is open.
+ */
+export function nextLevel(tree: SankeyTree, open: readonly string[]): string[] {
+  const is = new Set(open);
+  let level = tree.root.kids;
+  while (level.length) {
+    const closed = level.filter((n) => n.kids.length && !is.has(n.id));
+    if (closed.length) return closed.map((n) => n.id);
+    level = level.flatMap((n) => n.kids);
+  }
+  return [];
+}
+
+/** Everything that can be open, down to this many levels from the hub. */
+export const openToDepth = (tree: SankeyTree, depth: number) => [...tree.byId.values()].filter((n) => n.depth > 0 && n.depth <= depth && n.kids.length).map((n) => n.id);
+
+// ---------- what is on the chart ----------
+export interface FoldInfo { count: number; reason: "small" | "filter"; members: string[] }
+/** A box as the layout sees it: a tree node, or a fold that stands for several. */
+export interface Box {
+  id: string;
+  label: string;
+  value: number;
+  flow: number;
+  side: SankeySide;
+  /** Negative left of the hub, 0 for the hub, positive right. */
+  col: number;
+  color?: number;
+  node: TreeNode | null;
+  fold: FoldInfo | null;
+  up: Box | null;
+  kids: Box[];
+  openable: boolean;
+  opened: boolean;
+  /** Bar, to scale. */
+  x0: number; x1: number; y0: number; y1: number;
+  /** The room it has, never less than a line of text. */
+  slot0: number; slot1: number;
+}
+export interface Flow {
+  id: string;
+  /** The end nearer the hub, and the end further out. Money runs left to right either way. */
+  near: Box; far: Box;
+  value: number;
+  side: SankeySide;
+  color?: number;
+  x0: number; x1: number;
+  /** Top edges at the left and right ends, and its thickness: exactly to scale. */
+  y0: number; y1: number; w: number;
+}
+export interface Column { col: number; x: number; width: number; title: string; total: number; count: number }
+
+/** Sizes in px. The component reads them from the tokens; these stand in on the server, at the tokens' own values. */
+export interface SankeyMetrics {
+  nodeWidth: number; gap: number; line: number; colMin: number; pitch: number;
+  /** Least height a box is given. A line of text, unless something bigger has to fit (a thumb, on phones). */
+  slot: number;
+  textLabel: number; textLead: number; textHub: number;
+}
+export const METRICS: SankeyMetrics = { nodeWidth: 10, gap: 6, line: 15, slot: 15, colMin: 200, pitch: 250, textLabel: 12, textLead: 21, textHub: 26 };
+
+export interface Only { /** The rows the filter covers. */ from: string[]; /** The ones picked. Empty means no filter. */ show: string[] }
+export interface LayoutInput {
+  width: number;
+  /** Room for the boxes; column heads are drawn above it. */
+  height: number;
+  open: readonly string[];
+  mode?: SankeyMode;
+  /** The selected node. It and the boxes above it are never folded away. */
+  keep?: string | null;
+  only?: Only;
+  /** First column to show when not all fit; left out, the deepest ones (or the selected one's) show. */
+  start?: number | null;
+  titles?: { in?: string[]; hub?: string; out?: string[] };
+  metrics?: SankeyMetrics;
+}
+export interface SankeyLayout {
+  boxes: Box[];
+  flows: Flow[];
+  columns: Column[];
+  width: number; height: number;
+  /** px per unit of value. */
+  scale: number;
+  step: number;
+  /** Columns left out at each side because the width can't hold them. */
+  moreLeft: number; moreRight: number;
+  start: number;
+  metrics: SankeyMetrics;
+}
+
+/** How far a closed box's fan reaches, in bar widths. */
+export const FAN = 2.6;
+const plural = (n: number, nouns?: [string, string]) => (nouns ? nouns[n === 1 ? 0 : 1] : n === 1 ? "item" : "items");
+const foldLabel = (parent: Box, f: FoldInfo) => {
+  const nouns = parent.node?.nouns, all = f.count === parent.node?.kids.length;
+  return `${f.count} ${f.reason === "filter" ? "other " : all ? "" : "smaller "}${plural(f.count, nouns)}`;
+};
+
+function boxOf(n: TreeNode, up: Box | null, open: Set<string>, hub: boolean): Box {
+  return {
+    id: n.id, label: n.label, value: n.value, flow: n.flow, side: n.side, col: n.side === "in" ? -n.depth : n.depth, color: n.color, node: n, fold: null, up, kids: [],
+    openable: !hub && n.kids.length > 0, opened: hub || (n.kids.length > 0 && open.has(n.id)), x0: 0, x1: 0, y0: 0, y1: 0, slot0: 0, slot1: 0,
+  };
+}
+/** Puts some of a parent's boxes into its one fold box (made on first use, always last). */
+function foldInto(parent: Box, away: Box[], reason: FoldInfo["reason"]) {
+  const side = away[0]!.side;
+  let fold = parent.kids.find((k) => k.fold && k.side === side);
+  const rest = parent.kids.filter((k) => !away.includes(k) && k !== fold);
+  if (!fold) {
+    // the hub can have one on each side, so its left one needs a name of its own
+    fold = { ...away[0]!, id: MORE + parent.id + (side === "in" && !parent.up ? ":in" : ""), node: null, value: 0, flow: 0, color: parent.color, kids: [], openable: true, opened: false, fold: { count: 0, reason, members: [] } };
+  }
+  const f = fold.fold!;
+  for (const a of away) { f.count++; f.members.push(a.id); fold.value += a.value; fold.flow += a.flow; }
+  fold.label = foldLabel(parent, f);
+  const last = rest.map((k) => k.side).lastIndexOf(side) + 1;
+  parent.kids = [...rest.slice(0, last), fold, ...rest.slice(last)];
+}
+
+const padFor = (n: number, height: number, m: SankeyMetrics) => (n < 2 ? 0 : Math.min(m.gap, (height * 0.12) / (n - 1)));
+/** Between neighbours; cousins stand a little further apart than siblings, so families read as groups. */
+const gapAfter = (col: Box[], i: number, pad: number) => (i >= col.length - 1 ? 0 : col[i]!.up === col[i + 1]!.up ? pad : pad * 1.8);
+const slotOf = (b: Box, k: number, m: SankeyMetrics) => Math.max(b.flow * k, m.slot);
+const need = (col: Box[], k: number, height: number, m: SankeyMetrics) => {
+  const pad = padFor(col.length, height, m);
+  return sum(col, (b) => slotOf(b, k, m)) + sum(col.map((_, i) => gapAfter(col, i, pad)), (x) => x);
+};
+
+/** Folds the smallest siblings, a pair or one at a time, until the column fits at this scale. */
+function foldToFit(parents: Box[], k: number, height: number, m: SankeyMetrics, kept: Set<string>, open: Set<string>, side: SankeySide) {
+  const kidsOf = () => parents.flatMap((p) => p.kids.filter((b) => b.side === side));
+  const foldable = (b: Box) => !b.fold && !b.kids.length && !kept.has(b.id) && !open.has(MORE + b.up!.id);
+  for (let col = kidsOf(); need(col, k, height, m) > height; col = kidsOf()) {
+    let best: Box[] | null = null, bestFlow = Infinity;
+    for (const p of parents) {
+      const mine = p.kids.filter((b) => b.side === side);
+      const small = mine.filter(foldable).sort((a, b) => a.flow - b.flow);
+      const has = mine.some((b) => b.fold);
+      const pick = has ? small.slice(0, 1) : small.slice(0, 2);
+      if (pick.length < (has ? 1 : 2)) continue;
+      const flow = pick[pick.length - 1]!.flow;
+      if (flow < bestFlow) { best = pick; bestFlow = flow; }
+    }
+    if (!best) return;
+    foldInto(best[0]!.up!, best, "small");
+  }
+}
+
+/** Least total movement from where each box would like to be, keeping order, spacing and the column's ends. */
+function settleColumn(col: Box[], k: number, pad: number, height: number, m: SankeyMetrics, wish: (b: Box, i: number) => [number, number]) {
+  if (!col.length) return;
+  const h = col.map((b) => slotOf(b, k, m)), off = [0];
+  for (let i = 1; i < col.length; i++) off[i] = off[i - 1]! + h[i - 1]! / 2 + gapAfter(col, i - 1, pad) + h[i]! / 2;
+  const pools: { at: number; weight: number; n: number }[] = [];
+  col.forEach((b, i) => {
+    const [y, w] = wish(b, i);
+    pools.push({ at: y - off[i]!, weight: Math.max(1e-6, w), n: 1 });
+    for (let a = pools[pools.length - 2], z = pools[pools.length - 1]!; a && a.at > z.at; a = pools[pools.length - 2], z = pools[pools.length - 1]!) {
+      pools.pop();
+      a.at = (a.at * a.weight + z.at * z.weight) / (a.weight + z.weight); a.weight += z.weight; a.n += z.n;
+    }
+  });
+  const lo = h[0]! / 2, hi = Math.max(lo, height - h[h.length - 1]! / 2 - off[off.length - 1]!);
+  let i = 0;
+  for (const p of pools) for (let j = 0; j < p.n; j++, i++) {
+    const c = clamp(p.at, lo, hi) + off[i]!, b = col[i]!, bar = b.flow * k;
+    b.y0 = c - bar / 2; b.y1 = c + bar / 2; b.slot0 = c - h[i]! / 2; b.slot1 = c + h[i]! / 2;
+  }
+}
+const mid = (b: Box) => (b.y0 + b.y1) / 2;
+/** Middle of the stretch of its parent's edge that a box's flow leaves from. */
+function port(b: Box, k: number) {
+  const p = b.up!;
+  let y = p.y0;
+  for (const s of p.kids) { if (s.side !== b.side) continue; if (s === b) break; y += s.flow * k; }
+  return y + (b.flow * k) / 2;
+}
+
+export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout {
+  const m = input.metrics ?? METRICS, mode = input.mode ?? "fit", open = new Set(input.open);
+  const kept = new Set<string>();
+  for (let n = input.keep ? tree.byId.get(input.keep) : undefined; n; n = n.up ?? undefined) kept.add(n.id);
+  const show = new Set(input.only?.show), from = new Set(show.size ? input.only!.from : []);
+
+  // which boxes there are
+  const hub = boxOf(tree.root, null, open, true);
+  const grow = (b: Box) => {
+    if (!b.opened || !b.node) return;
+    b.kids = b.node.kids.map((n) => boxOf(n, b, open, false));
+    if (from.size && !open.has(MORE + b.id)) {
+      const out = b.kids.filter((c) => from.has(c.id) && !show.has(c.id) && !kept.has(c.id));
+      if (out.length) foldInto(b, out, "filter");
+    }
+    b.kids.forEach(grow);
+  };
+  grow(hub);
+  const levels = (side: SankeySide) => {
+    const out: Box[][] = [];
+    for (let col = hub.kids.filter((b) => b.side === side); col.length; col = col.flatMap((b) => b.kids)) out.push(col);
+    return out;
+  };
+  const colsNow = () => { const map = new Map<number, Box[]>([[0, [hub]]]); for (const side of ["in", "out"] as const) levels(side).forEach((c, i) => map.set(side === "in" ? -(i + 1) : i + 1, c)); return map; };
+
+  // which columns the width can hold
+  let cols = colsNow();
+  const present = [...cols.keys()].sort((a, b) => a - b);
+  const room = mode === "zoom" ? present.length : Math.max(2, Math.floor(input.width / (m.colMin * 0.8)));
+  let first = 0;
+  if (present.length > room) {
+    const last = present.length - room;
+    first = last;
+    if (input.start != null) first = clamp(present.findIndex((c) => c >= input.start!), 0, last);
+    else {
+      const sel = input.keep ? tree.byId.get(input.keep) : undefined;
+      const at = sel ? present.indexOf(sel.side === "in" ? -sel.depth : sel.depth) : -1;
+      if (at >= 0) first = Math.min(first, sel!.side === "in" && open.has(sel!.id) ? Math.max(0, at - 1) : at);
+    }
+  }
+  const shown = present.slice(first, first + room);
+
+  // the scale: as large as the fullest column allows, folding small boxes before it gets poor
+  let height = input.height;
+  const top = (height * 0.88) / hub.flow, decent = top * 0.3;
+  if (mode === "fit") {
+    for (const c of shown) {
+      if (!c) continue;
+      const side = c < 0 ? "in" : "out";
+      cols = colsNow();
+      foldToFit(cols.get(c < 0 ? c + 1 : c - 1) ?? [hub], decent, height, m, kept, open, side);
+    }
+    cols = colsNow();
+  } else {
+    // zoom folds nothing: the canvas is as tall as the fullest column needs at a comfortable scale
+    for (let i = 0; i < 12; i++) for (const c of shown) height = Math.max(height, need(cols.get(c)!, top * 0.8, height, m));
+  }
+  const fits = (k: number) => shown.every((c) => need(cols.get(c)!, k, height, m) <= height + 1e-6);
+  let scale = height > input.height ? top * 0.8 : top;
+  if (!fits(scale)) {
+    if (!fits(scale * 0.12)) {
+      // someone opened a fold that has no room: let the chart run taller than its box and scroll
+      scale = decent * 0.8;
+      for (let i = 0; i < 12; i++) for (const c of shown) height = Math.max(height, need(cols.get(c)!, scale, height, m));
+    } else {
+      let lo = scale * 0.12, hi = scale;
+      for (let i = 0; i < 40; i++) { const at = (lo + hi) / 2; if (fits(at)) lo = at; else hi = at; }
+      scale = lo;
+    }
+  }
+
+  // where they go: the fullest column first, then its parents level with it, then its children
+  const spread = (col: Box[]) => {
+    const pad = padFor(col.length, height, m), slack = Math.max(0, height - need(col, scale, height, m));
+    const extra = col.length > 1 ? Math.min(m.line * 2.4, slack / (col.length - 1)) : 0;
+    let y = (slack - extra * (col.length - 1)) / 2;
+    const at = new Map<Box, number>();
+    col.forEach((b, i) => { const h = slotOf(b, scale, m); at.set(b, y + h / 2); y += h + gapAfter(col, i, pad) + extra; });
+    return { pad, at };
+  };
+  for (const side of ["in", "out"] as const) {
+    const mine = shown.filter((c) => (side === "in" ? c < 0 : c > 0)).map((c) => cols.get(c)!);
+    if (side === "in") mine.reverse(); // nearest the hub first
+    if (!mine.length) continue;
+    let full = 0;
+    mine.forEach((c, i) => { if (need(c, scale, height, m) > need(mine[full]!, scale, height, m)) full = i; });
+    const start = spread(mine[full]!);
+    settleColumn(mine[full]!, scale, start.pad, height, m, (b) => [start.at.get(b)!, 1]);
+    for (let i = full - 1; i >= 0; i--) {
+      const { pad, at } = spread(mine[i]!);
+      settleColumn(mine[i]!, scale, pad, height, m, (b) => (b.kids.length ? [sum(b.kids, (c) => mid(c) * c.flow) / sum(b.kids, (c) => c.flow), b.flow] : [at.get(b)!, b.flow * 0.05]));
+    }
+    for (let i = full + 1; i < mine.length; i++) {
+      const pad = padFor(mine[i]!.length, height, m);
+      settleColumn(mine[i]!, scale, pad, height, m, (b) => [port(b, scale), b.flow]);
+    }
+  }
+  const beside = hub.kids.filter((b) => shown.includes(b.col));
+  settleColumn([hub], scale, 0, height, m, () => [beside.length ? sum(beside, (b) => mid(b) * b.flow) / sum(beside, (b) => b.flow) : height / 2, 1]);
+
+  // across: an even grid, each column as wide as the next, labels inside it
+  const width = mode === "zoom" ? Math.max(input.width, shown.length * m.pitch) : input.width;
+  // a closed box on the left edge needs room there for its fan
+  const indent = cols.get(shown[0]!)!.some((b) => b.side === "in" && b.openable && !b.opened) ? m.nodeWidth * FAN : 0;
+  const step = (width - indent) / shown.length;
+  const boxes: Box[] = [], columns: Column[] = [];
+  shown.forEach((c, i) => {
+    const col = cols.get(c)!;
+    for (const b of col) { b.x0 = indent + i * step + 1; b.x1 = b.x0 + m.nodeWidth; boxes.push(b); }
+    const title = c === 0 ? input.titles?.hub ?? tree.root.label : (c < 0 ? input.titles?.in?.[-c - 1] : input.titles?.out?.[c - 1]) ?? "";
+    columns.push({ col: c, x: indent + i * step, width: step, title, total: sum(col, (b) => b.value), count: sum(col, (b) => b.fold?.count ?? 1) });
+  });
+
+  const on = new Set(boxes), flows: Flow[] = [];
+  for (const p of boxes) {
+    const at = { in: p.y0, out: p.y0 };
+    for (const b of p.kids) {
+      const w = b.flow * scale, y = at[b.side];
+      at[b.side] += w;
+      if (!on.has(b)) continue;
+      flows.push({ id: b.id, near: p, far: b, value: b.value, side: b.side, color: b.color, w, ...(b.side === "out" ? { x0: p.x1, x1: b.x0, y0: y, y1: b.y0 } : { x0: b.x1, x1: p.x0, y0: b.y0, y1: y }) });
+    }
+  }
+  return { boxes, flows, columns, width, height, scale, step, moreLeft: first, moreRight: present.length - first - shown.length, start: shown[0]!, metrics: m };
+}
+
+/** One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children need. */
+export function layoutBranch(tree: SankeyTree, id: string, side: SankeySide, width: number, metrics: SankeyMetrics = METRICS): SankeyLayout {
+  const node = tree.byId.get(id) ?? tree.root, m = metrics;
+  const parent = { ...boxOf(node, null, new Set(), true), col: 0 };
+  parent.kids = node.kids.filter((n) => node !== tree.root || n.side === side).map((n) => ({ ...boxOf(n, parent, new Set(), false), side: "out" as const, col: 1 }));
+  const col = parent.kids;
+  let scale = (width * 0.9) / Math.max(node.flow, 1e-9);
+  const tallEnough = 1e6, at60 = need(col, scale * 0.6, tallEnough, m), height = Math.max(width * 0.9, at60); // full gaps: the page scrolls, so nothing is squeezed
+  while (need(col, scale, tallEnough, m) > height && scale > 1e-9) scale *= 0.97;
+  let y = 0;
+  const pad = m.gap;
+  settleColumn(col, scale, pad, height, m, (b, i) => { const at = y + slotOf(b, scale, m) / 2; y += slotOf(b, scale, m) + gapAfter(col, i, pad); return [at, 1]; });
+  const tall = col.length ? col[col.length - 1]!.slot1 : height;
+  // beside a long list the trunk stays near the top, where the reader starts
+  settleColumn([parent], scale, 0, tall, m, () => [Math.min(tall / 2, (node.flow * scale) / 2 + m.slot), 1]);
+  const gutter = Math.min(width * 0.22, m.colMin / 2);
+  parent.x0 = 1; parent.x1 = 1 + m.nodeWidth;
+  const flows: Flow[] = [];
+  let at = parent.y0;
+  for (const b of col) {
+    b.x0 = gutter; b.x1 = gutter + m.nodeWidth;
+    const w = b.flow * scale;
+    flows.push({ id: b.id, near: parent, far: b, value: b.value, side: "out", color: b.color, x0: parent.x1, x1: b.x0, y0: at, y1: b.y0, w });
+    at += w;
+  }
+  return { boxes: [parent, ...col], flows, columns: [], width, height: tall, scale, step: width - gutter, moreLeft: 0, moreRight: 0, start: 0, metrics: m };
+}
+
+/** The filled shape of a flow: straight ends, same thickness all the way across. */
+export function flowPath(f: Pick<Flow, "x0" | "x1" | "y0" | "y1" | "w">, least = 1): string {
+  const w = Math.max(least, f.w), d = (w - f.w) / 2, r = (v: number) => Math.round(v * 100) / 100;
+  const a = r(f.y0 - d), b = r(f.y1 - d), c = r(f.y1 - d + w), e = r(f.y0 - d + w), x0 = r(f.x0), x1 = r(f.x1), xm = r((f.x0 + f.x1) / 2);
+  return `M${x0},${a}C${xm},${a} ${xm},${b} ${x1},${b}L${x1},${c}C${xm},${c} ${xm},${e} ${x0},${e}Z`;
+}
+
+/** The short fan of flows that shows a closed box has more inside, split the way its children are. */
+export function fanPaths(b: Box, length: number, line: number): string[] {
+  const parts = (b.node?.kids.map((k) => k.flow) ?? [1, 1, 1]).sort((x, y) => y - x);
+  const vals = parts.length > 6 ? [...parts.slice(0, 5), sum(parts.slice(5), (v) => v)] : parts;
+  const total = sum(vals, (v) => v) || 1, h = b.y1 - b.y0, left = b.side === "in";
+  const x0 = left ? b.x0 - length : b.x1, x1 = left ? b.x0 : b.x1 + length;
+  const span = Math.max(h * 1.12, line * 0.8), gap = Math.min(line * 0.14, (span * 0.3) / vals.length), usable = span - gap * (vals.length - 1);
+  let near = b.y0, far = mid(b) - span / 2;
+  return vals.map((v) => {
+    const wn = (h * v) / total, wf = (usable * v) / total, xm = (x0 + x1) / 2;
+    const [a, aw, z, zw] = left ? [far, wf, near, wn] : [near, wn, far, wf];
+    near += wn; far += wf + gap;
+    return `M${x0},${a}C${xm},${a} ${xm},${z} ${x1},${z}L${x1},${z + zw}C${xm},${z + zw} ${xm},${a + aw} ${x0},${a + aw}Z`;
+  });
+}
+
+/** The boxes and flows on a node's own path: up to the hub, and everything open beneath it. */
+export function trace(layout: SankeyLayout, id: string | null | undefined): Set<string> {
+  const on = new Set<string>(), b = id ? layout.boxes.find((x) => x.id === id) : undefined;
+  if (!b) return on;
+  for (let n: Box | null = b; n; n = n.up) on.add(n.id);
+  const down = (n: Box) => { on.add(n.id); n.kids.forEach(down); };
+  down(b);
+  return on;
+}
+
+// ---------- labels ----------
+export type Measure = (text: string, size: number, role: LabelRole) => number;
+export type LabelRole = "name" | "value" | "lead" | "hub";
+export interface LabelPart { text: string; role: LabelRole }
+export interface LabelLine { y: number; parts: LabelPart[] }
+export interface Label { id: string; box: Box; x: number; room: number; top: number; bottom: number; lines: LabelLine[] }
+
+/** Width of a run of text by its letters, a little generous, for when there is nothing to measure with. */
+export const estimate: Measure = (text, size) => {
+  let em = 0;
+  for (const ch of text) em += /[iljtfrI.,:;'’|()[\]!/ -]/.test(ch) ? 0.34 : /[mwMW@%–]/.test(ch) ? 0.88 : /[A-Z0-9$€£&]/.test(ch) ? 0.64 : 0.56;
+  return em * size;
+};
+/** The longest start of the text that fits, with an ellipsis; "" when not even three letters do. */
+export function cut(text: string, room: number, width: (t: string) => number): string {
+  if (width(text) <= room) return text;
+  let lo = 0, hi = text.length;
+  while (lo < hi) { const at = (lo + hi + 1) >> 1; if (width(`${text.slice(0, at).trimEnd()}…`) <= room) lo = at; else hi = at - 1; }
+  return lo > 2 ? `${text.slice(0, lo).trimEnd()}…` : "";
+}
+function wrap(text: string, room: number, lines: number, width: (t: string) => number): string[] {
+  const words = text.split(" "), out: string[] = [];
+  let line = "";
+  while (words.length) {
+    const next = line ? `${line} ${words[0]}` : words[0]!;
+    if (!line || width(next) <= room) { line = next; words.shift(); if (words.length) continue; }
+    if (out.length === lines - 1) { out.push(cut([line, ...words].join(" "), room, width)); return out.filter(Boolean); }
+    out.push(cut(line, room, width)); line = "";
+  }
+  return out.filter(Boolean);
+}
+
+export interface LabelInput {
+  format: (v: number) => string;
+  measure?: Measure;
+  /** Where the layout is on screen: zoom, and how far it is moved. */
+  view?: { s: number; tx: number; ty: number };
+  /** What can be seen, in screen px. */
+  width: number; height: number;
+  /** Set the biggest boxes' figures large. A plain list of rows doesn't want it. */
+  leads?: boolean;
+}
+/** Text for the boxes in view, at a constant size whatever the zoom. Biggest first; none ever covers another. */
+export function placeLabels(layout: SankeyLayout, { format, measure = estimate, view = { s: 1, tx: 0, ty: 0 }, width, height, leads = true }: LabelInput): Label[] {
+  const m = layout.metrics, taken = new Map<number, [number, number][]>(), out: Label[] = [];
+  const inset = m.nodeWidth * 0.6, first = layout.columns[0]?.col;
+  const order = [...layout.boxes].sort((a, b) => Number(!!a.fold) - Number(!!b.fold) || b.flow - a.flow);
+  for (const b of order) {
+    const y0 = Math.max(0, b.slot0 * view.s + view.ty), y1 = Math.min(height, b.slot1 * view.s + view.ty);
+    const x = b.x1 * view.s + view.tx + inset, room = Math.min(layout.step * view.s - (b.x1 - b.x0) * view.s - inset * 2, width - x - 1);
+    if (y1 - y0 < m.line * 0.4 || x < 0 || room < m.line * 2) continue;
+    const tall = Math.max(m.line, y1 - y0), text = format(b.value);
+    const w = (role: LabelRole) => (t: string) => measure(t, role === "hub" ? m.textHub : role === "lead" ? m.textLead : m.textLabel, role);
+    const name = w("name"), space = m.textLabel * 0.45;
+    const lead: LabelRole | null = !leads ? null : b.col === 0 && tall > m.textHub * 1.2 + m.line ? "hub" : (Math.abs(b.col) === 1 || b.col === first) && !b.fold && tall >= m.textLead * 1.15 + m.line ? "lead" : null;
+    let rows: { h: number; parts: LabelPart[] }[] = [];
+    if (lead && w(lead)(text) <= room) {
+      const h = (lead === "hub" ? m.textHub : m.textLead) * 1.12;
+      const names = wrap(b.label, room, Math.min(2, Math.floor((tall - h) / m.line)), name);
+      rows = [{ h, parts: [{ text, role: lead }] }, ...names.map((t) => ({ h: m.line, parts: [{ text: t, role: "name" as const }] }))];
+    } else if (name(b.label) + space + w("value")(text) <= room) rows = [{ h: m.line, parts: [{ text: b.label, role: "name" }, { text, role: "value" }] }];
+    else if (tall >= m.line * 2) {
+      const names = wrap(b.label, room, Math.min(2, Math.floor(tall / m.line) - 1), name);
+      rows = [...names.map((t) => ({ h: m.line, parts: [{ text: t, role: "name" as const }] })), ...(w("value")(text) <= room ? [{ h: m.line, parts: [{ text, role: "value" as const }] }] : [])];
+    } else {
+      const short = cut(b.label, room - space - w("value")(text), name);
+      rows = short.length > 6 ? [{ h: m.line, parts: [{ text: short, role: "name" }, { text, role: "value" }] }] : [{ h: m.line, parts: [{ text: cut(b.label, room, name), role: "name" }] }];
+    }
+    rows = rows.filter((r) => r.parts.every((p) => p.text));
+    if (!rows.length) continue;
+    const h = sum(rows, (r) => r.h), c = clamp((y0 + y1) / 2, h / 2, height - h / 2), t0 = c - h / 2, t1 = c + h / 2;
+    const list = taken.get(b.col) ?? [];
+    if (t0 < -0.5 || list.some(([a, z]) => t0 < z - 0.5 && t1 > a + 0.5)) continue;
+    taken.set(b.col, [...list, [t0, t1]]);
+    let y = t0;
+    out.push({ id: b.id, box: b, x, room, top: t0, bottom: t1, lines: rows.map((r) => { const line = { y: y + r.h / 2, parts: r.parts }; y += r.h; return line; }) });
+  }
+  return out;
+}
+
+/** The kind of thing it is, unless its name says so already ("Development spending" over "Development expenditure"). */
+export function kindLine(kind: string | undefined, label: string): string {
+  if (!kind) return "";
+  const words = (s: string) => (s.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => w.replace(/(ies|y|s)$/, "").replace(/e$/, ""));
+  const inName = new Set(words(label)), quiet = new Set(["and", "the", "for", "with", "spending", "total", "type"].map((w) => words(w)[0]));
+  return words(kind).some((w) => w.length > 3 && !quiet.has(w) && inName.has(w)) ? "" : kind;
+}

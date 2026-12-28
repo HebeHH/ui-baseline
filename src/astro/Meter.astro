@@ -1,0 +1,10 @@
+---
+// One share of a whole, with its words. The bar only repeats the words, so it is not announced.
+import "ui-baseline/css/bars.css";
+import { series as seriesColor } from "../lib/chart-theme";
+import { share } from "../lib/format";
+interface Props { label: string; value: number; max?: number; valueText?: string; tone?: "ink" | "accent"; series?: number; class?: string }
+const { label, value, max = 1, valueText, tone = "ink", series, class: cls } = Astro.props;
+const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+---
+<div class:list={["ub-meter", cls]} data-tone={tone === "ink" ? undefined : tone} style={`--value: ${pct}%${series === undefined ? "" : `; --meter-fill: ${seriesColor(series)}`}`}><span class="ub-meter-label">{label}</span><b>{valueText ?? share(value, max)}</b></div>

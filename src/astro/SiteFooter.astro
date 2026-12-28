@@ -1,0 +1,24 @@
+---
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/footer.css";
+import ThemeToggle from "./ThemeToggle.astro";
+import type { NavLink } from "../layouts/site";
+interface Props {
+  name?: string;
+  /** What the site is and where its numbers come from. */
+  about?: string;
+  links?: NavLink[];
+  /** "28 December 2026" */
+  updated?: string;
+  width?: "full";
+  themeToggle?: boolean;
+}
+const { name, about, links = [], updated, width, themeToggle = true } = Astro.props;
+---
+<footer class="ub-site-footer">
+  <div class="ub-wrap" data-width={width}>
+    <div class="ub-footer-about">{name && <strong>{name}</strong>}{about && <p>{about}</p>}<slot /></div>
+    {links.length > 0 && <nav aria-label="Footer"><ul>{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></nav>}
+    <div class="ub-footer-end">{themeToggle && <ThemeToggle variant="full" />}{updated && <span>Updated {updated}</span>}<slot name="end" /></div>
+  </div>
+</footer>

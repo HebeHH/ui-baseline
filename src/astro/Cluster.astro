@@ -1,0 +1,8 @@
+---
+// Small things in a line that wraps: buttons, tags, links.
+import "ui-baseline/css/layout.css";
+interface Props { gap?: "sm" | "md" | "lg"; justify?: "start" | "between" | "end"; as?: string; class?: string; [attr: string]: unknown }
+const { gap = "md", justify = "start", as = "div", class: cls, slot: _slot, ...rest } = Astro.props;
+const Tag = as as "div";
+---
+<Tag class:list={["ub-cluster", cls]} data-gap={gap} data-justify={justify} {...rest}><slot /></Tag>

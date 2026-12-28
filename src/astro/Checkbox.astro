@@ -1,0 +1,16 @@
+---
+// A checkbox, radio or switch for a plain form. No JavaScript. Any other attribute goes on the <input>.
+import "ui-baseline/css/form.css";
+interface Props {
+  label: string;
+  hint?: string;
+  type?: "checkbox" | "radio" | "switch";
+  checked?: boolean;
+  name?: string;
+  value?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { label, hint, type = "checkbox", class: cls, ...rest } = Astro.props;
+---
+<label class:list={[type === "switch" ? "ub-switch" : "ub-check", cls]}><input type={type === "switch" ? "checkbox" : type} role={type === "switch" ? "switch" : undefined} {...rest} /><span class="ub-check-text">{label}{hint && <span class="ub-check-hint">{hint}</span>}</span></label>

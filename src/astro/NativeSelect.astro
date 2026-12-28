@@ -1,0 +1,43 @@
+---
+// A labelled select for a plain form. No JavaScript.
+import "ui-baseline/css/form.css";
+import type { Option } from "../lib/match";
+import Field from "./Field.astro";
+import Icon from "./Icon.astro";
+interface Props {
+  label: string;
+  options: Array<Option | string>;
+  value?: string;
+  placeholder?: string;
+  /** Puts the label inside the box, before the value. */
+  inline?: boolean;
+  id?: string;
+  name?: string;
+  hint?: string;
+  error?: string;
+  note?: string;
+  size?: "sm" | "md" | "lg";
+  class?: string;
+  [attr: string]: unknown;
+}
+const { label, options: given, value, placeholder, inline, id: givenId, name, hint, error, note, size: givenSize, class: cls, ...rest } = Astro.props;
+const options: Option[] = given.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+const groups = [...new Set(options.map((o) => o.group))].map((group) => ({ group, items: options.filter((o) => o.group === group) }));
+const id = givenId ?? `f-${(name ?? label).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+const size = givenSize === "md" ? undefined : givenSize;
+const Wrap = inline ? Fragment : Field;
+const wrap = inline ? {} : { label, id, hint, error, note, size, class: cls };
+---
+<Wrap {...(wrap as any)}>
+  <span class:list={["ub-select", inline && cls]} data-size={inline ? size : undefined}>
+    {inline && <label class="ub-select-inline" for={id}>{label}</label>}
+    <select id={id} name={name} aria-invalid={error ? "true" : undefined} aria-describedby={inline ? undefined : error ? `${id}-error` : hint ? `${id}-hint` : undefined} {...rest}>
+      {placeholder && <option value="" selected={!value}>{placeholder}</option>}
+      {groups.map(({ group, items }) => {
+        const list = items.map((o) => <option value={o.value} selected={o.value === value} disabled={o.disabled}>{o.label}{o.hint ? ` (${o.hint})` : ""}</option>);
+        return group ? <optgroup label={group}>{list}</optgroup> : list;
+      })}
+    </select>
+    <Icon name="chevron-down" />
+  </span>
+</Wrap>

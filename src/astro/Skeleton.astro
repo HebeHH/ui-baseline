@@ -1,0 +1,11 @@
+---
+import "ui-baseline/css/feedback.css";
+interface Props { shape?: "text" | "block" | "circle"; lines?: number; width?: string; height?: string; label?: string; class?: string }
+const { shape = "text", lines = 1, width, height, label, class: cls } = Astro.props;
+const style = [width && `--skeleton-width: ${width}`, height && `--skeleton-height: ${height}`].filter(Boolean).join("; ") || undefined;
+const data = shape === "text" ? undefined : shape;
+---
+{label && <span class="ub-sr-only" role="status">{label}</span>}
+{lines > 1
+  ? <span class:list={["ub-skeleton-lines", cls]}>{Array.from({ length: lines }, () => <span class="ub-skeleton" data-shape={data} style={style} aria-hidden="true"></span>)}</span>
+  : <span class:list={["ub-skeleton", cls]} data-shape={data} style={style} aria-hidden="true"></span>}

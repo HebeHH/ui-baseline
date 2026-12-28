@@ -1,0 +1,22 @@
+---
+// A page for poking at a dataset. See ExplorerBody.astro.
+//   slots: filters, summary, figure, table, actions (beside the title), default (below), head, ribbon
+import Page from "./Page.astro";
+import PageHead from "./PageHead.astro";
+import ExplorerBody from "./ExplorerBody.astro";
+import type { PageProps } from "./site";
+interface Props extends PageProps { dek?: string; arrange?: "stacked" | "beside"; updated?: string; width?: "wrap" | "full" }
+const { dek, arrange, width = "full", ...page } = Astro.props;
+---
+<Page {...page} width={width}>
+  <slot name="head" slot="head" />
+  <slot name="ribbon" slot="ribbon" />
+  <PageHead title={page.title} dek={dek}><slot name="actions" slot="actions" /></PageHead>
+  <ExplorerBody arrange={arrange}>
+    <slot name="filters" slot="filters" />
+    <slot name="summary" slot="summary" />
+    <slot name="figure" slot="figure" />
+    <slot name="table" slot="table" />
+  </ExplorerBody>
+  <slot />
+</Page>

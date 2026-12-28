@@ -1,26 +1,54 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/scroll.css: a scroll cue. A box that scrolls shows a soft shade at the
-  edge where more content is hidden, and none once you reach the end, so a
-  panel never looks finished when it isn't. CSS only (scroll-linked
-  backgrounds); set --scroll-bg if the box sits on something other than a
-  surface.
+  scroll.css: ScrollArea and the scroll cue.
 
-  <div class="ub-overlay-body ub-scroll-cue">…</div>
+  A box that scrolls shows a firm line and a shade at the edge where more is
+  hidden, and neither once you reach the end, so a panel never looks finished
+  when it isn't. CSS only. The shade is dark in both modes (a pale one in dark
+  mode reads as a stray glow) and the line does the work where it can't be seen.
 
-  Children must not paint an opaque background over the shade.
+  <div class="ub-scroll-cue">…</div>                    down and up
+  <div class="ub-scroll-cue" data-axis="x">…</div>      left and right (tables, tab strips)
+
+  Set --scroll-bg on it, or on anything around it, when it doesn't sit on a surface.
+  Children must not paint an opaque background over the edges.
 */
 .ub-scroll-cue {
-  --scroll-bg: var(--color-surface);
-  --scroll-shade: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  --scroll-fill: var(--scroll-bg, var(--color-surface));
+  --scroll-line: var(--color-ink-muted);
+  --scroll-shade: var(--color-scrim);
+  --scroll-line-size: var(--border-width-focus);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-faint) transparent;
   background:
-    linear-gradient(var(--scroll-bg) 40%, transparent) top / 100% var(--space-8) no-repeat local,
-    linear-gradient(transparent, var(--scroll-bg) 60%) bottom / 100% var(--space-8) no-repeat local,
-    linear-gradient(var(--scroll-shade), transparent) top / 100% var(--space-3) no-repeat scroll,
-    linear-gradient(transparent, var(--scroll-shade)) bottom / 100% var(--space-3) no-repeat scroll,
-    var(--scroll-bg);
+    linear-gradient(var(--scroll-fill) 50%, transparent) top / 100% var(--space-6) no-repeat local,
+    linear-gradient(transparent, var(--scroll-fill) 50%) bottom / 100% var(--space-6) no-repeat local,
+    linear-gradient(var(--scroll-line), var(--scroll-line)) top / 100% var(--scroll-line-size) no-repeat scroll,
+    linear-gradient(var(--scroll-line), var(--scroll-line)) bottom / 100% var(--scroll-line-size) no-repeat scroll,
+    linear-gradient(var(--scroll-shade), transparent) top / 100% var(--space-2-5) no-repeat scroll,
+    linear-gradient(transparent, var(--scroll-shade)) bottom / 100% var(--space-2-5) no-repeat scroll,
+    var(--scroll-fill);
 }
+.ub-scroll-cue[data-axis="x"] {
+  overflow: auto hidden;
+  background:
+    linear-gradient(to right, var(--scroll-fill) 50%, transparent) left / var(--space-6) 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-fill) 50%, transparent) right / var(--space-6) 100% no-repeat local,
+    linear-gradient(var(--scroll-line), var(--scroll-line)) left / var(--scroll-line-size) 100% no-repeat scroll,
+    linear-gradient(var(--scroll-line), var(--scroll-line)) right / var(--scroll-line-size) 100% no-repeat scroll,
+    linear-gradient(to right, var(--scroll-shade), transparent) left / var(--space-2-5) 100% no-repeat scroll,
+    linear-gradient(to left, var(--scroll-shade), transparent) right / var(--space-2-5) 100% no-repeat scroll,
+    var(--scroll-fill);
+}
+
+/* ScrollArea: a box of a fixed greatest height, with its own edge */
+.ub-scroll-area { border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.ub-scroll-area[data-size="sm"] { max-height: calc(var(--space-16) * 3); }
+.ub-scroll-area[data-size="md"] { max-height: calc(var(--space-16) * 5); }
+.ub-scroll-area[data-size="lg"] { max-height: calc(var(--space-16) * 8); }
+.ub-scroll-area[data-pad] { padding: var(--space-3) var(--space-4); }
+.ub-scroll-area:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
 }

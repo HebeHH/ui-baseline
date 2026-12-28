@@ -1,0 +1,49 @@
+---
+// A table that only needs reading. No JavaScript. To sort and filter, ui/data-table takes the same columns and rows.
+import "ui-baseline/css/table.css";
+import { formatter, number, type FormatSpec } from "../lib/format";
+type Value = string | number | boolean | null | undefined;
+interface Column {
+  key: string;
+  label: string;
+  /** Default: number when every value is one. */
+  type?: "number" | "text";
+  format?: FormatSpec;
+  /** {value} is this cell and {any-key} another field of the row. */
+  href?: string;
+  bar?: boolean;
+  total?: boolean;
+}
+interface Props {
+  columns: Column[];
+  rows: Array<Record<string, Value>>;
+  caption: string;
+  /** Show the caption above the table; otherwise it is only read aloud. */
+  captionShown?: boolean;
+  density?: "compact";
+  /** Scroll inside this height, e.g. "50vh", with the header held in place. */
+  height?: string;
+  class?: string;
+}
+const { columns: given, rows, caption, captionShown, density, height, class: cls } = Astro.props;
+const text = (v: Value) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? ""));
+const columns = given.map((c) => {
+  const values = rows.map((r) => r[c.key]).filter((v) => v !== null && v !== undefined && v !== "");
+  const isNumber = c.type ? c.type === "number" : values.length > 0 && values.every((v) => typeof v === "number");
+  const digits = values.every((v) => Number.isInteger(v)) ? 0 : 2;
+  const fmt = c.format ? formatter(c.format) : (v: number) => number(v, digits);
+  const write = (v: Value) => (v === null || v === undefined || v === "" ? "–" : isNumber ? fmt(Number(v)) : text(v));
+  return { ...c, isNumber, write, max: isNumber ? Math.max(0, ...values.map((v) => Math.abs(Number(v)))) : 0 };
+});
+const link = (href: string, row: Record<string, Value>, v: Value) => href.replace(/\{([\w-]+)\}/g, (_, k) => encodeURIComponent(text(k === "value" ? v : row[k])));
+---
+<div class:list={["ub-table-wrap", cls]} data-density={density} data-scroll={height ? "box" : undefined} style={height ? `--table-height: ${height}` : undefined} role="region" aria-label={caption} tabindex="0">
+  <table class="ub-table" data-sticky-head={height ? "" : undefined}>
+    <caption class:list={[!captionShown && "ub-sr-only"]}>{caption}</caption>
+    <thead><tr>{columns.map((c) => <th scope="col" data-num={c.isNumber ? "" : undefined}>{c.label}</th>)}</tr></thead>
+    <tbody>
+      {rows.map((row) => <tr>{columns.map((c) => <td data-num={c.isNumber ? "" : undefined} data-bar={c.bar ? "" : undefined}>{c.href && row[c.key] != null ? <a href={link(c.href, row, row[c.key])}>{c.write(row[c.key])}</a> : c.write(row[c.key])}{c.bar && c.max > 0 && <span class="ub-bar" aria-hidden="true"><span style={`--share: ${(Math.abs(Number(row[c.key] ?? 0)) / c.max) * 100}%`} /></span>}</td>)}</tr>)}
+    </tbody>
+    {columns.some((c) => c.total) && <tfoot><tr>{columns.map((c, i) => <td data-num={c.isNumber ? "" : undefined}>{c.total ? c.write(rows.reduce((n, r) => n + (Number(r[c.key]) || 0), 0)) : i === 0 ? "Total" : ""}</td>)}</tr></tfoot>}
+  </table>
+</div>

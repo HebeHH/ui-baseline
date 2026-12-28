@@ -1,0 +1,26 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  carousel.css: a row you scroll sideways, one snap per item. The browser does the
+  scrolling, so swipe, trackpad and shift-wheel all work. The next item always peeks
+  in, which says there is more; the position ("3 of 8") says how much.
+  data-per="1|2|3|4": how many fit across on a wide screen. Phones show one.
+*/
+.ub-carousel { --per: 1; --peek: var(--space-10); --gap: var(--space-4); display: grid; gap: var(--space-2); }
+.ub-carousel[data-per="2"] { --per: 2; }
+.ub-carousel[data-per="3"] { --per: 3; }
+.ub-carousel[data-per="4"] { --per: 4; }
+.ub-carousel-head { display: flex; align-items: center; gap: var(--space-2); }
+.ub-carousel-title { margin-right: auto; font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); }
+.ub-carousel-position { margin-left: auto; font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-carousel-title ~ .ub-carousel-position { margin-left: 0; }
+.ub-carousel-track { display: flex; gap: var(--gap); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; padding-bottom: var(--space-1); }
+.ub-carousel-track:focus-visible { outline-offset: var(--space-0-5); }
+.ub-carousel-track > :not(astro-slot), .ub-carousel-track > astro-slot > * { flex: 0 0 calc((100% - var(--peek) - var(--gap) * var(--per)) / var(--per)); min-width: 0; margin: 0; scroll-snap-align: start; }
+/* everything fits: no peek, no controls to press */
+.ub-carousel[data-fits] { --peek: 0%; }
+.ub-carousel[data-fits] .ub-carousel-track > :not(astro-slot), .ub-carousel[data-fits] .ub-carousel-track > astro-slot > * { flex-basis: calc((100% - var(--gap) * (var(--per) - 1)) / var(--per)); }
+@media (max-width: 980px) { .ub-carousel:is([data-per="3"], [data-per="4"]) { --per: 2; } }
+@media (max-width: 640px) { .ub-carousel[data-per] { --per: 1; } }
+@media (prefers-reduced-motion: reduce) { .ub-carousel-track { scroll-behavior: auto; } }
+}

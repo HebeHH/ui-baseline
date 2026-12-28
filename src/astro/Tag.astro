@@ -1,0 +1,10 @@
+---
+// A static label: what kind of thing this is, or its status. For a filter you press, use Chip.
+import "ui-baseline/css/card.css";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+import Swatch from "./Swatch.astro";
+interface Props { tone?: "neutral" | "accent" | "ink" | "up" | "down" | "warn"; icon?: IconName; series?: number; class?: string; [attr: string]: unknown }
+const { tone = "neutral", icon, series, class: cls, ...rest } = Astro.props;
+---
+<span class:list={["ub-tag", cls]} data-tone={tone === "neutral" ? undefined : tone} {...rest}>{icon && <Icon name={icon} size="sm" />}{series !== undefined && <Swatch series={series} />}<slot /></span>

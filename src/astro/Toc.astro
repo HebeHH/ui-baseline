@@ -1,0 +1,40 @@
+---
+/**
+ * On this page: links to its sections, with the one being read marked.
+ * Takes Astro's own `headings` from a Markdown page as they are, or a list you write.
+ */
+import "ui-baseline/css/nav.css";
+interface Props {
+  headings: { slug: string; text: string; depth?: number }[];
+  title?: string;
+  sticky?: boolean;
+  class?: string;
+}
+const { headings, title = "On this page", sticky, class: cls } = Astro.props;
+const top = Math.min(...headings.map((h) => h.depth ?? 2));
+const items = headings.filter((h) => (h.depth ?? 2) <= top + 1);
+---
+<nav class:list={["ub-toc", cls]} aria-label={title} data-sticky={sticky ? "" : undefined} data-ub-toc>
+  <p class="ub-toc-title">{title}</p>
+  <ol>{items.map((h) => <li><a href={`#${h.slug}`} data-depth={(h.depth ?? 2) > top ? 2 : undefined}>{h.text}</a></li>)}</ol>
+</nav>
+<script>
+  // The section being read is the last one whose heading has passed a line a quarter of the way down.
+  const mark = () => {
+    for (const toc of document.querySelectorAll<HTMLElement>("[data-ub-toc]")) {
+      const links = [...toc.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
+      const found = links.map((a) => [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))] as const).filter((p) => p[1]);
+      const line = innerHeight / 4, end = Math.ceil(innerHeight + scrollY) >= document.documentElement.scrollHeight;
+      const passed = found.filter(([, el]) => el!.getBoundingClientRect().top <= line);
+      // at the foot of the page the last sections may be too short to ever reach the line
+      const now = end && scrollY > 0 ? found.filter(([, el]) => el!.getBoundingClientRect().top < innerHeight).at(-1) : passed.at(-1) ?? found[0];
+      for (const a of links) if (a === now?.[0]) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    }
+  };
+  let frame = 0;
+  const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(mark); };
+  addEventListener("scroll", later, { passive: true });
+  addEventListener("resize", later);
+  document.addEventListener("astro:page-load", later);
+  later();
+</script>

@@ -1,0 +1,35 @@
+---
+// One area of a <Grid>, or one slot of a <Dashboard>. With a title it gets a rule and a heading; headings
+// of any size in the same row share one baseline.
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+interface Props {
+  /** Columns out of 12 on a wide grid. */
+  span?: number;
+  /** Columns out of 12 between 640 and 980 wide. Default: half for the small ones, all for the rest. */
+  mid?: number;
+  /** Rows it takes, on a wide grid. */
+  rows?: number;
+  /** First column, 1 to 12. */
+  start?: number;
+  title?: string;
+  /** Beside the title: the units, the year. */
+  note?: string;
+  /** Makes the title a link. */
+  href?: string;
+  /** How much the title weighs. One "lead" per view. */
+  weight?: "lead" | "normal" | "quiet";
+  level?: 2 | 3 | 4;
+  as?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { span = 12, mid = span <= 6 ? 6 : 12, rows = 1, start, title, note, href, weight = "normal", level = 2, as, class: cls, slot: _slot, ...rest } = Astro.props;
+const Tag = (as ?? (title ? "section" : "div")) as "div";
+const H = `h${level}` as "h2";
+const style = `--span: ${span}; --mid: ${mid}; --rows: ${rows};${start ? ` --start: ${start};` : ""}`;
+---
+<Tag class:list={["ub-cell", cls]} data-weight={title ? weight : undefined} style={style} {...rest}>
+  {title && <header class="ub-cell-head"><H class="ub-heading" data-size={weight === "lead" ? "section" : "card"}>{href ? <a href={href}>{title}</a> : title}</H>{note && <span>{note}</span>}</header>}
+  <slot />
+</Tag>

@@ -1,0 +1,14 @@
+---
+/**
+ * A hint on hover or focus, in CSS alone. Put the control in it:
+ *   <Tooltip text="Budget estimates, not actual spending"><Button>Basis</Button></Tooltip>
+ * To explain a word in a sentence, set `term` and the word itself takes focus.
+ * Touch screens may never see it, so it can't be the only place something is said.
+ */
+import "ui-baseline/css/overlay.css";
+interface Props { text: string; term?: boolean; align?: "start" | "center" | "end"; class?: string }
+const { text, term, align, class: cls } = Astro.props;
+const page = Astro.locals as { ubId?: number };
+const id = `ub-tip-${(page.ubId = (page.ubId ?? 0) + 1)}`;
+---
+<span class:list={["ub-tooltip", cls]} data-align={align} style={`anchor-name: --${id}`}>{term ? <span class="ub-tooltip-term" tabindex="0" aria-describedby={id}><slot /></span> : <slot />}<span role="tooltip" id={id} style={`position-anchor: --${id}`}>{text}</span></span>

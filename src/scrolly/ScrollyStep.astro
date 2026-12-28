@@ -1,0 +1,15 @@
+---
+// One step. Its id is a link to it: /story/#health opens the page with the graphic already there.
+interface Props {
+  id: string;
+  title?: string;
+  level?: 2 | 3 | 4;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { id, title, level = 3, class: cls, slot: _slot, ...rest } = Astro.props;
+const H = `h${level}` as "h3";
+---
+<div class:list={["ub-scrolly-step", cls]} id={id} data-scrolly-step tabindex="0" role="group" aria-labelledby={title ? `${id}-title` : undefined} {...rest}>
+  <div class="ub-scrolly-text">{title && <H class="ub-heading" id={`${id}-title`}>{title}</H>}<slot /></div>
+</div>

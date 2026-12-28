@@ -1,0 +1,49 @@
+---
+// The site header: name, main navigation, search, colour mode. No JavaScript apart from the mode switch.
+// variant="compact" is for tools and standalone figures: pass `title` to name the page in the bar.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/masthead.css";
+import "ui-baseline/css/form.css";
+import Button from "./Button.astro";
+import Icon from "./Icon.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+import { currentMark, type NavLink, type Site } from "../layouts/site";
+interface Props {
+  name: string;
+  home?: string;
+  nav?: NavLink[];
+  search?: Site["search"];
+  /** The path to mark as current. Default: this page's. */
+  current?: string;
+  variant?: "full" | "compact";
+  title?: string;
+  /** Margins to the edge of the screen, for full-width pages. */
+  width?: "full";
+  themeToggle?: boolean;
+}
+const { name, home = "/", nav = [], search, current = Astro.url.pathname, variant = "full", title, width, themeToggle = true } = Astro.props;
+const menu = nav.length > 0 || search;
+const searchLabel = search?.label ?? "Search this site";
+---
+<header class="ub-masthead ub-on-masthead" data-variant={variant}>
+  <div class="ub-wrap ub-masthead-row" data-width={width}>
+    <a class="ub-brand" href={home}><slot name="mark"><span class="ub-brand-mark" aria-hidden="true"></span></slot>{name}</a>
+    {title && <span class="ub-masthead-title">{title}</span>}
+    {menu && (
+      <nav class="ub-main-nav" id="ub-main-nav" popover aria-label="Main">
+        <div class="ub-nav-head"><span aria-hidden="true">{name}</span><Button variant="ghost" icon="close" popovertarget="ub-main-nav" popovertargetaction="hide">Close</Button></div>
+        {nav.length > 0 && <ul>{nav.map((l) => <li><a href={l.href} aria-current={currentMark(l.href, current, home)}>{l.label}</a></li>)}</ul>}
+        {search && (
+          <form action={search.action} role="search">
+            <label class="ub-search"><Icon name="search" /><span class="ub-sr-only">{searchLabel}</span><input class="ub-input" type="search" name={search.name ?? "q"} placeholder={search.placeholder ?? searchLabel} /></label>
+          </form>
+        )}
+      </nav>
+    )}
+    <div class="ub-masthead-tools">
+      <slot name="tools" />
+      {themeToggle && <ThemeToggle />}
+      {menu && <Button class="ub-nav-open" variant="ghost" icon="menu" popovertarget="ub-main-nav">Menu</Button>}
+    </div>
+  </div>
+</header>

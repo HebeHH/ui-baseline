@@ -1,0 +1,16 @@
+---
+// Something to know before going on. Slots: default (the sentence), actions.
+import "ui-baseline/css/alert.css";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+interface Props { tone?: "info" | "success" | "warning" | "error"; title?: string; icon?: IconName; class?: string; [attr: string]: unknown }
+const { tone = "info", title, icon, class: cls, ...rest } = Astro.props;
+const tones = { info: ["info", "Note"], success: ["success", "Done"], warning: ["warning", "Warning"], error: ["error", "Error"] } as const;
+---
+<div class:list={["ub-alert", cls]} data-tone={tone} {...rest}>
+  <span class="ub-alert-icon"><Icon name={icon ?? tones[tone][0]} label={tones[tone][1]} /></span>
+  <div class="ub-alert-main">
+    <div class="ub-alert-body">{title && <p class="ub-alert-title">{title}</p>}<slot /></div>
+    {Astro.slots.has("actions") && <div class="ub-alert-actions"><slot name="actions" /></div>}
+  </div>
+</div>

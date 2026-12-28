@@ -1,0 +1,10 @@
+---
+// One strip of numbers. The first is the one that matters: it is bigger and takes the look's colour. Four to
+// seven work; put them in the order a reader needs them.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/layout.css";
+import type { Figure } from "./site";
+interface Props { figures: Figure[]; label?: string }
+const { figures, label = "Key figures" } = Astro.props;
+---
+<dl class="ub-key-figures ub-on-feature" aria-label={label}>{figures.map((f) => <div><dt>{f.label}{f.note && <small>{f.note}</small>}</dt><dd>{f.value}</dd></div>)}</dl>

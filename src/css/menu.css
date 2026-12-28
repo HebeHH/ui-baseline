@@ -1,0 +1,44 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  menu.css: the list of commands inside a dropdown, a context menu or a popover.
+
+  One grid per row: [lead] label … [end]. The lead column (icon, tick or dot) is only
+  there when something in that list uses it, so labels always start on one line.
+  A plain list works too: <div class="ub-menu"><button>…</button><a>…</a></div>
+*/
+.ub-menu { padding: var(--space-1) 0; font: var(--text-control) / var(--leading-snug) var(--font-ui); }
+.ub-menu[role="menu"] {
+  min-width: max(var(--anchor-width, 0%), calc(var(--space-16) * 2.5)); max-width: min(var(--sheet-width), calc(100vw - var(--space-4)));
+  max-height: min(var(--available-height, 80dvh), calc(var(--space-16) * 7));
+  color: var(--color-ink);
+  border: var(--border-width-control) solid var(--color-rule-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.ub-menu[role="menu"]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.ub-menu-item, .ub-menu > :is(button, a):not(.ub-menu-item) {
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: var(--size-control-sm); padding: var(--space-1) var(--space-3);
+  border: 0; background: transparent; color: var(--color-ink);
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer; user-select: none; outline: none;
+}
+.ub-menu-item[data-highlighted], .ub-menu-item[data-popup-open], .ub-menu > :is(button, a):not(.ub-menu-item):is(:hover, :focus-visible) { background: var(--color-surface-sunk); }
+/* the keyboard's place in the list needs more than a tint: an ink bar at the start of the row */
+.ub-menu-item[data-highlighted] { box-shadow: inset var(--border-width-current) 0 0 var(--color-ink); }
+.ub-menu-item[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+.ub-menu-item[data-tone="danger"] { color: var(--color-down); }
+.ub-menu-item[data-tone="danger"][data-highlighted] { box-shadow: inset var(--border-width-current) 0 0 var(--color-down); }
+.ub-menu-lead { flex: none; display: inline-grid; place-items: center; width: var(--size-icon); height: var(--size-icon); }
+.ub-menu-lead .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-menu-dot { width: var(--space-2); height: var(--space-2); background: currentColor; border-radius: var(--radius-round); }
+.ub-menu-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ub-menu-note { display: block; font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-menu-end { flex: none; margin-left: var(--space-4); color: var(--color-ink-muted); font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-menu-end .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); margin-right: calc(var(--space-1) * -1); }
+.ub-menu-heading { padding: var(--space-1-5) var(--space-3) var(--space-1); font: var(--font-weight-label) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-menu-separator { height: var(--border-width-hair); margin: var(--space-1) 0; background: var(--color-rule); }
+.ub-context-area { display: block; -webkit-touch-callout: none; }
+}

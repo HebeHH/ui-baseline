@@ -1,0 +1,77 @@
+---
+// The frame of charts/frame.tsx with no JavaScript, for putting any figure in: a chart
+// island, a static chart, a map, an image. Charts with a `title` prop bring their own frame,
+// with a legend that hides series and a full screen button; use this one when you
+// write the legend, the tools or the table yourself.
+//   <ChartFrame title="…" subtitle="S$ billion" source="…"> <LineChart … /> </ChartFrame>
+// Slots: default (the plot), legend, tools, table (or pass the `table` prop), foot.
+import "ui-baseline/css/chart.css";
+import "ui-baseline/css/button.css";
+import "ui-baseline/css/table.css";
+import "ui-baseline/css/scroll.css";
+import type { ChartTableData } from "../charts/frame";
+import { formatter } from "../lib/format";
+
+interface Props {
+  title?: string;
+  /** What is measured and in what unit. Don't repeat the title. */
+  subtitle?: string;
+  source?: string;
+  note?: string;
+  legendPlacement?: "row" | "side" | "overlay";
+  /** The figures, for the chart and table switch (radio buttons and CSS). */
+  table?: ChartTableData;
+  /** Tag of the title, when the figure should be in the page's outline. */
+  as?: "strong" | "h2" | "h3" | "h4";
+  bare?: boolean;
+  fill?: boolean;
+  state?: "ready" | "loading" | "empty";
+  emptyText?: string;
+  id?: string;
+  class?: string;
+}
+const { title, subtitle, source, note, legendPlacement = "row", table, as: Title = "strong", bare, fill, state = "ready", emptyText = "No figures to show for this choice.", class: cls } = Astro.props;
+const id = Astro.props.id ?? `chart-${(title ?? "figure").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+const has = (slot: string) => Astro.slots.has(slot);
+const canSwitch = !!table || has("table");
+const cell = (v: string | number | null | undefined, f?: (v: number) => string) => (v == null || v === "" ? "–" : f && typeof v === "number" ? f(v) : String(v));
+const cols = table?.columns.map((c) => ({ ...c, fmt: c.format ? formatter(c.format) : undefined })) ?? [];
+---
+<figure class:list={["ub-chart-frame", cls]} data-bare={bare ? "" : undefined} data-fill={fill ? "" : undefined} data-legend={has("legend") && legendPlacement !== "row" ? legendPlacement : undefined} data-state={state === "ready" ? undefined : state} aria-labelledby={title ? id : undefined} aria-busy={state === "loading" ? "true" : undefined}>
+  {(title || subtitle || has("tools") || canSwitch) && (
+    <div class="ub-chart-head">
+      <div class="ub-chart-title">{title && <Title id={id}>{title}</Title>}{subtitle && <span>{subtitle}</span>}</div>
+      {(has("tools") || canSwitch) && (
+        <div class="ub-chart-tools" data-density="compact">
+          <slot name="tools" />
+          {canSwitch && (
+            <span class="ub-chart-switch" role="radiogroup" aria-label="Show as">
+              <label class="ub-btn" data-size="sm"><input type="radio" class="ub-sr-only" name={`${id}-view`} value="chart" checked />Chart</label>
+              <label class="ub-btn" data-size="sm"><input type="radio" class="ub-sr-only" name={`${id}-view`} value="table" />Table</label>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )}
+  {legendPlacement === "row" && <slot name="legend" />}
+  <div class="ub-chart-body">
+    <div class="ub-chart-plot" data-view-panel="chart">
+      {state === "empty" ? <p class="ub-chart-empty">{emptyText}</p> : <slot />}
+      {legendPlacement === "overlay" && <slot name="legend" />}
+    </div>
+    {canSwitch && (
+      <div class="ub-chart-table ub-scroll-cue" data-view-panel="table" tabindex="0" role="region" aria-label={`Table${title ? `: ${title}` : ""}`}>
+        <slot name="table">
+          <table class="ub-table" data-density="compact" data-sticky-head="">
+            {table?.caption && <caption>{table.caption}</caption>}
+            <thead><tr>{cols.map((c) => <th scope="col" data-num={c.format ? "" : undefined}>{c.label}</th>)}</tr></thead>
+            <tbody>{table?.rows.map((r) => <tr>{cols.map((c) => <td data-num={c.format ? "" : undefined}>{cell(r[c.key], c.fmt)}</td>)}</tr>)}</tbody>
+          </table>
+        </slot>
+      </div>
+    )}
+    {legendPlacement === "side" && <slot name="legend" />}
+  </div>
+  {(source || note || has("foot")) && <figcaption class="ub-chart-foot">{note && <span>{note}</span>}<slot name="foot" />{source && <span>Source: {source}</span>}</figcaption>}
+</figure>

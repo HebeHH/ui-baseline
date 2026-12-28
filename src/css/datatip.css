@@ -1,26 +1,17 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/datatip.css: the hover card for a mark in a chart (a node, a flow, a bar).
+  The hover card for a mark in a chart: charts/datatip.tsx.
 
   Different from .ub-tooltip, which is a one-line hint on a control. A datatip
   follows the pointer (or sits beside the focused mark), carries a title, the
-  figure, up to four facts and a hint, and never holds anything you can click:
-  everything in it must also be reachable by clicking the mark.
-
-  <div class="ub-datatip" role="status" hidden>
-    <span class="ub-datatip-kicker">Ministry</span>
-    <strong class="ub-datatip-title">Health</strong>
-    <span class="ub-datatip-figure">S$22.5bn</span>
-    <dl class="ub-datatip-facts"><div><dt>Of the budget</dt><dd>13.8%</dd></div></dl>
-    <span class="ub-datatip-hint">Click to open</span>
-  </div>
-  PurseUI.datatip(container) builds and places one; see datatip.js.
+  figure, a few facts and a hint, and never holds anything you can click:
+  everything in it can also be reached another way (the mark, the table view).
 */
 .ub-datatip {
   position: absolute; z-index: var(--z-overlay); left: 0; top: 0;
   display: grid; gap: var(--space-1);
-  width: max-content; max-width: var(--popover-width);
+  width: max-content; max-width: min(var(--popover-width), calc(100% - var(--space-2)));
   padding: var(--space-2) var(--space-3);
   background: var(--color-surface); color: var(--color-ink);
   border: var(--border-width-control) solid var(--color-rule-strong);
@@ -32,13 +23,14 @@
 }
 .ub-datatip[data-show] { opacity: 1; }
 .ub-datatip[hidden] { display: none; }
-.ub-datatip-kicker { font: var(--font-weight-label) var(--text-2xs) / var(--leading-none) var(--font-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-accent-2); display: inline-flex; align-items: center; gap: var(--space-1-5); }
+.ub-datatip-kicker { font: var(--font-weight-label) var(--text-xs) / var(--leading-snug) var(--font-label); color: var(--color-ink-muted); display: inline-flex; align-items: center; gap: var(--space-1-5); }
 .ub-datatip-kicker .ub-swatch { flex: none; }
 .ub-datatip-title { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); }
 .ub-datatip-figure { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
 .ub-datatip-facts { display: grid; gap: var(--space-0-5); margin: 0; }
 .ub-datatip-facts > div { display: flex; justify-content: space-between; gap: var(--space-4); }
-.ub-datatip-facts dt { color: var(--color-ink-muted); }
+.ub-datatip-facts dt { display: flex; align-items: center; gap: var(--space-1-5); color: var(--color-ink-muted); }
+.ub-datatip-facts [data-strong] :is(dt, dd) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
 .ub-datatip-facts dd { margin: 0; font-family: var(--font-data); font-variant-numeric: var(--numeric); }
 .ub-datatip-hint { color: var(--color-ink-faint); border-top: var(--border-width-hair) solid var(--color-rule); padding-top: var(--space-1); }
 }

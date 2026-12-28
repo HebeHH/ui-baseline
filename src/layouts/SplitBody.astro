@@ -1,0 +1,20 @@
+---
+// Two halves to compare: two years, two countries, before and after. Titles, figures and notes sit on shared
+// rows, so the figures line up; draw both to the same scale. Slots: a, b, a-note, b-note.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+export interface Half { title: string; dek?: string; /** The number the comparison turns on, already formatted. */ value?: string }
+interface Props { a: Half; b: Half; /** "lead": the first half is the bigger one. */ ratio?: "even" | "lead" }
+const { a, b, ratio = "even" } = Astro.props;
+const Halves = [{ half: a, tone: undefined }, { half: b, tone: "ub-on-panel" }];
+---
+<div class="ub-split" data-ratio={ratio}>
+  {Halves.map(({ half, tone }, i) => (
+    <section class:list={["ub-split-half", tone]}>
+      <header><h2 class="ub-heading" data-size="section">{half.title}</h2>{half.value && <b>{half.value}</b>}{half.dek && <p>{half.dek}</p>}</header>
+      <div class="ub-split-figure">{i === 0 ? <slot name="a" /> : <slot name="b" />}</div>
+      <div class="ub-split-note">{i === 0 ? <slot name="a-note" /> : <slot name="b-note" />}</div>
+    </section>
+  ))}
+</div>

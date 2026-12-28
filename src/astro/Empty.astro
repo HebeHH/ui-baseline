@@ -1,0 +1,14 @@
+---
+// Why there is nothing here, and what to do about it. Slots: default (a sentence), actions.
+import "ui-baseline/css/feedback.css";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+interface Props { title: string; icon?: IconName; size?: "sm" | "md"; class?: string; [attr: string]: unknown }
+const { title, icon, size = "md", class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-empty", cls]} data-size={size === "sm" ? "sm" : undefined} {...rest}>
+  {icon && <span class="ub-empty-icon"><Icon name={icon} /></span>}
+  <p class="ub-empty-title">{title}</p>
+  {Astro.slots.has("default") && <div class="ub-empty-body"><slot /></div>}
+  {Astro.slots.has("actions") && <div class="ub-empty-actions"><slot name="actions" /></div>}
+</div>

@@ -1,0 +1,30 @@
+---
+// Many figures with one clear lead. The lead takes about half the area; the other four slots are each a
+// different size, so the page has an order to read it in. Put a <Cell title="…"> in each slot: its rule and
+// heading keep neighbouring columns on one baseline.
+//   slots: lead, side, tall, wide, small · actions (beside the title) · controls (a toolbar) · default (below) · head, ribbon
+import Page from "./Page.astro";
+import PageHead from "./PageHead.astro";
+import KeyFigures from "./KeyFigures.astro";
+import DashboardGrid from "./DashboardGrid.astro";
+import { filled } from "./slots";
+import type { Figure, PageProps } from "./site";
+interface Props extends PageProps { dek?: string; figures?: Figure[]; updated?: string; width?: "wrap" | "full" }
+const { dek, figures = [], width = "full", ...page } = Astro.props;
+const { controls } = await filled(Astro.slots, "controls");
+---
+<Page {...page} width={width}>
+  <slot name="head" slot="head" />
+  <slot name="ribbon" slot="ribbon" />
+  <PageHead title={page.title} dek={dek}><slot name="actions" slot="actions" /></PageHead>
+  {figures.length > 0 && <KeyFigures figures={figures} />}
+  {controls && <div class="ub-stage-tools"><Fragment set:html={controls} /></div>}
+  <DashboardGrid>
+    <slot name="lead" slot="lead" />
+    <slot name="side" slot="side" />
+    <slot name="small" slot="small" />
+    <slot name="wide" slot="wide" />
+    <slot name="tall" slot="tall" />
+  </DashboardGrid>
+  <slot />
+</Page>

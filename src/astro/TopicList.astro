@@ -1,0 +1,9 @@
+---
+// Numbered themes: "Five things to know", or the latest stories in a rail.
+import "ui-baseline/css/text.css";
+interface Props { items: { title: string; meta?: string; href?: string }[]; class?: string; [attr: string]: unknown }
+const { items, class: cls, ...rest } = Astro.props;
+---
+<ol class:list={["ub-topic-list", cls]} role="list" {...rest}>
+  {items.map((t) => <li><div>{t.href ? <a class="ub-topic-title" href={t.href}>{t.title}</a> : <span class="ub-topic-title">{t.title}</span>}{t.meta && <span class="ub-topic-meta">{t.meta}</span>}</div></li>)}
+</ol>

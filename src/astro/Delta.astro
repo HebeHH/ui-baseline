@@ -1,0 +1,11 @@
+---
+// A change with its sign. Coloured only when `good` says which way is good, because more spending is neither.
+import "ui-baseline/css/card.css";
+import { change } from "../lib/format";
+interface Props { value: number | string; good?: "up" | "down"; digits?: number; class?: string }
+const { value, good, digits = 1, class: cls } = Astro.props;
+const text = typeof value === "number" ? change(value, digits) : value;
+const dir = /^\s*[+]/.test(text) ? "up" : /^\s*[−-]/.test(text) ? "down" : "flat";
+const sense = good && dir !== "flat" ? (dir === good ? "good" : "bad") : undefined;
+---
+<span class:list={["ub-delta", cls]} data-dir={dir} data-sense={sense}>{text}</span>

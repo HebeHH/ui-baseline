@@ -1,0 +1,93 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  scrolly.css: text that scrolls past a graphic which stays put.
+
+    side   text in a column, the graphic sticky beside it (data-side says which side the TEXT is on)
+    over   the graphic fills the screen and the text passes over it on cards
+    stack  the graphic is pinned on top and the text scrolls under it. The plain rules below are
+           this one; it is also what the other two become below 980. data-narrow="keep" leaves
+           "over" as it is on phones
+
+  A step's text starts at the top of its box and the box is taller than the text. So the first
+  step begins level with the graphic, and the last one is exactly as tall as the graphic, which
+  lets the two leave the screen together.
+
+  --scrolly-line is how far down the window (in percent) a step's top must have come for the step to
+  be the current one. The script reads it from here, so each variant can place its own. A linked step
+  lands with its top above that line, and every box is tall enough to keep the next top below it.
+
+  With JavaScript off nothing is dimmed and the graphic keeps its first state.
+*/
+/* ---------- stack, and everything the variants share ---------- */
+/* a block, not a grid: a sticky grid item can't travel past its own row, so the graphic would let go at once */
+.ub-scrolly { --scrolly-line: 72; --scrolly-top: 0; --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; position: relative; }
+.ub-scrolly-graphic { position: sticky; z-index: 1; top: var(--scrolly-top); height: var(--scrolly-stage); align-self: start; padding-block: var(--space-2); background: var(--color-ground); border-bottom: var(--border-width-control) solid var(--color-rule-strong); }
+.ub-scrolly-stage { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
+.ub-scrolly-graphic:has(> .ub-scrolly-progress) { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); }
+.ub-scrolly-step { min-height: var(--scrolly-step); padding-block: var(--space-4) var(--space-8); scroll-margin-top: var(--scrolly-land); font: var(--text-prose) / var(--leading-prose) var(--font-body); }
+.ub-scrolly-step:last-child { min-height: calc(100svh - var(--scrolly-stage)); }
+.ub-scrolly-text { display: grid; gap: var(--space-2); align-content: start; }
+.ub-scrolly-text > .ub-heading { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.ub-scrolly-text a:not([class]) { color: var(--color-link); }
+
+/* the current step is ink with an accent bar; the others are the muted ink, which still reads at 4.5:1 */
+.ub-scrolly-text { border-left: var(--border-width-current) solid transparent; padding-left: var(--space-4); transition: color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out); }
+.ub-scrolly[data-live] .ub-scrolly-step:not([data-active]) > .ub-scrolly-text { color: var(--color-ink-muted); }
+.ub-scrolly[data-live] .ub-scrolly-step[data-active] > .ub-scrolly-text { border-left-color: var(--color-accent); }
+.ub-scrolly-step:focus-visible { outline: none; }
+.ub-scrolly-step:focus-visible > .ub-scrolly-text { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--space-1); }
+
+/* ---------- side ---------- */
+@media not (max-width: 980px) {
+  .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: var(--space-4); --scrolly-stage: calc(100svh - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: var(--space-8); }
+  .ub-scrolly[data-variant="side"] > .ub-scrolly-graphic { grid-area: 1 / 2; padding-block: 0; background: transparent; border-bottom: 0; }
+  .ub-scrolly[data-variant="side"] > .ub-scrolly-steps { grid-area: 1 / 1; }
+  .ub-scrolly[data-variant="side"][data-side="right"] { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+  .ub-scrolly[data-variant="side"][data-side="right"] > .ub-scrolly-graphic { grid-area: 1 / 1; }
+  .ub-scrolly[data-variant="side"][data-side="right"] > .ub-scrolly-steps { grid-area: 1 / 2; }
+  .ub-scrolly[data-variant="side"] .ub-scrolly-step { padding-block: 0 var(--space-10); }
+  .ub-scrolly[data-variant="side"] .ub-scrolly-step:last-child { min-height: var(--scrolly-stage); padding-bottom: 0; }
+}
+
+/* ---------- over ---------- */
+.ub-scrolly[data-variant="over"] { --scrolly-stage: 100svh; --scrolly-step: 90svh; --scrolly-land: 30svh; display: grid; grid-template-columns: minmax(0, 1fr); }
+.ub-scrolly[data-variant="over"] > * { grid-area: 1 / 1; }
+.ub-scrolly[data-variant="over"] > .ub-scrolly-graphic { z-index: 0; padding-block: 0; border-bottom: 0; }
+/* the column of cards lies over the graphic, so only the cards themselves catch the pointer */
+.ub-scrolly[data-variant="over"] > .ub-scrolly-steps { z-index: 1; padding-inline: max(var(--layout-gutter), calc((100% - var(--layout-max)) / 2 + var(--layout-gutter))); pointer-events: none; }
+.ub-scrolly[data-variant="over"] .ub-scrolly-step { padding-block: 0 var(--space-10); }
+.ub-scrolly[data-variant="over"] .ub-scrolly-step:first-child { min-height: 130svh; padding-top: 45svh; scroll-margin-top: 0; }
+.ub-scrolly[data-variant="over"] .ub-scrolly-step:last-child { min-height: 70svh; }
+.ub-scrolly[data-variant="over"] .ub-scrolly-text { width: min(100%, calc(var(--space-16) * 6)); padding: var(--space-3) var(--space-4) var(--space-4); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule-strong); border-left-width: var(--border-width-current); border-radius: var(--radius-card); pointer-events: auto; }
+.ub-scrolly[data-variant="over"][data-side="right"] .ub-scrolly-text { margin-left: auto; }
+.ub-scrolly[data-variant="over"][data-side="center"] .ub-scrolly-text { margin-inline: auto; }
+/* and back to stack on a narrow window */
+@media (max-width: 980px) {
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) { --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; display: block; }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) > .ub-scrolly-graphic { z-index: 2; border-bottom: var(--border-width-control) solid var(--color-rule-strong); }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) .ub-scrolly-step { min-height: var(--scrolly-step); padding-block: var(--space-4) var(--space-8); scroll-margin-top: var(--scrolly-land); }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) .ub-scrolly-text { width: 100%; padding: 0 0 0 var(--space-4); background: transparent; border-width: 0 0 0 var(--border-width-current); border-radius: 0; }
+}
+
+/* a scrolly inside an article's text, or alone on a page */
+.ub-scrolly[data-width="full"][data-variant="side"], .ub-scrolly[data-width="full"][data-variant="stack"] > .ub-scrolly-steps { padding-inline: var(--layout-gutter); }
+
+/* ---------- progress: which step you are on, and a way to jump ---------- */
+.ub-scrolly-progress > ol { display: flex; gap: var(--space-1); list-style: none; }
+.ub-scrolly-progress li { flex: 1 1 0; }
+.ub-scrolly-progress a { display: block; min-height: var(--space-6); padding: var(--space-1) 0; border-top: var(--border-width-current) solid var(--color-chart-context); color: var(--color-ink-muted); font: var(--text-xs) / var(--leading-none) var(--font-ui); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ub-scrolly-progress a:hover { color: var(--color-ink); border-top-color: var(--color-ink); }
+.ub-scrolly-progress a[aria-current="step"] { color: var(--color-ink); font-weight: var(--font-weight-semibold); border-top-color: var(--color-accent); }
+@media (max-width: 640px) {
+  /* labels don't fit side by side, so only the current one is spelled out */
+  .ub-scrolly-progress li:has([aria-current="step"]) { flex-grow: 5; }
+  .ub-scrolly-progress a:not([aria-current="step"]) { color: transparent; }
+}
+
+@media print {
+  .ub-scrolly, .ub-scrolly[data-variant] { display: block; }
+  .ub-scrolly .ub-scrolly-graphic { position: static; }
+  .ub-scrolly .ub-scrolly-step, .ub-scrolly[data-variant] .ub-scrolly-step { min-height: 0; padding-block: 0 var(--space-4); }
+}
+}

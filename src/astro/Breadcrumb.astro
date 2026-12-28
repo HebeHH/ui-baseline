@@ -1,0 +1,13 @@
+---
+import "ui-baseline/css/nav.css";
+interface Props {
+  /** Top first. The last one, with no href, is the page itself. */
+  items: { label: string; href?: string }[];
+  /** slash for pages of a site, chevron for steps down into data. */
+  sep?: "slash" | "chevron";
+  label?: string;
+  class?: string;
+}
+const { items, sep = "slash", label = "Breadcrumb", class: cls } = Astro.props;
+---
+<nav aria-label={label} class={cls}><ol class="ub-breadcrumb" data-sep={sep}>{items.map((s, i) => <li>{s.href ? <a href={s.href}>{s.label}</a> : <span aria-current={i === items.length - 1 ? "page" : undefined}>{s.label}</span>}</li>)}</ol></nav>

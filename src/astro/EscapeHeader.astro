@@ -1,0 +1,28 @@
+---
+// A thin strip for pages people land on cold: an embed, a full-screen figure, a print view. Its one job is the way home.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/masthead.css";
+import Icon from "./Icon.astro";
+import { filled } from "../layouts/slots";
+interface Props {
+  name: string;
+  home?: string;
+  /** What this page is. Leave out if the page shows the same words right below. */
+  title?: string;
+  /** The page this one belongs to. */
+  parent?: { label: string; href: string };
+  /** "_top" inside an iframe, so the link leaves the frame. */
+  target?: string;
+  /** The masthead's colour, or plain paper with a rule. */
+  tone?: "masthead" | "plain";
+  /** "footer" when it closes the page instead of opening it. */
+  as?: "header" | "footer";
+}
+const { name, home = "/", title, parent, target, tone = "masthead", as: Tag = "header" } = Astro.props;
+const { tools } = await filled(Astro.slots, "tools");
+---
+<Tag class:list={["ub-escape", tone === "masthead" && "ub-on-masthead"]} data-tone={tone}>
+  <a class="ub-escape-home" href={home} target={target}><Icon name="arrow-left" size="sm" />{name}</a>
+  {(parent || title) && <div class="ub-escape-trail">{parent && <a href={parent.href} target={target}>{parent.label}</a>}{title && <span>{title}</span>}</div>}
+  {tools && <div class="ub-escape-tools"><Fragment set:html={tools} /></div>}
+</Tag>

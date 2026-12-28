@@ -1,0 +1,11 @@
+---
+import "ui-baseline/css/nav.css";
+import Icon from "./Icon.astro";
+interface Step { href: string; title: string; /** "Previous" and "Next", unless set: "Chapter 2". */ label?: string }
+interface Props { prev?: Step; next?: Step; label?: string; class?: string }
+const { prev, next, label = "Previous and next", class: cls } = Astro.props;
+---
+<nav class:list={["ub-pager", cls]} aria-label={label}>
+  {prev && <a rel="prev" href={prev.href}><span><Icon name="arrow-left" size="sm" />{prev.label ?? "Previous"}</span><strong>{prev.title}</strong></a>}
+  {next && <a rel="next" href={next.href}><span>{next.label ?? "Next"}<Icon name="arrow-right" size="sm" /></span><strong>{next.title}</strong></a>}
+</nav>

@@ -1,0 +1,32 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  css/item.css: one row that stands for one thing: a ministry, a file, a source, a person.
+
+  <ul class="ub-item-group">
+    <li class="ub-item">.ub-item-media · .ub-item-main (.ub-item-body, .ub-item-meta) · .ub-item-actions</li>
+  </ul>
+  Rows are separated by hairlines, not boxed. The meta sits on the right, and drops under the text when the row is narrow.
+  A whole-row link: .ub-item-link on the title's <a>. Buttons in the row stay on top of it.
+*/
+.ub-item-group { list-style: none; margin: 0; padding: 0; display: grid; }
+.ub-item-group .ub-item { border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-item-group:not([data-flush]) { border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-item { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-1); color: var(--color-ink); list-style: none; }
+.ub-item[data-size="sm"] { padding-block: var(--space-1); gap: var(--space-2); }
+.ub-item[data-variant="boxed"] { padding-inline: var(--space-3); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); }
+.ub-item-media { flex: none; display: grid; place-items: center; color: var(--color-ink-muted); }
+.ub-item-main { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0-5) var(--space-4); }
+.ub-item-body { flex: 1 1 calc(var(--space-16) * 2.5); display: grid; gap: var(--space-0-5); }
+.ub-item-title { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); overflow-wrap: anywhere; }
+.ub-item-description { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-wrap: pretty; }
+.ub-item-meta { flex: none; max-width: 100%; font: var(--text-xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
+.ub-item-actions { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: var(--gap-control); }
+.ub-item-link { color: inherit; text-decoration: none; }
+.ub-item-link::after { content: ""; position: absolute; inset: 0; }
+.ub-item-link:focus-visible { outline: none; }
+.ub-item:has(.ub-item-link:hover) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.ub-item:has(.ub-item-link:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--focus-offset) * -1); }
+.ub-item[data-current] { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.ub-item[data-current] .ub-item-title { text-decoration: underline; text-decoration-thickness: var(--border-width-focus); text-underline-offset: 0.2em; }
+}

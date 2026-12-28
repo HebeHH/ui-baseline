@@ -1,0 +1,8 @@
+---
+// One big number and the sentence that explains it.
+import "ui-baseline/css/figure.css";
+import "ui-baseline/css/surface.css";
+interface Props { value: string; class?: string; [attr: string]: unknown }
+const { value, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-pull-figure ub-on-feature", cls]} {...rest}><b class="ub-pull-figure-value">{value}</b><p class="ub-pull-figure-text"><slot /></p></div>

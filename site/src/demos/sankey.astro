@@ -1,0 +1,31 @@
+---
+export const title = "Sankey";
+import Demo from "../components/Demo.astro";
+import { SankeyExplorer } from "ui-baseline/charts/sankey-explorer";
+import { Sankey } from "ui-baseline/charts/sankey";
+import { budget, budgetFormat, budgetNodes, budgetOpen, budgetTitles, ministryFilter } from "../data/budget-tree";
+const nodes = budgetNodes();
+const source = budget.meta.sources[0]!;
+const label = "Singapore Budget 2026: revenue, through the budget, to sectors, ministries and programmes";
+// a small one, to show the chart on its own
+const small = nodes.filter((n) => n.id === "budget" || n.parent === "budget" || n.parent === "rv:operating" || n.parent === "sec:social");
+---
+<section class="sankey-stage">
+  <SankeyExplorer client:load bind="budget" label={label} nodes={nodes} format={budgetFormat} titles={budgetTitles} filter={ministryFilter} defaultOpen={budgetOpen} find="Find a ministry, programme or tax" />
+</section>
+<p class="ub-small sankey-source">Source: <a href={source.url}>{source.title}</a>. Budget estimates for {budget.meta.period}, not final accounts.</p>
+
+<Demo title="Sankey on its own" from="charts/sankey"><Fragment slot="note">No toolbar and no panel. It shares its open boxes and its selection by name, so another island can read or set them.</Fragment>
+  <div class="sankey-small"><Sankey client:visible label="Singapore Budget 2026, to sectors" nodes={small} format={budgetFormat} titles={budgetTitles} defaultOpen={["rv:operating"]} bindOpen="small.open" bindSelected="small.selected" /></div>
+</Demo>
+<Demo title="Narrow" from="charts/sankey"><Fragment slot="note">Under 640px it stops drawing columns and steps through one parent and its children.</Fragment>
+  <div class="sankey-narrow"><Sankey client:visible label="Singapore Budget 2026, step by step" nodes={nodes} format={budgetFormat} bindSelected="narrow.selected" /></div>
+</Demo>
+
+<style>
+  .sankey-stage { height: calc(100dvh - var(--space-10)); }
+  .sankey-source { padding-block: var(--space-2) var(--space-10); }
+  .sankey-small { height: calc(var(--space-16) * 8); }
+  .sankey-narrow { max-width: calc(var(--popover-width) * 1.25); }
+  @media (max-width: 640px) { .sankey-stage, .sankey-small { height: auto; } }
+</style>

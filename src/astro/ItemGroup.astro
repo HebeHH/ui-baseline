@@ -1,0 +1,7 @@
+---
+// Rows separated by hairlines. flush: no line above the first, for a group straight under a SectionLabel.
+import "ui-baseline/css/item.css";
+interface Props { flush?: boolean; class?: string; [attr: string]: unknown }
+const { flush, class: cls, ...rest } = Astro.props;
+---
+<ul class:list={["ub-item-group", cls]} role="list" data-flush={flush ? "" : undefined} {...rest}><slot /></ul>

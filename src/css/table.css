@@ -1,35 +1,82 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/table.css: Table (static) and DataTable (sort and filter; ui/data-table.js).
-  Numbers: put data-num on the <th> and <td>; they right-align in the data face.
+  css/table.css: Table (static), DataTable (ui/data-table.tsx) and Pagination.
+
+  Numbers: data-num on the <th> and <td>; they right-align in the data face.
+  A table sits on its own surface, --table-bg. The wrapper scrolls sideways
+  when the columns don't fit and shades the edge where more is hidden.
 */
-.ub-table-wrap { overflow-x: auto; }
+.ub-table-wrap {
+  --table-bg: var(--color-surface);
+  --shade: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--table-bg) 40%, transparent) left / var(--space-8) 100% no-repeat local,
+    linear-gradient(to left, var(--table-bg) 40%, transparent) right / var(--space-8) 100% no-repeat local,
+    linear-gradient(to right, var(--shade), transparent) left / var(--space-3) 100% no-repeat scroll,
+    linear-gradient(to left, var(--shade), transparent) right / var(--space-3) 100% no-repeat scroll,
+    var(--table-bg);
+}
 .ub-table-wrap:focus-visible { outline-offset: 0; }
-.ub-table { width: 100%; font: var(--text-sm) / var(--leading-snug) var(--font-ui); font-variant-numeric: var(--numeric); }
-.ub-table caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); }
-.ub-table th { text-align: left; vertical-align: bottom; font-weight: var(--font-weight-semibold); color: var(--color-ink-muted); padding: var(--space-2); border-bottom: var(--border-width-table-head) solid var(--color-rule-strong); white-space: nowrap; }
-.ub-table td { padding: var(--space-2); border-bottom: var(--border-width-hair) solid var(--color-rule); vertical-align: middle; }
-.ub-table [data-num] { text-align: right; font-family: var(--font-data); white-space: nowrap; }
-.ub-table th[data-num] { font-family: var(--font-ui); }
+/* data-fits: nothing to scroll sideways, so let go of the scroll box and the header can stick to the page */
+.ub-table-wrap[data-fits] { overflow: visible; background: var(--table-bg); }
+/* data-scroll="box": the table scrolls inside its own height */
+.ub-table-wrap[data-scroll="box"] { overflow: auto; max-height: var(--table-height, 70vh); overscroll-behavior: contain; border-bottom: var(--border-width-control) solid var(--color-rule-strong);
+  background:
+    linear-gradient(transparent, var(--table-bg) 60%) bottom / 100% var(--space-8) no-repeat local,
+    linear-gradient(to left, var(--table-bg) 40%, transparent) right / var(--space-8) 100% no-repeat local,
+    linear-gradient(transparent, var(--shade)) bottom / 100% var(--space-3) no-repeat scroll,
+    linear-gradient(to left, var(--shade), transparent) right / var(--space-3) 100% no-repeat scroll,
+    var(--table-bg);
+}
+/* separate, not collapsed: collapsed borders stay behind when a header sticks */
+.ub-table { width: 100%; border-collapse: separate; border-spacing: 0; font: var(--text-control) / var(--leading-snug) var(--font-ui); font-variant-numeric: var(--numeric); }
+.ub-table caption { caption-side: top; text-align: left; padding: var(--space-2); font-weight: var(--font-weight-semibold); }
+.ub-table th { text-align: left; vertical-align: bottom; font-weight: var(--font-weight-semibold); color: var(--color-ink-muted); padding: var(--space-2); border-bottom: var(--border-width-table-head) solid var(--color-rule-strong); }
+.ub-table td { padding: var(--space-2); border-bottom: var(--border-width-hair) solid var(--color-rule); vertical-align: top; }
+.ub-table th:not([data-num]), .ub-table td:not([data-num]) { min-width: var(--col-min, calc(var(--space-16) * 1.5)); }
+.ub-table [data-num] { text-align: right; white-space: nowrap; }
+.ub-table td[data-num] { font-family: var(--font-data); }
 .ub-table tfoot td { font-weight: var(--font-weight-semibold); border-top: var(--border-width-table-head) solid var(--color-rule-strong); border-bottom: 0; }
-.ub-table tbody tr:hover td { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
-.ub-table tr[aria-selected="true"] td { background: var(--color-highlight); }
+.ub-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+.ub-table tr[aria-selected="true"] td { background-color: var(--color-highlight); }
 .ub-table tr[aria-selected="true"] td:first-child { box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
-.ub-table[data-density="compact"] th, .ub-table[data-density="compact"] td { padding: var(--space-1) var(--space-1-5); font-size: var(--text-xs); }
-.ub-table[data-sticky-head] thead th { position: sticky; top: 0; background: var(--color-surface); z-index: var(--z-sticky); }
-.ub-table .ub-bar-cell { width: 18%; min-width: calc(var(--space-16) * 1.5); }
+.ub-table td a { color: var(--color-link); text-underline-offset: 0.2em; }
+[data-density="compact"] .ub-table :is(th, td), .ub-table[data-density="compact"] :is(th, td) { padding: var(--space-1) var(--space-2); }
+.ub-table[data-sticky-head] thead th { position: sticky; top: var(--sticky-top, 0); z-index: var(--z-sticky); background: var(--table-bg, var(--color-surface)); }
+.ub-table-wrap[data-scroll="box"] > .ub-table[data-sticky-head] thead th { top: 0; }
+
+/* a bar behind the figure, drawn from --share, so a column of amounts can be compared at a glance */
+.ub-table td[data-bar] { min-width: calc(var(--space-16) * 1.75); }
+.ub-table .ub-bar { display: block; height: var(--space-1); margin-top: var(--space-1); background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
+.ub-table .ub-bar > span { display: block; height: 100%; width: var(--share); margin-left: auto; background: var(--color-accent); border-radius: var(--radius-bar); }
+/* the older bar cell, one cell of its own */
+.ub-table .ub-bar-cell { width: 18%; min-width: calc(var(--space-16) * 1.5); vertical-align: middle; }
 .ub-table .ub-bar-cell > span { display: block; height: var(--space-2); background: var(--color-accent); border-radius: var(--radius-bar); }
 
-/* data table controls */
-.ub-dt { display: grid; gap: var(--space-3); }
-.ub-dt-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
-.ub-dt-bar > .ub-field { flex: 1 1 calc(var(--space-16) * 2.5); max-width: calc(var(--space-16) * 4.5); }
-.ub-dt-bar > .ub-dt-count { margin-left: auto; font: var(--text-xs) var(--font-ui); color: var(--color-ink-muted); align-self: center; white-space: nowrap; }
-.ub-dt-sort { display: inline-flex; align-items: center; gap: var(--space-1); border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: inherit; }
-.ub-dt-sort .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); opacity: 0.4; }
-.ub-dt-sort:hover .ub-icon, th[aria-sort] .ub-dt-sort .ub-icon { opacity: 1; }
-th[aria-sort] { color: var(--color-ink); }
-th[data-num] .ub-dt-sort { flex-direction: row-reverse; }
-.ub-dt-empty td { text-align: center; padding: var(--space-6); color: var(--color-ink-muted); }
+/* ---------- data table ---------- */
+.ub-dt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.ub-dt-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-16) * 3)), 1fr)); align-items: end; gap: var(--space-2) var(--space-3); }
+.ub-dt-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); min-height: max(var(--size-control-sm), var(--space-6)); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-dt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-dt-foot > .ub-pages { color: var(--color-ink); }
+.ub-dt-status strong { color: var(--color-ink); }
+.ub-dt-sort { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: inherit; }
+.ub-dt-sort .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); opacity: 0.45; }
+.ub-dt-sort:hover, .ub-table th[aria-sort] { color: var(--color-ink); }
+.ub-dt-sort:hover .ub-icon, .ub-table th[aria-sort] .ub-icon { opacity: 1; }
+.ub-table th[data-num] .ub-dt-sort { flex-direction: row-reverse; }
+.ub-dt-empty td { text-align: center; padding: var(--space-8) var(--space-4); }
+.ub-dt-empty p { margin-bottom: var(--space-3); }
+.ub-dt tbody .ub-dt-empty:hover td { background-color: transparent; }
+
+/* ---------- pagination: the number of slots never changes, so Next stays under the pointer ---------- */
+.ub-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-0-5); font: var(--text-control) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-pages :is(button, a, span) { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--size-control-sm), var(--space-6)); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-1); border: var(--border-width-hair) solid transparent; border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-decoration: none; }
+.ub-pages :is(button, a):hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.ub-pages [aria-current="page"] { background: var(--color-selected); color: var(--color-on-selected); font-weight: var(--font-weight-semibold); }
+.ub-pages [aria-current="page"]:hover { background: var(--color-selected); }
+.ub-pages [aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; }
+.ub-pages span[data-gap] { color: var(--color-ink-muted); }
 }

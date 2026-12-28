@@ -1,0 +1,21 @@
+---
+// Kicker, title, deck, meta, in that order. Slots: title, dek, meta (for markup), default (buttons, tags) goes last.
+import "ui-baseline/css/text.css";
+import Heading from "./Heading.astro";
+import Kicker from "./Kicker.astro";
+import Dek from "./Dek.astro";
+import Meta from "./Meta.astro";
+interface Props {
+  title?: string; kicker?: string; kickerHref?: string; dek?: string; meta?: string[];
+  size?: "hero" | "page" | "section" | "sub" | "card"; as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p";
+  class?: string; [attr: string]: unknown;
+}
+const { title, kicker, kickerHref, dek, meta, size = "page", as, class: cls, ...rest } = Astro.props;
+---
+<header class:list={["ub-title-block", cls]} data-size={size} {...rest}>
+  {kicker && <Kicker href={kickerHref}>{kicker}</Kicker>}
+  <Heading size={size} as={as}><slot name="title">{title}</slot></Heading>
+  {(dek || Astro.slots.has("dek")) && <Dek><slot name="dek">{dek}</slot></Dek>}
+  {(meta || Astro.slots.has("meta")) && <Meta items={meta}><slot name="meta" /></Meta>}
+  <slot />
+</header>

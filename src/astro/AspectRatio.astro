@@ -1,0 +1,7 @@
+---
+// Keeps its shape while the picture, map or frame inside it loads.
+import "ui-baseline/css/figure.css";
+interface Props { ratio?: string | number; fit?: "cover" | "contain"; class?: string; [attr: string]: unknown }
+const { ratio = "16 / 9", fit = "cover", class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-ratio", cls]} data-fit={fit === "contain" ? "contain" : undefined} style={`--ratio: ${ratio}`} {...rest}><slot /></div>

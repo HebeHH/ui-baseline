@@ -1,0 +1,69 @@
+---
+export const title = "Pickers";
+import Demo from "../components/Demo.astro";
+import budget from "../data/sg-budget.json";
+import { FieldGroup } from "ui-baseline/ui/field";
+import { NativeSelect, Select } from "ui-baseline/ui/select";
+import { MultiSelect } from "ui-baseline/ui/multi-select";
+import { CheckboxGroup } from "ui-baseline/ui/checkbox";
+import { Combobox } from "ui-baseline/ui/combobox";
+import { Calendar, DateInput, DatePicker, DateRangePicker, TimeInput } from "ui-baseline/ui/date-picker";
+import { CommandPalette } from "ui-baseline/ui/command";
+import { money, setLocale } from "ui-baseline/lib/format";
+setLocale("en-NZ");
+type Line = [string, string | null, string, number];
+const spending = budget.spending as Line[];
+const S = (v: number) => money(v, { symbol: "S$" });
+const ministries = spending.filter(([, parent]) => parent === "sp:s").map(([value, , label, v]) => ({ value, label, hint: S(v), id: value }));
+const nameOf = new Map(ministries.map((m) => [m.value, m.label]));
+const programmes = spending.filter(([, parent]) => parent && nameOf.has(parent)).map(([value, parent, label, v]) => ({ value, label: label.replace(/ Programme$/, ""), description: nameOf.get(parent!), hint: S(v), keywords: [nameOf.get(parent!)!] }));
+const sectors = budget.sectors.map((s, i) => ({ value: s.id, label: s.label, swatch: i }));
+const sectorOf = budget.ministrySector as Record<string, string>;
+const countries = ([["AU", "Australia", "Pacific"], ["AT", "Austria", "Europe"], ["CA", "Canada", "Americas"], ["DK", "Denmark", "Europe"], ["FI", "Finland", "Europe"], ["FR", "France", "Europe"], ["DE", "Germany", "Europe", "Deutschland"], ["IE", "Ireland", "Europe", "Éire"], ["JP", "Japan", "Asia", "Nippon"], ["KR", "South Korea", "Asia", "ROK"], ["NL", "Netherlands", "Europe", "Holland"], ["NZ", "New Zealand", "Pacific", "Aotearoa"], ["NO", "Norway", "Europe"], ["SG", "Singapore", "Asia"], ["SE", "Sweden", "Europe"], ["CH", "Switzerland", "Europe", "Suisse"], ["GB", "United Kingdom", "Europe", "UK Britain"], ["US", "United States", "Americas", "USA"]] as string[][]).map(([value, label, hint, also]) => ({ value: value!, label: label!, hint, keywords: [value!, ...(also?.split(" ") ?? [])] }));
+const commands = [
+  { value: "home", label: "Overview", group: "Pages", icon: "home" as const, href: "#multiselect" },
+  { value: "method", label: "Sources and method", group: "Pages", icon: "book" as const, href: "#dates" },
+  { value: "social", label: "Show only social development", group: "Filters", icon: "filter" as const, keywords: ["health", "education"], set: { bind: "pickers.sectors", value: ["social"] } },
+  { value: "all", label: "Show every sector", group: "Filters", icon: "undo" as const, set: { bind: "pickers.sectors", value: [] } },
+  ...ministries.map((m) => ({ value: m.value, label: m.label, hint: m.hint, group: "Ministries" })),
+];
+---
+<Demo title="Multiselect" from="ui/multi-select"><Fragment slot="note">None selected shows all. Try "nz" then Enter, then Backspace. Selected rows go to the top in the order you picked them; the chip by the caret is the last one added.</Fragment>
+  <FieldGroup>
+    <MultiSelect client:visible label="Countries" noun="countries" options={countries} />
+    <MultiSelect client:visible label="Ministries" noun="ministries" options={ministries} defaultValue={["sp:h-O", "sp:h-K", "sp:h-J", "sp:h-W", "sp:h-T"]} hint="Five picked: the earliest fold away" />
+    <MultiSelect client:visible label="Sectors" noun="sectors" options={sectors} hint="Twelve or fewer, so there is no search" />
+    <MultiSelect client:visible label="Ministries, as a count" noun="ministries" summary="count" options={ministries} defaultValue={["sp:h-O", "sp:h-K", "sp:h-J"]} />
+  </FieldGroup>
+</Demo>
+<Demo title="Two islands, one value" from="bind"><Fragment slot="note">Both name pickers.sectors, so each shows what the other does. The palette below sets it too, and it is kept in the address bar.</Fragment>
+  <FieldGroup>
+    <MultiSelect client:visible label="Sectors" noun="sectors" bind="pickers.sectors" persist="url" options={sectors} />
+    <CheckboxGroup client:visible label="The same value, as checkboxes" bind="pickers.sectors" options={sectors} />
+  </FieldGroup>
+</Demo>
+<Demo title="Find one" from="ui/combobox"><Fragment slot="note">Choose keeps its value. Jump clears after a pick; press / to reach it.</Fragment>
+  <FieldGroup>
+    <Combobox client:visible label="Programme" options={programmes} defaultValue="sp:O-D" />
+    <Combobox client:visible label="Jump to a programme" mode="jump" shortcut="/" options={programmes} hint={`Searches ${programmes.length} programmes and their ministries`} />
+  </FieldGroup>
+</Demo>
+<Demo title="Select" from="ui/select"><Fragment slot="note">Native first: it needs no JavaScript and opens the phone's own picker. The rich one is for options with a colour, an icon, a figure or a second line.</Fragment>
+  <FieldGroup>
+    <NativeSelect client:visible label="Ministry" options={ministries.map((m) => ({ ...m, hint: undefined, group: budget.sectors.find((s) => s.id === sectorOf[m.id])?.label }))} />
+    <Select client:visible label="Sector" options={sectors} placeholder="Any sector" />
+    <Select client:visible label="Balance to show" defaultValue="surplus" options={[{ value: "surplus", label: "Budget surplus", hint: "S$4.2bn", description: "Revenue and returns, less spending and transfers" }, { value: "fiscal", label: "Fiscal position", hint: "S$8.5bn", description: "After borrowing for long-term infrastructure" }, { value: "primary", label: "Primary balance", description: "Not published for this year", disabled: true }]} />
+  </FieldGroup>
+</Demo>
+<Demo title="Dates" from="ui/date-picker"><Fragment slot="note">The browser's box for a date people know; a calendar for "around then"; named ranges for financial years.</Fragment>
+  <FieldGroup>
+    <DateInput client:visible label="Published" defaultValue="2026-02-12" />
+    <TimeInput client:visible label="Speech starts" defaultValue="15:30" />
+    <DatePicker client:visible label="Budget day" defaultValue="2026-02-12" min="2020-01-01" max="2027-12-31" />
+    <DateRangePicker client:visible label="Period" presets={[{ label: "FY2024/25", from: "2024-04-01", to: "2025-03-31" }, { label: "FY2025/26", from: "2025-04-01", to: "2026-03-31" }, { label: "FY2026/27", from: "2026-04-01", to: "2027-03-31" }]} />
+  </FieldGroup>
+  <div class="demo-row" style="align-items: start"><Calendar client:visible label="A month in the page" defaultValue="2026-02-12" /><div data-density="compact"><Calendar client:visible label="The same, compact" defaultValue="2026-02-12" /></div></div>
+</Demo>
+<Demo title="Command palette" from="ui/command"><Fragment slot="note">Ctrl or Cmd + K from anywhere. A command goes to a page or sets a shared value.</Fragment>
+  <div class="demo-row"><CommandPalette client:load commands={commands} label="Search or jump to" /></div>
+</Demo>

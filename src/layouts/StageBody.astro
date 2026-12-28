@@ -1,0 +1,21 @@
+---
+// One figure that takes all the height it is given, with its toolbar above and a docked panel beside it.
+//   slots: title-end (a legend), tools (a toolbar), default (the figure; a chart frame with data-fill data-bare),
+//          panel (a docked sheet), source
+// A figure and its panel can also be one island in the default slot: have it draw both inside .ub-docked.
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+import { filled } from "./slots";
+interface Props { title: string; dek?: string; level?: 1 | 2 }
+const { title, dek, level = 1 } = Astro.props;
+const H = `h${level}` as "h1";
+const Main = level === 1 ? "main" : "div";
+const s = await filled(Astro.slots, "tools", "panel", "source");
+---
+<div class="ub-stage-head ub-wrap"><div class="ub-stage-title"><H class="ub-heading">{title}</H>{dek && <p>{dek}</p>}</div><slot name="title-end" /></div>
+{s.tools && <div class="ub-stage-tools ub-wrap"><Fragment set:html={s.tools} /></div>}
+<Main class="ub-stage-main" id={level === 1 ? "main" : undefined} tabindex={level === 1 ? "-1" : undefined}>
+  <div class="ub-stage-figure"><slot /></div>
+  {s.panel && <div class="ub-stage-panel"><Fragment set:html={s.panel} /></div>}
+</Main>
+{s.source && <footer class="ub-stage-foot ub-wrap"><Fragment set:html={s.source} /></footer>}

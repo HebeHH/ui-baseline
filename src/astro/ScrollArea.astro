@@ -1,0 +1,16 @@
+---
+/** A box of a set greatest height that shows when there is more to scroll. No JavaScript. */
+import "ui-baseline/css/scroll.css";
+interface Props {
+  /** Says what is in it; it takes focus, so it can be scrolled from the keyboard. */
+  label: string;
+  /** The greatest height: about 200, 320 or 510 pixels. */
+  size?: "sm" | "md" | "lg";
+  /** x: sideways, for wide tables. */
+  axis?: "y" | "x";
+  pad?: boolean;
+  class?: string;
+}
+const { label, size = "md", axis = "y", pad, class: cls } = Astro.props;
+---
+<div class:list={["ub-scroll-area", "ub-scroll-cue", cls]} data-size={axis === "y" ? size : undefined} data-axis={axis} data-pad={pad ? "" : undefined} role="region" aria-label={label} tabindex="0"><slot /></div>

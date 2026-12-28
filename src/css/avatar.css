@@ -1,0 +1,26 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  css/avatar.css: a person, an organisation or a country in a small fixed box.
+
+  <span class="ub-avatar" data-shape="round|square|emblem|flag" data-size="sm|md|lg" role="img" aria-label="Ministry of Health">
+    <span class="ub-avatar-initials">MH</span><img src="…" alt="">
+  </span>
+  The initials are always drawn and the picture covers them, so a picture that fails to load leaves the initials.
+  emblem and flag: the picture is shown whole and never cropped.
+*/
+.ub-avatar { --avatar: var(--space-8); position: relative; display: inline-grid; place-items: center; flex: none; width: var(--avatar); height: var(--avatar); overflow: hidden; border-radius: var(--radius-round); background: var(--avatar-fill, var(--color-surface-sunk)); color: var(--avatar-ink, var(--color-ink)); font: var(--font-weight-semibold) var(--text-xs) / var(--leading-none) var(--font-ui); vertical-align: middle; }
+.ub-avatar[data-size="sm"] { --avatar: var(--space-6); font-size: var(--text-2xs); }
+.ub-avatar[data-size="lg"] { --avatar: var(--space-12); font-size: var(--text-base); }
+.ub-avatar[data-shape="square"] { border-radius: var(--radius-control); }
+.ub-avatar[data-shape="emblem"] { border-radius: 0; }
+.ub-avatar[data-shape="flag"] { width: calc(var(--avatar) * 0.9); height: calc(var(--avatar) * 0.6); border-radius: 0; outline: var(--border-width-hair) solid var(--color-rule); }
+.ub-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ub-avatar[data-shape="emblem"] img { object-fit: contain; }
+.ub-avatar:is([data-shape="emblem"], [data-shape="flag"]):has(img) { background: transparent; }
+
+.ub-avatar-group { display: inline-flex; align-items: center; }
+.ub-avatar-group .ub-avatar { box-shadow: 0 0 0 var(--border-width-focus) var(--avatar-ring, var(--color-ground)); }
+.ub-avatar-group .ub-avatar + .ub-avatar { margin-inline-start: calc(var(--space-1-5) * -1); }
+.ub-avatar-more { margin-inline-start: var(--space-2); font: var(--text-xs) / var(--leading-none) var(--font-ui); color: var(--color-ink-muted); }
+}

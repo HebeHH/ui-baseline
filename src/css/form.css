@@ -1,120 +1,190 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/form.css: Field, Input, Textarea, Select, InputGroup, Checkbox, Radio,
-  Switch, Segmented, Range, StepSlider, date and time inputs.
+  css/form.css: Field and Fieldset, Input, Textarea, SearchInput, InputGroup,
+  NativeSelect, Select's trigger, NumberField, Checkbox, Radio, Switch,
+  ToggleGroup, Slider, StepSlider.
 
-  Every control here sizes itself from --size-control and --text-control,
-  so <div data-density="compact"> around a toolbar shrinks all of them at once.
+  Every control sizes itself from --size-control, --pad-control-x and
+  --text-control, so data-density="compact" on any ancestor shrinks them all
+  together, and data-size="sm|lg" on one control or field resizes just that one.
 */
-.ub-field { display: grid; gap: var(--space-1-5); align-content: start; }
-.ub-field-label { font: var(--font-weight-semibold) var(--text-control) / var(--leading-snug) var(--font-ui); }
-.ub-field-hint { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
-.ub-field-error { font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-down); }
-.ub-field[data-invalid] :is(.ub-input, .ub-textarea, .ub-select, .ub-input-group) { border-color: var(--color-down); }
-fieldset.ub-field { border: 0; padding: 0; margin: 0; min-width: 0; }
-fieldset.ub-field > legend { padding: 0; margin-bottom: var(--space-1-5); }
 
-/* the shared box of every text-like control */
-.ub-input, .ub-textarea, .ub-select, .ub-input-group {
+/* one size switch for every control: remap the size tokens, then everything inside follows */
+:is(.ub-field, .ub-input, .ub-textarea, .ub-search, .ub-select, .ub-select-trigger, .ub-input-group, .ub-number, .ub-segmented, .ub-ms, .ub-cb, .ub-date)[data-size="lg"] { --size-control: var(--size-control-lg); --text-control: var(--text-base); }
+:is(.ub-field, .ub-input, .ub-textarea, .ub-search, .ub-select, .ub-select-trigger, .ub-input-group, .ub-number, .ub-segmented, .ub-ms, .ub-cb, .ub-date)[data-size="sm"] { --size-control: var(--size-control-sm); }
+
+/* ---------- field: label, control, then hint or error ---------- */
+.ub-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1-5); align-content: start; }
+.ub-field-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font: var(--font-weight-semibold) var(--text-control) / var(--leading-snug) var(--font-ui); }
+.ub-field-note { font-weight: var(--font-weight-regular); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-field-hint { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-field-error { font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-down); }
+fieldset.ub-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
+.ub-field-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min, calc(var(--space-16) * 3))), 1fr)); gap: var(--space-4); align-items: start; }
+
+/* ---------- the shared box of every text-like control ---------- */
+.ub-input, .ub-textarea, .ub-select, .ub-select-trigger, .ub-input-group, .ub-number, .ub-ms-control, .ub-date {
   border: var(--border-width-control) solid var(--color-rule-strong);
   border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-ink);
   font-family: var(--font-ui);
   font-size: var(--text-control);
+  line-height: var(--leading-snug);
+  text-align: left;
 }
-.ub-input { width: 100%; min-height: var(--size-control); padding: 0 var(--pad-control-x); line-height: var(--leading-snug); }
-.ub-input[data-size="lg"] { min-height: var(--size-control-lg); font-size: var(--text-base); }
-.ub-input[data-size="sm"] { min-height: var(--size-control-sm); }
-.ub-input::placeholder, .ub-textarea::placeholder { color: var(--color-ink-faint); }
-.ub-input:disabled, .ub-textarea:disabled, .ub-select:has(select:disabled) { opacity: 0.5; cursor: not-allowed; }
-.ub-input:focus-visible, .ub-textarea:focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
-.ub-input[type="number"], .ub-input[data-numeric] { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
-.ub-input[type="date"], .ub-input[type="time"], .ub-input[type="datetime-local"] { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
-.ub-textarea { width: 100%; min-height: calc(var(--size-control) * 2.6); padding: var(--space-2) var(--pad-control-x); line-height: var(--leading-normal); resize: vertical; }
+.ub-input, .ub-textarea, .ub-select, .ub-select-trigger, .ub-input-group, .ub-number, .ub-date { width: 100%; min-height: var(--size-control); }
+[data-invalid] > :is(.ub-input, .ub-textarea, .ub-select, .ub-select-trigger, .ub-input-group, .ub-number, .ub-date),
+[data-invalid] > .ub-search > .ub-input, [data-invalid] > .ub-ms > .ub-ms-control, [data-invalid] > .ub-cb > .ub-search > .ub-input,
+:is(.ub-input, .ub-textarea, .ub-select-trigger, .ub-date)[aria-invalid="true"], .ub-select:has(> select[aria-invalid="true"]) { border-color: var(--color-down); }
+:is(.ub-input, .ub-textarea, .ub-select-trigger, .ub-date):is(:disabled, [data-disabled]), .ub-select:has(> select:disabled), :is(.ub-number, .ub-ms, .ub-input-group)[data-disabled] { opacity: 0.5; cursor: not-allowed; }
+.ub-input:focus-visible, .ub-textarea:focus-visible, .ub-select-trigger:focus-visible, .ub-date:focus-visible,
+.ub-select:has(> select:focus-visible), .ub-input-group:focus-within, .ub-number:focus-within { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
+.ub-select > select:focus-visible, .ub-input-group .ub-input:focus-visible, .ub-input-group .ub-select:has(> select:focus-visible), .ub-number > input:focus-visible { outline: none; }
+/* inside a joined box the part with focus is tinted, since the ring goes round the whole */
+.ub-input-group .ub-select:has(> select:focus-visible) { background: var(--color-highlight); }
 
-/* search box: icon inside the field */
-.ub-search { position: relative; display: block; }
-.ub-search > .ub-icon { position: absolute; left: var(--pad-control-x); top: 50%; translate: 0 -50%; color: var(--color-ink-faint); pointer-events: none; }
-.ub-search > .ub-input { padding-left: calc(var(--pad-control-x) + var(--size-icon) + var(--space-2)); }
+.ub-input { padding: 0 var(--pad-control-x); text-overflow: ellipsis; }
+.ub-input::placeholder, .ub-textarea::placeholder { color: var(--color-ink-faint); opacity: 1; }
+.ub-input:is([type="number"], [type="date"], [type="time"], [type="datetime-local"], [type="month"], [data-numeric]) { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { padding-right: var(--space-2); }
+.ub-textarea { display: block; min-height: calc(var(--size-control) * 2.6); padding: var(--space-2) var(--pad-control-x); line-height: var(--leading-normal); resize: vertical; }
 
-/* native select inside a wrapper that draws the chevron */
-.ub-select { position: relative; display: inline-flex; align-items: center; min-height: var(--size-control); }
-.ub-select > select { appearance: none; border: 0; background: transparent; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 calc(var(--pad-control-x) + var(--size-icon)) 0 var(--pad-control-x); width: 100%; font: inherit; color: inherit; cursor: pointer; }
-.ub-select > select:focus-visible { outline: none; }
-.ub-select:has(select:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); }
+/* search: icon inside the box, a clear button once there is something to clear */
+.ub-search { position: relative; display: block; width: 100%; }
+.ub-search > .ub-icon { position: absolute; left: var(--pad-control-x); top: 50%; translate: 0 -50%; color: var(--color-ink-muted); pointer-events: none; }
+.ub-search > .ub-input { display: block; padding-left: calc(var(--pad-control-x) + var(--size-icon) + var(--space-1-5)); }
+.ub-search:has(> .ub-clear) > .ub-input { padding-right: var(--size-control); }
+.ub-search > .ub-input::-webkit-search-cancel-button { display: none; }
+.ub-clear { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: var(--size-control); height: 100%; padding: 0; border: 0; background: transparent; color: var(--color-ink-muted); }
+.ub-clear:hover { color: var(--color-ink); }
+.ub-clear:focus-visible { outline-offset: calc(var(--border-width-focus) * -2); }
+.ub-clear .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+
+/* native select, in a wrapper that draws the chevron */
+.ub-select { position: relative; display: flex; align-items: center; }
+.ub-select > select { appearance: none; width: 100%; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 calc(var(--size-icon) + var(--space-3)) 0 var(--pad-control-x); border: 0; border-radius: inherit; background: transparent; font: inherit; color: inherit; text-overflow: ellipsis; cursor: pointer; }
+.ub-select > select > :is(option, optgroup) { background: var(--color-surface); color: var(--color-ink); }
 .ub-select > .ub-icon { position: absolute; right: var(--space-2); pointer-events: none; color: var(--color-ink-muted); }
-.ub-select[data-inline] { border-width: var(--border-width-hair); }
-.ub-select[data-inline]::before { content: attr(data-label); padding-left: var(--pad-control-x); color: var(--color-ink-muted); white-space: nowrap; }
-.ub-select[data-inline] > select { padding-left: var(--space-1-5); font-weight: var(--font-weight-semibold); }
+/* data-inline: the label sits inside the box ("Sort by  Newest"). Good in toolbars. */
+.ub-select-inline { flex: none; color: var(--color-ink-muted); white-space: nowrap; }
+.ub-select > .ub-select-inline { padding-left: var(--pad-control-x); }
+.ub-select > .ub-select-inline + select { padding-left: var(--space-1-5); font-weight: var(--font-weight-semibold); }
+/* a short form in the closed box ("+64") while the open list keeps the long one ("New Zealand +64") */
+.ub-select-short { padding: 0 calc(var(--size-icon) + var(--space-3)) 0 var(--space-2-5); white-space: nowrap; font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-select > .ub-select-short + select { position: absolute; inset: 0; min-height: 100%; opacity: 0; }
+
+/* Select with rich options: a button in the same box */
+.ub-select-trigger { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) 0 var(--pad-control-x); cursor: pointer; }
+.ub-select-trigger > .ub-select-value { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-2); overflow: hidden; }
+.ub-select-value > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ub-select-trigger[data-placeholder] .ub-select-value { color: var(--color-ink-muted); }
+.ub-select-trigger > .ub-select-inline + .ub-select-value { font-weight: var(--font-weight-semibold); }
+.ub-select-icon { flex: none; display: grid; color: var(--color-ink-muted); }
+.ub-select-trigger[data-popup-open] .ub-select-icon { rotate: 180deg; }
 
 /*
-  input group: any row of addon text, select and input reads as one control.
-  <div class="ub-input-group"><span class="ub-input-addon">NZ$</span><input class="ub-input"></div>
-  <div class="ub-input-group"><span class="ub-select"><select>…</select>…</span><input class="ub-input"></div>
+  input group: addon text, a select and an input that read as one control,
+  such as country code + phone or currency + amount.
 */
-.ub-input-group { display: flex; align-items: stretch; min-height: var(--size-control); overflow: hidden; }
-.ub-input-group > * { border: 0; border-radius: 0; min-height: 100%; }
-.ub-input-group > * + * { border-left: var(--border-width-hair) solid var(--color-rule); }
-.ub-input-group > .ub-input { flex: 1 1 auto; }
-.ub-input-group > .ub-select { flex: none; background: var(--color-surface-sunk); }
-.ub-input-group > .ub-input-addon { flex: none; display: flex; align-items: center; padding: 0 var(--space-2-5); background: var(--color-surface-sunk); color: var(--color-ink-muted); font-family: var(--font-data); font-size: var(--text-control); }
-.ub-input-group > .ub-btn { border-radius: 0; }
-.ub-input-group:focus-within { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
-.ub-input-group > .ub-input:focus-visible, .ub-input-group .ub-select:has(select:focus-visible) { outline: none; }
+.ub-input-group { display: flex; align-items: stretch; overflow: hidden; }
+.ub-input-group > .ub-input, .ub-input-group > .ub-select { border: 0; border-radius: 0; min-height: calc(var(--size-control) - var(--border-width-control) * 2); }
+.ub-input-group > .ub-input { flex: 1 1 0; width: 0; }
+.ub-input-group > .ub-select { flex: none; width: auto; max-width: 50%; background: var(--color-surface-sunk); }
+.ub-input-addon { flex: none; display: flex; align-items: center; padding: 0 var(--space-2-5); background: var(--color-surface-sunk); color: var(--color-ink-muted); font-family: var(--font-data); white-space: nowrap; }
+.ub-input-group > :is(.ub-select, .ub-input-addon):not(:last-child) { border-right: var(--border-width-hair) solid var(--color-rule-strong); }
+.ub-input-group > :is(.ub-select, .ub-input-addon):not(:first-child) { border-left: var(--border-width-hair) solid var(--color-rule-strong); }
+.ub-input-group > .ub-btn { border-block: 0; border-right: 0; border-radius: 0; min-height: 0; }
 
-/* checkbox and radio: native inputs, redrawn */
-.ub-check { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
-.ub-check > input { appearance: none; margin: 0; flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-bar); background: var(--color-surface); cursor: pointer; }
+/* number field: the same box, with quiet step buttons at its end */
+.ub-number { display: flex; align-items: stretch; overflow: hidden; }
+.ub-number > input { flex: 1 1 0; width: 0; min-width: 4ch; padding: 0 var(--space-1) 0 var(--pad-control-x); border: 0; background: transparent; font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-number > .ub-input-addon:first-child { padding-right: 0; background: transparent; }
+.ub-number > .ub-input-addon:first-child + input { padding-left: var(--space-1); }
+.ub-number > .ub-input-addon:not(:first-child) { padding-left: 0; background: transparent; }
+.ub-number > button { flex: none; display: grid; place-items: center; width: max(var(--space-6), calc(var(--size-control) * 0.8)); padding: 0; border: 0; border-left: var(--border-width-hair) solid var(--color-rule); background: transparent; color: var(--color-ink-muted); }
+.ub-number > button:hover:not([data-disabled]) { background: var(--color-surface-sunk); color: var(--color-ink); }
+.ub-number > button[data-disabled] { opacity: 0.4; cursor: not-allowed; }
+.ub-number > button .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+
+/* ---------- checkbox and radio: native inputs, redrawn ---------- */
+.ub-check { display: inline-flex; align-items: flex-start; gap: var(--space-2); padding-block: var(--space-1); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
+.ub-check > input { appearance: none; margin: calc((1lh - var(--size-box)) / 2) 0 0; flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-bar); background: var(--color-surface); cursor: inherit; }
 .ub-check > input[type="radio"] { border-radius: var(--radius-round); }
 .ub-check > input::after { content: ""; display: block; }
-.ub-check > input[type="checkbox"]:checked { background: var(--color-selected); border-color: var(--color-selected); }
-.ub-check > input[type="checkbox"]:checked::after { width: 45%; height: 25%; border: var(--border-width-focus) solid var(--color-on-selected); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(5%, -20%); }
-.ub-check > input[type="checkbox"]:indeterminate { background: var(--color-selected); border-color: var(--color-selected); }
-.ub-check > input[type="checkbox"]:indeterminate::after { width: 55%; border-top: var(--border-width-focus) solid var(--color-on-selected); }
+.ub-check > input[type="checkbox"]:is(:checked, :indeterminate) { background: var(--color-selected); border-color: var(--color-selected); }
+.ub-check > input[type="checkbox"]:checked:not(:indeterminate)::after { width: 60%; height: 35%; border: var(--border-width-focus) solid var(--color-on-selected); border-top: 0; border-right: 0; rotate: -45deg; translate: 0 -25%; }
+.ub-check > input[type="checkbox"]:indeterminate::after { width: 60%; border-top: var(--border-width-focus) solid var(--color-on-selected); }
 .ub-check > input[type="radio"]:checked::after { width: 50%; height: 50%; border-radius: var(--radius-round); background: var(--color-selected); }
-.ub-check > input:disabled { opacity: 0.45; cursor: not-allowed; }
-.ub-check .ub-swatch { margin-left: calc(var(--space-1) * -1); }
-.ub-check-list { display: grid; gap: var(--space-1-5); }
+.ub-check:has(> input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ub-check > .ub-swatch { margin-top: calc((1lh - var(--size-swatch)) / 2); }
+.ub-check-text { display: grid; gap: var(--space-0-5); }
+.ub-check-hint { font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-check[data-invalid] > input { border-color: var(--color-down); }
+.ub-check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--check-min, 100%)), 1fr)); gap: 0 var(--space-4); }
+.ub-check-list[data-row] { display: flex; flex-wrap: wrap; }
+.ub-check-all { padding-bottom: var(--space-1-5); margin-bottom: var(--space-1); border-bottom: var(--border-width-hair) solid var(--color-rule); }
 
-/* switch: <label class="ub-switch"><input type="checkbox" role="switch"> Label</label> */
-.ub-switch { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
-.ub-switch > input { appearance: none; margin: 0; flex: none; position: relative; width: var(--size-switch-w); height: var(--size-switch-h); border-radius: var(--radius-round); background: var(--color-surface-sunk); border: var(--border-width-control) solid var(--color-rule-strong); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+/* ---------- switch: a setting that applies at once ---------- */
+.ub-switch { display: inline-flex; align-items: flex-start; gap: var(--space-2); padding-block: var(--space-1); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
+.ub-switch > input { appearance: none; margin: calc((1lh - var(--size-switch-h)) / 2) 0 0; flex: none; position: relative; width: var(--size-switch-w); height: var(--size-switch-h); border-radius: var(--radius-round); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); cursor: inherit; transition: background-color var(--duration-fast) var(--ease-out); }
 .ub-switch > input::after { content: ""; position: absolute; top: 50%; left: var(--space-0-5); translate: 0 -50%; width: var(--size-thumb); height: var(--size-thumb); border-radius: var(--radius-round); background: var(--color-rule-strong); transition: left var(--duration-base) var(--ease-out); }
-.ub-switch > input:checked { background: var(--color-accent); border-color: var(--color-accent); }
-.ub-switch > input:checked::after { left: calc(100% - var(--size-thumb) - var(--space-0-5)); background: var(--color-on-accent); }
+.ub-switch > input:checked { background: var(--color-selected); border-color: var(--color-selected); }
+.ub-switch > input:checked::after { left: calc(100% - var(--size-thumb) - var(--space-0-5)); background: var(--color-on-selected); }
+.ub-switch:has(> input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ub-switch[data-end] { display: flex; flex-direction: row-reverse; justify-content: space-between; }
 
-/* segmented: one choice from a few views. Radios underneath. */
-.ub-segmented { display: inline-flex; border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-control); overflow: hidden; }
-.ub-segmented > label { position: relative; display: flex; align-items: center; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 var(--pad-control-x); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-ui); cursor: pointer; }
-.ub-segmented > label + label { border-left: var(--border-width-hair) solid var(--color-rule); }
-.ub-segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.ub-segmented > label:has(input:checked) { background: var(--color-selected); color: var(--color-on-selected); }
-.ub-segmented > label:has(input:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
+/*
+  toggle group (segmented): one or several choices from a few, joined.
+  Real radios or checkboxes underneath. The gap is the divider, so when it
+  wraps on a narrow screen the lines still join up.
+*/
+.ub-segmented { display: inline-flex; flex-wrap: wrap; justify-self: start; max-width: 100%; gap: var(--border-width-hair); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-control); background: var(--color-rule); overflow: hidden; }
+.ub-segmented > label { position: relative; flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); max-width: 100%; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 var(--pad-control-x); background: var(--color-surface); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-ui); white-space: nowrap; cursor: pointer; }
+.ub-segmented > label[data-icon-only] { padding: 0; min-width: calc(var(--size-control) - var(--border-width-control) * 2); }
+.ub-segmented > label > input { appearance: none; position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.ub-segmented > label:hover { background: var(--color-surface-sunk); }
+.ub-segmented > label:has(> input:checked) { background: var(--color-selected); color: var(--color-on-selected); }
+.ub-segmented > label:has(> input:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
+.ub-segmented > label:has(> input:checked:focus-visible) { box-shadow: inset 0 0 0 calc(var(--border-width-focus) * 2) var(--color-on-selected); }
+.ub-segmented > label:has(> input:disabled) { color: var(--color-ink-faint); cursor: not-allowed; }
 
-/* range: a numeric slider with its value beside it */
-.ub-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
-.ub-range > input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: var(--size-control-sm); margin: 0; background: transparent; cursor: pointer; --fill: 50%; }
-.ub-range > input[type="range"]::-webkit-slider-runnable-track { height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--color-accent) var(--fill), var(--color-rule) var(--fill)); }
-.ub-range > input[type="range"]::-moz-range-track { height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--color-accent) var(--fill), var(--color-rule) var(--fill)); }
-.ub-range > input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: var(--size-box); height: var(--size-box); margin-top: calc((var(--size-track) - var(--size-box)) / 2); border-radius: var(--radius-control); background: var(--color-ink); border: var(--border-width-control) solid var(--color-surface); }
-.ub-range > input[type="range"]::-moz-range-thumb { width: var(--size-box); height: var(--size-box); border-radius: var(--radius-control); background: var(--color-ink); border: var(--border-width-control) solid var(--color-surface); }
-.ub-range > output { min-width: 5ch; text-align: right; font: var(--font-weight-semibold) var(--text-control) var(--font-data); font-variant-numeric: var(--numeric); }
-.ub-range-scale { grid-column: 1; display: flex; justify-content: space-between; font: var(--text-2xs) var(--font-data); color: var(--color-ink-faint); }
+/* ---------- slider: one value or a range, with what it reads beside it ---------- */
+.ub-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); width: 100%; }
+.ub-slider-control { display: flex; align-items: center; min-height: max(var(--size-control-sm), var(--space-6)); padding-inline: calc(var(--size-box) / 2); touch-action: pan-y; cursor: pointer; }
+.ub-slider-track { position: relative; width: 100%; height: var(--size-track); border-radius: var(--radius-bar); background: color-mix(in srgb, var(--color-ink) 24%, transparent); }
+.ub-slider-fill { height: 100%; border-radius: inherit; background: var(--color-accent); }
+.ub-slider-thumb { width: var(--size-box); height: calc(var(--size-box) * 1.25); border-radius: var(--radius-control); background: var(--color-ink); box-shadow: 0 0 0 var(--border-width-focus) var(--color-surface); }
+.ub-slider-thumb::before { content: ""; position: absolute; inset: calc(var(--space-1-5) * -1); }
+.ub-slider-thumb:has(:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.ub-slider-value { min-width: var(--slider-value-width, 5ch); text-align: right; white-space: nowrap; font: var(--font-weight-semibold) var(--text-control) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-slider[data-range] > .ub-slider-value { text-align: left; }
+.ub-slider-scale { grid-column: 1; position: relative; height: var(--space-4); margin-inline: calc(var(--size-box) / 2); font: var(--text-2xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
+.ub-slider-scale > span { position: absolute; left: var(--at); translate: -50% 0; white-space: nowrap; }
+.ub-slider-scale > span[data-edge="start"] { translate: calc(var(--size-box) / -2) 0; }
+.ub-slider-scale > span[data-edge="end"] { translate: calc(-100% + var(--size-box) / 2) 0; }
+.ub-slider[data-disabled] { opacity: 0.5; }
 
 /*
   step slider: a few labelled stops on a line, for ordinal choices
-  ("Much worse … Much better") or glyph scales (sad, neutral, happy).
-  Built on radios, so arrows, Tab and screen readers work natively.
+  ("Much worse … much better") or a row of faces. Radios underneath, so
+  arrows, Tab and screen readers work by themselves.
 */
-.ub-step-slider { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 0; padding: 0; margin: 0; }
-.ub-step-slider::before { content: ""; position: absolute; left: calc(100% / var(--stops, 5) / 2); right: calc(100% / var(--stops, 5) / 2); top: calc(var(--size-control) / 2); height: var(--size-track); translate: 0 -50%; background: var(--color-rule); border-radius: var(--radius-bar); }
-.ub-step-slider > label { position: relative; display: grid; justify-items: center; gap: var(--space-1); cursor: pointer; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: center; }
-.ub-step-slider input { position: absolute; opacity: 0; width: var(--space-px); height: var(--space-px); }
-.ub-step-slider .ub-stop { display: grid; place-items: center; width: var(--size-control); height: var(--size-control); border-radius: var(--radius-round); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); font-size: var(--text-md); line-height: var(--leading-none); transition: transform var(--duration-fast) var(--ease-out); }
-.ub-step-slider .ub-stop:empty::after { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-round); background: var(--color-rule-strong); }
-.ub-step-slider > label:has(input:checked) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
-.ub-step-slider > label:has(input:checked) .ub-stop { background: var(--color-accent); border-color: var(--color-on-accent); transform: scale(1.12); }
-.ub-step-slider > label:has(input:focus-visible) .ub-stop { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.ub-step-slider { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); --stop: max(var(--space-6), calc(var(--size-control) * 0.8)); }
+.ub-step-slider[data-glyphs] { --stop: calc(var(--size-control) * 1.1); }
+.ub-step-slider::before { content: ""; position: absolute; left: calc(100% / var(--stops, 5) / 2); right: calc(100% / var(--stops, 5) / 2); top: calc(var(--stop) / 2); height: var(--size-track); translate: 0 -50%; background: color-mix(in srgb, var(--color-ink) 24%, transparent); }
+.ub-step-slider > label { position: relative; display: grid; justify-items: center; align-content: start; gap: var(--space-1-5); cursor: pointer; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: center; overflow-wrap: anywhere; }
+.ub-step-slider > label > input { appearance: none; position: absolute; opacity: 0; inset: 0 0 auto; width: 100%; height: var(--stop); margin: 0; cursor: inherit; }
+.ub-stop { display: grid; place-items: center; width: var(--stop); height: var(--stop); border-radius: var(--radius-round); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); font-size: var(--text-md); line-height: var(--leading-none); transition: background-color var(--duration-fast) var(--ease-out); }
+.ub-stop:empty::after { content: ""; width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-round); background: var(--color-ink-muted); }
+.ub-step-slider > label:hover .ub-stop { background: var(--color-surface-sunk); }
+.ub-step-slider > label:has(> input:checked) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
+.ub-step-slider > label:has(> input:checked) .ub-stop { background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 0 0 var(--border-width-focus) var(--color-surface), 0 0 0 calc(var(--border-width-focus) * 2) var(--color-rule-strong); }
+.ub-step-slider > label:has(> input:checked) .ub-stop:empty::after { width: var(--space-2-5); height: var(--space-2-5); background: var(--color-on-accent); }
+.ub-step-slider > label:has(> input:focus-visible) .ub-stop { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--focus-offset) * 3); }
+/* data-labels="ends": only the first and last words show; the rest are read out */
+.ub-step-slider[data-labels="ends"] > label:first-of-type .ub-stop-label { justify-self: start; text-align: left; white-space: nowrap; }
+.ub-step-slider[data-labels="ends"] > label:last-of-type .ub-stop-label { justify-self: end; text-align: right; white-space: nowrap; }
 }

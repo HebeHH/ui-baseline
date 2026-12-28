@@ -1,0 +1,26 @@
+---
+// The ordinary page: masthead, main, footer. The other full pages are built on it.
+//   slots: head, masthead (replaces the header), ribbon, hero (full width, above the content),
+//          default, footer (replaces the footer), tools (extra controls in the masthead)
+import Base from "./Base.astro";
+import Masthead from "../astro/Masthead.astro";
+import SiteFooter from "../astro/SiteFooter.astro";
+import type { PageProps } from "./site";
+interface Props extends PageProps {
+  /** "wrap" (default): the site's margins. "full": to the edge of the screen. "none": the content sets its own. */
+  width?: "wrap" | "full" | "none";
+  updated?: string;
+}
+const { site, current, width = "wrap", updated, ...head } = Astro.props;
+const edge = width === "full" ? "full" : undefined;
+---
+<Base site={site} {...head}>
+  <slot name="head" slot="head" />
+  <slot name="masthead"><Masthead name={site.name} home={site.home} nav={site.nav} search={site.search} current={current} width={edge}><slot name="tools" slot="tools" /></Masthead></slot>
+  <slot name="ribbon" />
+  <main id="main" tabindex="-1">
+    <slot name="hero" />
+    {width === "none" ? <slot /> : <div class="ub-wrap" data-width={edge}><slot /></div>}
+  </main>
+  <slot name="footer"><SiteFooter name={site.name} about={site.about} links={site.footer} updated={updated} width={edge} /></slot>
+</Base>

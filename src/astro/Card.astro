@@ -1,0 +1,31 @@
+---
+// Same markup as Card in ui/card.tsx. Slots: media, actions, footer, default (the body). An href makes the whole card a link.
+import "ui-baseline/css/card.css";
+import Heading from "./Heading.astro";
+import Kicker from "./Kicker.astro";
+interface Props {
+  variant?: "panel" | "story" | "quiet"; pad?: "none" | "tight" | "normal" | "roomy"; as?: "article" | "section" | "div" | "li";
+  title?: string; titleAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p"; href?: string; kicker?: string; description?: string; footer?: string;
+  class?: string; [attr: string]: unknown;
+}
+const { variant = "panel", pad = "normal", as: Tag = "article", title, titleAs, href, kicker, description, footer, class: cls, ...rest } = Astro.props;
+const has = (name: string) => Astro.slots.has(name);
+const titles = title != null || kicker != null || description != null;
+---
+<Tag class:list={["ub-card", cls]} data-variant={variant} data-pad={pad === "normal" ? undefined : pad} {...rest}>
+  {has("media") && <div class="ub-card-media"><slot name="media" /></div>}
+  {(titles || has("actions")) && (
+    <div class="ub-card-header">
+      {titles && (
+        <div class="ub-card-titles">
+          {kicker && <Kicker>{kicker}</Kicker>}
+          {title != null && <Heading size="card" as={titleAs}>{href ? <a class="ub-card-link" href={href}>{title}</a> : title}</Heading>}
+          {description && <p class="ub-card-description">{description}</p>}
+        </div>
+      )}
+      {has("actions") && <div class="ub-card-actions"><slot name="actions" /></div>}
+    </div>
+  )}
+  {has("default") && <div class="ub-card-body"><slot /></div>}
+  {(footer || has("footer")) && <div class="ub-card-footer">{footer}<slot name="footer" /></div>}
+</Tag>

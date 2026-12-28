@@ -1,0 +1,38 @@
+---
+// A labelled input for a plain form. No JavaScript. Any other attribute goes on the <input>.
+import "ui-baseline/css/form.css";
+import type { IconName } from "../lib/icons";
+import Field from "./Field.astro";
+import Icon from "./Icon.astro";
+interface Props {
+  /** Leave the label out only inside a Field, or with an aria-label. */
+  label?: string;
+  id?: string;
+  name?: string;
+  type?: string;
+  hint?: string;
+  error?: string;
+  note?: string;
+  /** Text joined to either end: "S$", "%". */
+  prefix?: string;
+  suffix?: string;
+  icon?: IconName;
+  size?: "sm" | "md" | "lg";
+  numeric?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { label, id: given, name, type = "text", hint, error, note, prefix, suffix, icon, size: given_size, numeric, class: cls, ...rest } = Astro.props;
+const id = given ?? (name ? `f-${name}` : label ? `f-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : undefined);
+const size = given_size === "md" ? undefined : given_size;
+const input = { type, id, name, "data-numeric": numeric ? "" : undefined, "aria-invalid": error ? ("true" as const) : undefined, "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined, ...rest };
+const own = label ? undefined : cls, ownSize = label ? undefined : size;
+const joined = prefix || suffix;
+const Wrap = label ? Field : Fragment;
+const wrap = label ? { label, id: id!, hint, error, note, size, class: cls } : {};
+---
+<Wrap {...(wrap as any)}>
+  {joined ? <div class:list={["ub-input-group", own]} data-size={ownSize}>{prefix && <span class="ub-input-addon">{prefix}</span>}<input class="ub-input" {...input} />{suffix && <span class="ub-input-addon">{suffix}</span>}</div>
+    : icon ? <span class:list={["ub-search", own]} data-size={ownSize}><Icon name={icon} /><input class="ub-input" {...input} /></span>
+    : <input class:list={["ub-input", own]} data-size={ownSize} {...input} />}
+</Wrap>

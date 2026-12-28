@@ -46,6 +46,7 @@
       "types": "./dist/state/index.d.ts",
       "default": "./dist/state/index.js"
     },
+    "./state/store": { "types": "./dist/state/store.d.ts", "default": "./dist/state/store.js" },
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",
       "default": "./dist/lib/*.js"

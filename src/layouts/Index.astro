@@ -1,0 +1,20 @@
+---
+// A landing page or gallery. See IndexBody.astro for how things are ranked. `title` and `dek` say what the site
+// is, on one line above the lead; the lead is the biggest thing on the page.
+//   slots: visual, default (after the groups), head, ribbon
+import Page from "./Page.astro";
+import PageHead from "./PageHead.astro";
+import IndexBody, { type IndexGroup, type IndexItem } from "./IndexBody.astro";
+import type { PageProps } from "./site";
+interface Props extends PageProps { dek?: string; lead?: IndexItem; seconds?: IndexItem[]; groups?: IndexGroup[]; updated?: string }
+const { dek, lead, seconds, groups, ...page } = Astro.props;
+---
+<Page {...page} width="none">
+  <slot name="head" slot="head" />
+  <slot name="ribbon" slot="ribbon" />
+  <div class="ub-wrap"><PageHead title={page.title} dek={dek} /></div>
+  <IndexBody lead={lead} seconds={seconds} groups={groups}>
+    <slot name="visual" slot="visual" />
+    <slot />
+  </IndexBody>
+</Page>

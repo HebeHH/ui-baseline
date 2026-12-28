@@ -1,0 +1,34 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  resizable.css: two panes and a bar you can drag, or move with the arrow keys.
+  --split is the first pane's share, set by the component. Nest one in a pane for more than two.
+  A pane that scrolls shows it; set --scroll-bg if the panes don't sit on the page's ground.
+  Side-by-side panes stack below 640px, where there is no room to share.
+*/
+.ub-resizable { --split: 50%; display: flex; width: 100%; height: 100%; }
+.ub-resizable[data-direction="vertical"] { flex-direction: column; }
+.ub-resizable[data-size="md"] { height: calc(var(--space-16) * 5); }
+.ub-resizable[data-size="lg"] { height: calc(var(--space-16) * 8); }
+.ub-resizable-pane { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; }
+.ub-resizable-pane.ub-scroll-cue { overflow: auto; --scroll-fill: var(--scroll-bg, var(--color-ground)); }
+.ub-resizable-pane:first-child { flex: 0 0 calc(var(--split) - var(--border-width-hair) / 2); }
+/* a hairline to look at, a wide strip to grab */
+.ub-resizable-bar { position: relative; z-index: 1; flex: none; width: var(--border-width-hair); background: var(--color-rule-strong); cursor: col-resize; touch-action: none; }
+.ub-resizable-bar::before { content: ""; position: absolute; inset: 0 calc(var(--space-3) * -1); }
+.ub-resizable-bar:hover, .ub-resizable-bar[data-dragging] { box-shadow: 0 0 0 var(--border-width-hair) var(--color-rule-strong); }
+.ub-resizable-grip { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: var(--space-3); height: var(--space-6); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-control); }
+.ub-resizable-grip .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-resizable[data-direction="vertical"] > .ub-resizable-bar { width: auto; height: var(--border-width-hair); cursor: row-resize; }
+.ub-resizable[data-direction="vertical"] > .ub-resizable-bar::before { inset: calc(var(--space-3) * -1) 0; }
+.ub-resizable[data-direction="vertical"] > .ub-resizable-bar > .ub-resizable-grip { width: var(--space-6); height: var(--space-3); }
+.ub-resizable[data-direction="vertical"] > .ub-resizable-bar > .ub-resizable-grip .ub-icon { rotate: 90deg; }
+.ub-resizable[data-dragging] { user-select: none; }
+.ub-resizable[data-dragging] > .ub-resizable-pane { pointer-events: none; }
+@media (max-width: 640px) {
+  .ub-resizable[data-direction="horizontal"] { flex-direction: column; height: auto; }
+  .ub-resizable[data-direction="horizontal"] > .ub-resizable-pane { flex: none; }
+  .ub-resizable[data-direction="horizontal"] > .ub-resizable-bar { width: auto; height: var(--border-width-hair); cursor: default; pointer-events: none; }
+  .ub-resizable[data-direction="horizontal"] > .ub-resizable-bar > .ub-resizable-grip { display: none; }
+}
+}

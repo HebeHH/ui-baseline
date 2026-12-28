@@ -1,0 +1,41 @@
+---
+// Text that scrolls past a graphic. The text is plain HTML; the graphic is any island. They only meet in
+// shared state, so the graphic needs to know nothing about scrolling:
+//
+//   <Scrolly bind="story">
+//     <MyChart slot="graphic" client:visible bind="story" />      reads useShared("story.step", { initial: 0 })
+//     <ScrollyStep id="total" title="Start with the whole"> … </ScrollyStep>
+//     <ScrollyStep id="health" title="Health takes the most"> … </ScrollyStep>
+//   </Scrolly>
+//
+// A graphic made of CSS alone can use [data-step="2"] on this element, or var(--scrolly-progress).
+import "ui-baseline/css/scrolly.css";
+import "ui-baseline/css/text.css";
+interface Props {
+  /** The name to write under: "<bind>.step" (0, 1, 2…), "<bind>.id" and, with `progress`, "<bind>.progress" (0 to 1). */
+  bind?: string;
+  variant?: "side" | "over" | "stack";
+  /** Where the text goes. "center" is for `over`. */
+  side?: "left" | "right" | "center";
+  /** Also report how far through the current step the reader is, on every frame that changes it. Off by default because it redraws the graphic that often. */
+  progress?: boolean;
+  /** Below 980 wide, side and over become stack. "keep" leaves `over` as it is. */
+  narrow?: "stack" | "keep";
+  /** Inside an <Article>: how far it breaks out of the text column. */
+  width?: "wide" | "full";
+  /** Names the section for screen readers. */
+  label?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { bind, variant = "side", side = "left", progress = false, narrow = "stack", width, label, class: cls, slot: _slot, ...rest } = Astro.props;
+---
+<section class:list={["ub-scrolly", cls]} data-scrolly data-variant={variant} data-side={side} data-narrow={narrow} data-width={width} data-bind={bind} data-progress={progress ? "" : undefined} data-step="0" aria-label={label} {...rest}>
+  <div class="ub-scrolly-graphic"><slot name="progress" /><div class="ub-scrolly-stage"><slot name="graphic" /></div></div>
+  <div class="ub-scrolly-steps"><slot /></div>
+</section>
+<script>
+  import { startAll } from "./scrolly-observer";
+  startAll();
+  document.addEventListener("astro:page-load", () => startAll());
+</script>

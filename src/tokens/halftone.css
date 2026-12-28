@@ -15,6 +15,7 @@
   --font-body: "IBM Plex Serif", Georgia, serif;
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, monospace;
+  --font-code: var(--font-data);                /* code blocks */
   --font-label: var(--font-data);
   --font-weight-display: var(--font-weight-semibold);
   --font-weight-label: var(--font-weight-semibold);
@@ -85,6 +86,9 @@
   --color-print-ink-hero: var(--color-accent-2);
   --color-print-spot-hero: light-dark(#f5762a, #ff7300);
   --color-print-paper-hero: var(--color-ground);
+
+  --print-carved: none;   /* which cut of a Print shows: carved ink or halftone dots */
+  --print-dots: block;
 
   /* shape */
   --radius-control: 0;

@@ -1,110 +1,208 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/overlay.css: the five overlay types, and when to use each.
-    tooltip  a short hint on hover or focus. Never the only place for information.
-    popover  a small card anchored to a control: a definition, a legend, a few options.
-    dialog   a modal question or form; blocks the page until closed.
-    sheet    a side panel for details or filters, from the right (bottom on narrow screens).
-             Modal by default (<dialog class="ub-sheet">, page dimmed). Docked
-             (<aside class="ub-sheet" data-docked>) when the page must stay usable
-             beside it, as in a chart explorer: it takes its own column in the
-             layout and slides in; PurseUI.sheet opens and closes it.
-    toast    a brief confirmation (Copied, Link shared) that clears itself.
-  Popover, dialog and sheet use native <dialog> / [popover], so Escape and
-  focus return come from the browser.
+  overlay.css: everything that opens over or beside the page, and when to use each.
+    Tooltip      a short hint on hover or focus. Never the only place for information.
+    HoverCard    a preview of where a link goes. The page behind the link says the same.
+    Popover      a small card anchored to a control: a definition, a few options.
+    Dialog       a modal question or form; blocks the page until closed.
+    AlertDialog  a yes or no that can't be dismissed by accident.
+    Sheet        a modal side panel for longer forms and filters; from the bottom on phones.
+    DockedSheet  a panel beside a chart, which stays usable. Put both in .ub-docked.
+    Toast        a brief confirmation that clears itself.
+  All popups share one shape: a head (path, title, quiet line, close), a body that
+  scrolls and shows that it does, and a foot that stays put.
 */
+
+/* ---------- the shared box ---------- */
+.ub-positioner { z-index: var(--z-dialog); outline: none; }
 .ub-popover, .ub-dialog, .ub-sheet {
+  display: flex; flex-direction: column;
+  padding: 0;
   color: var(--color-ink);
   background: var(--color-surface);
   border: var(--border-width-control) solid var(--color-rule-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-overlay);
-  padding: 0;
+  font: var(--text-sm) / var(--leading-normal) var(--font-ui);
+  outline: none;
 }
-.ub-popover { width: min(var(--popover-width), calc(100vw - var(--space-8))); margin: 0; inset: auto; position: fixed; }
-.ub-popover:popover-open { display: grid; }
-.ub-overlay-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); border-bottom: var(--border-width-hair) solid var(--color-rule); }
-.ub-overlay-head .ub-heading { font-size: var(--text-md); }
-.ub-overlay-body { padding: var(--space-3) var(--space-4) var(--space-4); display: grid; gap: var(--space-3); font: var(--text-sm) / var(--leading-normal) var(--font-ui); }
-.ub-overlay-foot { display: flex; justify-content: flex-end; gap: var(--gap-control); padding: var(--space-3) var(--space-4); border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); background: var(--color-scrim); transition: opacity var(--duration-base) var(--ease-out); }
+.ub-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 
-.ub-dialog { width: min(var(--dialog-width), calc(100vw - var(--space-8))); max-height: calc(100vh - var(--space-16)); }
-.ub-dialog::backdrop, .ub-sheet::backdrop { background: var(--color-scrim); }
-.ub-sheet { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(var(--sheet-width), 100vw); border-radius: 0; border-width: 0 0 0 var(--border-width-control); }
-.ub-sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.ub-sheet .ub-overlay-body { overflow-y: auto; align-content: start; }
+/* the head, top to bottom: where it sits (a path), the title, one quiet line; close at the top right */
+.ub-overlay-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-overlay-path { grid-area: 1 / 1; padding-block: var(--space-1); }
+.ub-overlay-title { grid-column: 1; display: grid; gap: var(--space-0-5); padding-block: var(--space-0-5); }
+.ub-overlay-path ~ .ub-overlay-title { grid-column: 1 / -1; padding-top: 0; }
+.ub-overlay-title .ub-heading { font-size: var(--text-md); line-height: var(--leading-snug); overflow-wrap: anywhere; text-wrap: pretty; }
+.ub-overlay-title .ub-heading:focus-visible { outline-offset: var(--space-0-5); }
+.ub-overlay-sub { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-overlay-desc { font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); text-wrap: pretty; }
+.ub-overlay-close { grid-area: 1 / 2; margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) 0 0; }
+.ub-overlay-body { flex: 0 1 auto; min-height: 0; padding: var(--space-3) var(--space-4) var(--space-4); overflow-wrap: break-word; }
+.ub-overlay-body:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
+/* slot content from an .astro page arrives inside <astro-slot>, so space both kinds of child */
+.ub-overlay-body > * + *, .ub-overlay-body > astro-slot > * + *, .ub-overlay-body [data-item] > * + * { margin-top: var(--space-3); }
+.ub-overlay-body [data-item] { margin-top: 0; }
+.ub-overlay-body :is(p, li) > a:not([class]) { color: var(--color-link); }
+.ub-overlay-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--gap-control); padding: var(--space-3) var(--space-4); border-top: var(--border-width-hair) solid var(--color-rule); }
+/* a control whose popup is open keeps its pressed tone */
+.ub-btn[data-popup-open] { background: var(--btn-bg-hover); }
+
+/* ---------- popover and hover card ---------- */
+.ub-popover { position: relative; width: min(var(--popover-width), calc(100vw - var(--space-8))); max-height: min(var(--available-height, 80dvh), calc(var(--space-16) * 7)); transition: opacity var(--duration-fast) var(--ease-out), translate var(--duration-fast) var(--ease-out); }
+.ub-popover[data-size="lg"] { width: min(calc(var(--popover-width) * 1.5), calc(100vw - var(--space-8))); }
+.ub-popover:is([data-starting-style], [data-ending-style]) { opacity: 0; translate: 0 var(--space-1); }
+.ub-popover[data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: 0 calc(var(--space-1) * -1); }
+.ub-popover-figure { margin: 0; font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-hover-link { color: var(--color-link); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }
+.ub-hover-link:hover, .ub-hover-link[data-popup-open] { text-decoration-style: solid; }
+
+/* optional pointer; off unless asked for */
+.ub-arrow { --arrow: var(--space-2-5); width: var(--arrow); height: var(--arrow); rotate: 45deg; background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); }
+.ub-arrow[data-side="bottom"] { top: calc(var(--arrow) / -2 - var(--border-width-control) / 2); border-right: 0; border-bottom: 0; }
+.ub-arrow[data-side="top"] { bottom: calc(var(--arrow) / -2 - var(--border-width-control) / 2); border-left: 0; border-top: 0; }
+.ub-arrow[data-side="right"] { left: calc(var(--arrow) / -2 - var(--border-width-control) / 2); border-right: 0; border-top: 0; }
+.ub-arrow[data-side="left"] { right: calc(var(--arrow) / -2 - var(--border-width-control) / 2); border-left: 0; border-bottom: 0; }
+.ub-tooltip-popup > .ub-arrow { --arrow: var(--space-2); background: var(--color-ink); border: 0; }
+
+/* Popover.astro: the browser's own popover. Anchored where the browser can, centred where it can't. */
+.ub-popover[popover] { position: fixed; margin: auto; inset: 0; height: fit-content; overflow: visible; }
+.ub-popover[popover]:not(:popover-open) { display: none; }
+@supports (position-area: bottom) {
+  .ub-popover[popover] { inset: auto; margin: var(--space-1-5) 0; position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }
+  .ub-popover[popover][data-align="end"] { position-area: bottom span-left; }
+  .ub-popover[popover][data-side="top"] { position-area: top span-right; }
+}
+
+/* ---------- dialog ---------- */
+.ub-dialog-viewport { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); }
+.ub-dialog { width: min(var(--dialog-width), 100%); max-height: calc(100dvh - var(--space-8)); transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out); }
+.ub-dialog[data-size="sm"] { width: min(calc(var(--dialog-width) * 0.75), 100%); }
+.ub-dialog[data-size="lg"] { width: min(calc(var(--dialog-width) * 1.5), 100%); }
+.ub-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; translate: 0 var(--space-3); }
+.ub-dialog .ub-heading { font-size: var(--text-lg); }
+/* an alert is short: no rule under its head, so question and buttons read as one */
+.ub-dialog[data-alert] > .ub-overlay-head { border-bottom: 0; padding-right: var(--space-4); }
+.ub-dialog[data-alert] > .ub-overlay-body { padding-top: 0; }
+/* the action that can't be taken back: red words and edge, on the usual ground */
+.ub-btn[data-tone="danger"] { --btn-bg: var(--color-surface); --btn-ink: var(--color-down); --btn-border: var(--color-down); --btn-bg-hover: color-mix(in srgb, var(--color-down) 12%, var(--color-surface)); }
+
+/* Dialog.astro: the native element */
+dialog.ub-dialog { margin: auto; width: min(var(--dialog-width), calc(100vw - var(--space-8))); max-width: none; }
+dialog.ub-dialog[data-size="sm"] { width: min(calc(var(--dialog-width) * 0.75), calc(100vw - var(--space-8))); }
+dialog.ub-dialog[data-size="lg"] { width: min(calc(var(--dialog-width) * 1.5), calc(100vw - var(--space-8))); }
+dialog.ub-dialog:not([open]) { display: none; }
+dialog.ub-dialog::backdrop { background: var(--color-scrim); }
+dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease-out); }
+@keyframes ub-dialog-in { from { opacity: 0; translate: 0 var(--space-3); } }
+
+/* ---------- sheet: modal, from a side ---------- */
+.ub-sheet { --sheet-off: 100% 0; border-radius: 0; box-shadow: none; }
+.ub-sheet .ub-overlay-body { flex: 1 1 auto; }
+.ub-sheet[data-modal] { position: fixed; z-index: var(--z-dialog); inset: 0 0 0 auto; width: min(var(--sheet-width), 100vw); border-width: var(--border-width-current) 0 0 var(--border-width-panel); border-top-color: var(--sheet-accent, var(--color-rule-strong)); transition: translate var(--duration-slow) var(--ease-out); }
+.ub-sheet[data-modal][data-size="lg"] { width: min(var(--dialog-width), 100vw); }
+.ub-sheet[data-modal][data-side="left"] { --sheet-off: -100% 0; inset: 0 auto 0 0; border-width: var(--border-width-current) var(--border-width-panel) 0 0; }
+.ub-sheet[data-modal][data-side="bottom"] { --sheet-off: 0 100%; inset: auto 0 0 0; width: 100%; max-height: 85dvh; border-width: var(--border-width-current) 0 0; }
+.ub-sheet[data-modal]:is([data-starting-style], [data-ending-style]) { translate: var(--sheet-off); }
 @media (max-width: 640px) {
-  .ub-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; height: auto; max-height: 85vh; border-width: var(--border-width-control) 0 0; }
+  .ub-sheet[data-modal], .ub-sheet[data-modal][data-side] { --sheet-off: 0 100%; inset: auto 0 0 0; width: 100%; max-height: 85dvh; border-width: var(--border-width-current) 0 0; }
 }
 
-/* docked sheet: in the page flow, not over it. It sits on --color-panel, a tone
-   clearly apart from the chart's ground, with a --color-panel-edge rule on the
-   chart side. Set --sheet-accent on it (a series colour) to give it a top strip
-   that ties it to what it describes. Inside it, sunk fills and hairlines are
-   remapped so meters, hovers and rules still show on the panel tone. */
-aside.sheet[data-docked] {
-  position: relative; height: 100%; max-height: none; width: 100%; margin: 0;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--color-panel);
+/* the swipeable one: the same bottom sheet with a grip, following the finger */
+.ub-drawer-viewport { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; }
+.ub-sheet[data-drawer] { width: 100%; max-height: 85dvh; border-width: var(--border-width-current) 0 0; border-top-color: var(--sheet-accent, var(--color-rule-strong)); translate: 0 var(--drawer-swipe-movement-y, 0); transition: translate var(--duration-slow) var(--ease-out); touch-action: auto; }
+.ub-sheet[data-drawer]:is([data-starting-style], [data-ending-style]) { translate: 0 100%; }
+.ub-sheet[data-drawer][data-swiping] { transition: none; user-select: none; }
+.ub-drawer-grip { flex: none; align-self: center; width: var(--space-10); height: var(--space-1); margin-top: var(--space-2); background: var(--color-ink-faint); border-radius: var(--radius-bar); }
+.ub-drawer-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---------- docked sheet: beside the chart, not over it ----------
+   <div class="ub-docked">
+     <figure>the chart</figure>            it takes the room that's left
+     <aside class="ub-sheet" data-docked>  a column with the chart's height; its body scrolls
+   </div>
+   It sits on --color-panel, a tone clearly apart from the chart's ground, with a heavy edge on
+   the chart side. --sheet-accent (a series colour) gives it a top strip that ties it to the mark
+   it describes. Inside it, sunk fills and hairlines are remapped so meters, hovers and rules
+   still show on the panel tone. No shadow: a hard edge is the separation.
+   Under 980px it lies over the chart's right side; under 640px it is a bottom sheet. */
+.ub-docked { position: relative; display: flex; align-items: stretch; overflow-x: clip; }
+.ub-docked > :not(astro-island, .ub-sheet), .ub-docked > astro-island > :not(.ub-sheet) { flex: 1 1 0; min-width: 0; }
+.ub-sheet[data-docked] {
   --color-surface-sunk: var(--color-panel-sunk);
   --color-rule: color-mix(in srgb, var(--color-ink) 16%, transparent);
-  box-shadow: none; border-radius: 0;
+  --scroll-bg: var(--color-panel);
+  flex: none; position: relative; contain: size;
+  width: var(--sheet-width); height: 100%; min-height: calc(var(--space-16) * 5);
+  background: var(--color-panel);
   border-style: solid;
   border-width: var(--border-width-current) 0 0 var(--border-width-panel);
-  border-color: var(--sheet-accent, var(--color-panel)) transparent transparent var(--color-panel-edge);
-  translate: 100% 0; opacity: 0;
-  transition: translate var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+  border-color: var(--sheet-accent, var(--color-panel-edge)) transparent transparent var(--color-panel-edge);
+  animation: ub-docked-in var(--duration-slow) var(--ease-out);
 }
-aside.sheet[data-docked] .ub-scroll-cue { --scroll-bg: var(--color-panel); }
-aside.sheet[data-docked][data-open] { translate: 0 0; opacity: 1; }
-aside.sheet[data-docked][hidden] { display: none; }
-aside.sheet[data-docked] .ub-overlay-body { overflow-y: auto; align-content: start; }
-aside.sheet[data-docked] .ub-overlay-foot:empty { display: none; }
-.ub-dialog.ub-sheet[open] { animation: ub-sheet-in var(--duration-slow) var(--ease-out); }
-@keyframes ub-sheet-in { from { translate: var(--space-8) 0; opacity: 0; } }
+/* in .ub-docked it stretches to the chart's height; elsewhere it fills the column it is given */
+.ub-docked .ub-sheet[data-docked] { height: auto; }
+@keyframes ub-docked-in { from { translate: var(--docked-from, 100% 0); } }
 @media (max-width: 980px) {
-  aside.sheet[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
+  .ub-sheet[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
 }
 @media (max-width: 640px) {
-  aside.sheet[data-docked] { inset: auto 0 0 0; width: 100%; height: 70%; border-width: var(--border-width-control) 0 0; translate: 0 100%; }
+  .ub-sheet[data-docked] { --docked-from: 0 100%; contain: none; position: fixed; inset: auto 0 0 0; min-width: 100%; height: auto; min-height: 0; max-height: 70dvh; border-width: var(--border-width-current) 0 0; border-top-color: var(--sheet-accent, var(--color-panel-edge)); }
 }
-/* the panel's own header pattern, top to bottom: where it sits (a path), the
-   title, a quiet line saying what kind of thing it is; close at the top right.
-   <div class="ub-overlay-head">
-     <nav class="ub-overlay-path" aria-label="Where this sits"><ol class="ub-breadcrumb" data-sep="chevron">…</ol></nav>
-     <div class="ub-overlay-title"><h2 class="ub-heading" data-size="card">Health</h2><p class="ub-overlay-sub">Ministry</p></div>
-     <button class="ub-btn" data-variant="ghost" data-icon-only data-close aria-label="Close">…</button>
-   </div>
-   Leave the path or the sub line empty and it takes no room. */
-.ub-overlay-head:has(> .ub-overlay-path) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-1-5) var(--space-2); }
-.ub-overlay-head > .ub-overlay-path { grid-column: 1; min-width: 0; padding-top: var(--space-1); }
-.ub-overlay-head > .ub-overlay-path:empty { display: none; }
-.ub-overlay-head > .ub-overlay-title { grid-column: 1; }
-.ub-overlay-head:has(> .ub-overlay-path) > [data-close] { grid-column: 2; grid-row: 1; }
-.ub-overlay-head .ub-overlay-title { display: grid; gap: var(--space-1); min-width: 0; }
-.ub-overlay-head .ub-overlay-title .ub-heading { overflow-wrap: anywhere; }
-.ub-overlay-sub { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-overlay-sub:empty { display: none; }
 
-.ub-tooltip { position: relative; display: inline-flex; }
-.ub-tooltip > [role="tooltip"] {
-  position: absolute; z-index: var(--z-overlay); bottom: calc(100% + var(--space-1-5)); left: 50%; translate: -50% 0;
-  width: max-content; max-width: var(--popover-width);
+/* ---------- tooltip ---------- */
+.ub-tooltip-popup, .ub-tooltip > [role="tooltip"] {
+  width: max-content; max-width: min(var(--popover-width), calc(100vw - var(--space-8)));
   padding: var(--space-1-5) var(--space-2-5);
   background: var(--color-ink); color: var(--color-ground);
   border-radius: var(--radius-control);
-  font: var(--text-xs) / var(--leading-snug) var(--font-ui);
-  opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) var(--ease-out);
+  font: var(--text-xs) / var(--leading-snug) var(--font-ui); text-align: left; text-wrap: pretty; white-space: normal;
 }
-.ub-tooltip:is(:hover, :focus-within) > [role="tooltip"] { opacity: 1; }
+.ub-tooltip-popup { transition: opacity var(--duration-fast) var(--ease-out); }
+.ub-tooltip-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.ub-tooltip-popup[data-instant] { transition: none; }
+.ub-tooltip-popup kbd { margin-left: var(--space-2); font: var(--text-xs) var(--font-data); opacity: 0.8; }
 
-/* action menu: a list of commands inside a popover */
-.ub-menu { display: grid; padding: var(--space-1) 0; }
-.ub-menu > button, .ub-menu > a { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-sm); padding: 0 var(--space-3); border: 0; background: transparent; text-align: left; font: var(--text-control) var(--font-ui); color: var(--color-ink); text-decoration: none; }
-.ub-menu > :is(button, a):hover { background: var(--color-surface-sunk); }
+/* Tooltip.astro: CSS only. It stays while the pointer is on it, and is out of the way (so it can't
+   widen the page) until shown. */
+.ub-tooltip { position: relative; display: inline-flex; }
+.ub-tooltip-term { cursor: help; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }
+.ub-tooltip > [role="tooltip"] { display: none; position: absolute; z-index: var(--z-dialog); bottom: calc(100% + var(--space-1-5)); left: 50%; translate: -50% 0; }
+.ub-tooltip[data-align="start"] > [role="tooltip"] { left: 0; translate: none; }
+.ub-tooltip[data-align="end"] > [role="tooltip"] { left: auto; right: 0; translate: none; }
+.ub-tooltip:hover > [role="tooltip"], .ub-tooltip:has(:focus-visible) > [role="tooltip"] { display: block; animation: ub-fade-in var(--duration-fast) var(--ease-out); }
+/* covers the gap, so the pointer can travel from the control to the hint */
+.ub-tooltip > [role="tooltip"]::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--space-1-5); }
+@supports (position-area: top) {
+  .ub-tooltip > [role="tooltip"], .ub-tooltip[data-align] > [role="tooltip"] { position: fixed; inset: auto; translate: none; margin-block: var(--space-1-5); position-area: top; position-try-fallbacks: flip-block; }
+  .ub-tooltip[data-align="start"] > [role="tooltip"] { position-area: top span-right; }
+  .ub-tooltip[data-align="end"] > [role="tooltip"] { position-area: top span-left; }
+  .ub-tooltip > [role="tooltip"]::after { inset-block: calc(var(--space-1-5) * -1); height: auto; z-index: -1; }
+}
+@keyframes ub-fade-in { from { opacity: 0; } }
 
-.ub-toast-region { position: fixed; z-index: var(--z-toast); left: 50%; bottom: var(--space-6); translate: -50% 0; display: grid; gap: var(--space-2); }
-.ub-toast { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); background: var(--color-ink); color: var(--color-ground); border-radius: var(--radius-control); font: var(--font-weight-medium) var(--text-sm) var(--font-ui); box-shadow: var(--shadow-overlay); animation: ub-toast-in var(--duration-base) var(--ease-out); }
-@keyframes ub-toast-in { from { opacity: 0; translate: 0 var(--space-2); } }
+/* ---------- toast ---------- */
+.ub-toast-region { position: fixed; z-index: var(--z-toast); inset: auto var(--space-4) var(--space-4) auto; width: min(var(--sheet-width), calc(100vw - var(--space-8))); display: flex; flex-direction: column; gap: var(--space-2); outline: none; pointer-events: none; }
+.ub-toast-region[data-position="bottom"] { right: 50%; translate: 50% 0; }
+.ub-toast-region[data-position="top"] { inset: var(--space-4) var(--space-4) auto auto; flex-direction: column-reverse; }
+.ub-toast { pointer-events: auto; position: relative; color: var(--color-ink); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); font: var(--text-sm) / var(--leading-snug) var(--font-ui); transform: translate(var(--toast-swipe-movement-x, 0), var(--toast-swipe-movement-y, 0)); transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
+.ub-toast[data-swiping] { transition: none; }
+.ub-toast[data-starting-style] { opacity: 0; transform: translateY(var(--space-3)); }
+.ub-toast[data-ending-style] { opacity: 0; }
+.ub-toast[data-limited] { display: none; }
+.ub-toast-content { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-0-5) var(--space-2-5); padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3); }
+.ub-toast-content > .ub-icon { grid-area: 1 / 1; margin-top: var(--space-px); }
+.ub-toast[data-type="success"] .ub-toast-content > .ub-icon { color: var(--color-up); }
+.ub-toast[data-type="warning"] .ub-toast-content > .ub-icon { color: var(--color-warn); }
+.ub-toast[data-type="error"] .ub-toast-content > .ub-icon { color: var(--color-down); }
+.ub-toast-text { grid-area: 1 / 2; display: grid; gap: var(--space-0-5); justify-items: start; overflow-wrap: anywhere; }
+.ub-toast-title { margin: 0; font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); }
+.ub-toast-desc { margin: 0; color: var(--color-ink-muted); }
+.ub-toast-action { margin-top: var(--space-1-5); }
+.ub-toast-close { grid-area: 1 / 3; margin-block: calc(var(--space-1) * -1); }
+@media (max-width: 640px) {
+  .ub-toast-region, .ub-toast-region[data-position="bottom"] { inset-inline: var(--space-4); width: auto; translate: none; }
+}
 }

@@ -1,0 +1,7 @@
+---
+// Long reading text: styles the plain HTML inside it (a Markdown <Content />, say) and leaves components alone.
+import "ui-baseline/css/text.css";
+interface Props { size?: "sm" | "md"; dropcap?: boolean; class?: string; [attr: string]: unknown }
+const { size = "md", dropcap, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-prose", cls]} data-size={size === "sm" ? "sm" : undefined} data-dropcap={dropcap ? "" : undefined} {...rest}><slot /></div>

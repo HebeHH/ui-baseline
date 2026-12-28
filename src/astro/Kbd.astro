@@ -1,0 +1,6 @@
+---
+import "ui-baseline/css/text.css";
+interface Props { keys?: string[]; class?: string; [attr: string]: unknown }
+const { keys, class: cls, ...rest } = Astro.props;
+---
+{keys ? <kbd class:list={["ub-keys", cls]} {...rest}>{keys.map((k) => <kbd class="ub-kbd">{k}</kbd>)}</kbd> : <kbd class:list={["ub-kbd", cls]} {...rest}><slot /></kbd>}

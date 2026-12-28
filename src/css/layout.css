@@ -1,64 +1,279 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
-/* ---------- page layouts on a 12-column grid ---------- */
-.ub-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-5); padding-block: var(--space-5); }
-.ub-span-3 { grid-column: span 3; } .ub-span-4 { grid-column: span 4; } .ub-span-5 { grid-column: span 5; } .ub-span-6 { grid-column: span 6; }
-.ub-span-7 { grid-column: span 7; } .ub-span-8 { grid-column: span 8; } .ub-span-9 { grid-column: span 9; } .ub-span-12 { grid-column: 1 / -1; }
+/*
+  layout.css: the grid, and the page layouts built on it.
+  In order: Grid and Cell · Stack and Cluster · key figures · Dashboard · Index · Article ·
+  Explorer · Stage · Split · Embed.
+
+  Two folding points everywhere: 980 (twelve columns become two halves) and 640 (one column).
+  Things that can sit in a narrow slot fold on their own width (@container); whole pages fold
+  on the window's (@media).
+*/
+
+/* ---------- Grid and Cell ---------- */
+.ub-grid-box { container-type: inline-size; }
+.ub-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(calc(var(--row, 0) * var(--space-16)), auto); gap: var(--space-5); }
+.ub-grid[data-gap="sm"] { gap: var(--space-3); }
+.ub-grid[data-gap="lg"] { gap: var(--space-8) var(--space-6); }
+/* reset on every child, so a grid inside a cell doesn't inherit that cell's size */
+:where(.ub-grid) > * { --span: 12; --mid: 12; --rows: 1; --start: auto; }
+.ub-grid > * { grid-column: var(--start) / span var(--span); grid-row: span var(--rows); }
+.ub-span-3 { --span: 3; --mid: 6; } .ub-span-4 { --span: 4; --mid: 6; } .ub-span-5 { --span: 5; --mid: 6; } .ub-span-6 { --span: 6; --mid: 6; }
+.ub-span-7 { --span: 7; } .ub-span-8 { --span: 8; } .ub-span-9 { --span: 9; } .ub-span-12 { --span: 12; }
+@container (max-width: 980px) { .ub-grid > * { grid-column: span var(--mid); grid-row: auto; } }
+@container (max-width: 640px) { .ub-grid > * { grid-column: 1 / -1; } }
+@media (max-width: 980px) { .ub-grid > * { grid-column: span var(--mid); grid-row: auto; } }
+@media (max-width: 640px) { .ub-grid > * { grid-column: 1 / -1; } }
+
+/* a cell is a column: heading, then content. Put data-grow on the part that should take the spare height */
+.ub-cell { display: flex; flex-direction: column; gap: var(--space-3); }
+.ub-cell > [data-grow] { flex: 1 1 auto; min-height: 0; }
+.ub-cell[data-weight] { --w: var(--border-width-control); --edge: var(--color-rule-strong); border-top: var(--w) solid var(--edge); padding-top: calc(var(--border-width-emphasis) - var(--w)); }
+.ub-cell[data-weight="lead"] { --w: var(--border-width-emphasis); }
+.ub-cell[data-weight="quiet"] { --w: var(--border-width-hair); --edge: var(--color-rule); }
+/* the invisible strut fixes where the title's baseline falls, so a big heading and the small one
+   beside it stand on the same line */
+.ub-cell-head { display: flex; align-items: baseline; gap: var(--space-3); }
+.ub-cell-head::before { content: ""; width: 0; height: var(--space-6); margin-right: calc(var(--space-3) * -1); }
+.ub-cell-head > .ub-heading > a { color: inherit; text-decoration: none; }
+.ub-cell-head > .ub-heading > a:hover { text-decoration: underline; text-underline-offset: 0.15em; }
+.ub-cell-head > span { margin-left: auto; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: right; }
+
+/* ---------- Stack, Cluster, even columns ---------- */
 .ub-stack { display: grid; gap: var(--space-3); align-content: start; }
-.ub-stack[data-gap="lg"] { gap: var(--space-5); }
+.ub-stack[data-gap="sm"] { gap: var(--space-1-5); }
+.ub-stack[data-gap="lg"] { gap: var(--space-6); }
 .ub-cluster { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.ub-cluster[data-gap="sm"] { gap: var(--space-1); }
+.ub-cluster[data-gap="lg"] { gap: var(--space-2) var(--space-5); }
+.ub-cluster[data-justify="between"] { justify-content: space-between; }
+.ub-cluster[data-justify="end"] { justify-content: flex-end; }
 .ub-cols-2, .ub-cols-3, .ub-cols-4 { display: grid; gap: var(--space-3); }
 .ub-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ub-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ub-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-/* article: contents rail, reading column, notes rail */
-.ub-layout-article { grid-template-areas: "toc toc body body body body body body side side side side"; }
-.ub-layout-article > .ub-toc { grid-area: toc; align-self: start; }
-.ub-layout-article > .ub-article-body { grid-area: body; display: grid; gap: var(--space-4); }
-.ub-layout-article > .ub-article-side { grid-area: side; display: grid; gap: var(--space-4); align-content: start; }
-/* explorer: filters rail and the main figure */
-.ub-layout-explorer { grid-template-areas: "rail rail rail main main main main main main main main main"; }
-.ub-layout-explorer > .ub-explorer-rail { grid-area: rail; display: grid; gap: var(--space-5); align-content: start; }
-.ub-layout-explorer > .ub-explorer-main { grid-area: main; display: grid; gap: var(--space-5); align-content: start; }
-
-@media (max-width: 980px) {
-  .ub-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: none !important; }
-  .ub-grid > * { grid-column: auto !important; grid-area: auto !important; }
-  .ub-layout-article > .ub-toc { display: none; }
-  .ub-cols-3, .ub-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+@media (max-width: 980px) { .ub-cols-3, .ub-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ub-cols-2, .ub-cols-3, .ub-cols-4 { grid-template-columns: minmax(0, 1fr); } }
 
-/* stage: one figure fills the screen (a Sankey, a map, a treemap).
-   Rows: masthead, a short title strip, the figure's toolbar, then the figure
-   and its docked side sheet sharing the rest of the viewport, then one source line.
-   <div class="ub-layout-stage">
-     <header class="ub-masthead ub-on-masthead" data-variant="compact">…</header>   (any rows above are fine)
-     <div class="ub-stage-head ub-wrap">title-block · legend</div>
-     <div class="ub-stage-tools ub-wrap"><div class="ub-toolbar" data-density="compact">…</div></div>
-     <div class="ub-stage-main ub-wrap"><figure class="ub-chart-frame" data-fill>…</figure><aside class="ub-sheet" data-docked hidden>…</aside></div>
-     <footer class="ub-stage-foot ub-wrap">source</footer>
-   </div> */
+/* ---------- key figures: one strip, the first figure bigger and in the look's colour ---------- */
+/* each figure draws the line on its left and top; the strip clips the ones on its own edge, so
+   the lines stay right however the strip wraps */
+.ub-key-figures { display: flex; flex-wrap: wrap; overflow: hidden; border-block: var(--border-width-feature) solid var(--color-rule-strong); }
+.ub-key-figures > div { flex: 1 1 calc(var(--space-16) * 2.1); display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-3); margin: calc(var(--border-width-hair) * -1) 0 0 calc(var(--border-width-hair) * -1); border: solid var(--color-rule); border-width: var(--border-width-hair) 0 0 var(--border-width-hair); }
+.ub-key-figures dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-key-figures dt > small { display: block; font-size: inherit; }
+.ub-key-figures dd { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); }
+.ub-key-figures > div:first-child { flex: 1.7 1 calc(var(--space-16) * 3.6); background: var(--color-feature-figure); padding-inline: var(--space-4); }
+.ub-key-figures > div:first-child dd { font-size: var(--text-3xl); color: var(--color-on-feature-figure); }
+.ub-key-figures > div:first-child dt { color: var(--color-on-feature-figure); }
+
+/* ---------- Dashboard ---------- */
+/*
+  One lead, about half the area, and four supporting slots that are never the same size:
+
+    lead lead lead lead lead lead lead lead | side side side side
+    lead lead lead lead lead lead lead lead | tall tall tall tall
+    small small small | wide wide wide wide wide | tall tall tall tall
+
+  Dashboard.astro works out --areas from the slots that are filled, so nothing leaves a hole.
+*/
+.ub-page-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: last baseline; gap: var(--space-2) var(--space-6); padding-block: var(--space-4) var(--space-3); }
+.ub-page-head > .ub-title-block:only-child { grid-column: 1 / -1; }
+.ub-page-head .ub-heading { max-width: none; }
+.ub-page-head .ub-dek { font-size: var(--text-base); }
+.ub-page-head-end { display: grid; gap: var(--space-2); justify-items: start; }
+@media (max-width: 980px) { .ub-page-head { grid-template-columns: minmax(0, 1fr); } }
+
+.ub-dash { container-type: inline-size; }
+.ub-dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--areas); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-5) var(--space-6); padding-top: var(--space-4); }
+.ub-dash-grid > * { display: grid; grid-area: var(--area); }
+.ub-dash-grid > [data-slot="lead"] { min-height: calc(var(--space-16) * 6.5); }
+@container (max-width: 980px) {
+  .ub-dash-grid { grid-template-areas: none; grid-template-rows: none; }
+  .ub-dash-grid > * { grid-area: auto; grid-column: 1 / -1; }
+  .ub-dash-grid > [data-slot="side"] { grid-column: span 7; }
+  .ub-dash-grid > [data-slot="small"] { grid-column: span 5; }
+  .ub-dash-grid[data-lone] > :is([data-slot="side"], [data-slot="small"]) { grid-column: 1 / -1; }
+}
+@container (max-width: 640px) {
+  .ub-dash-grid > :is([data-slot="side"], [data-slot="small"]) { grid-column: 1 / -1; }
+  .ub-dash-grid > [data-slot="lead"] { min-height: 0; }
+}
+
+/* ---------- Index: a front page or a gallery ---------- */
+/* one lead in the hero's colour, up to three seconds of falling size, then everything else as a
+   ruled list that can be scanned by line */
+.ub-index { container-type: inline-size; }
+.ub-index-lead > .ub-wrap { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+.ub-index-lead { border-bottom: var(--border-width-hero-base) solid var(--color-on-hero); }
+.ub-index-lead:not([data-visual]) > .ub-wrap { grid-template-columns: minmax(0, 1fr); }
+.ub-index-visual { position: relative; display: grid; min-height: calc(var(--space-16) * 5.5); }
+.ub-index-visual > .ub-print { position: absolute; inset: 0; aspect-ratio: auto; } /* a print fits the space; it must not set it */
+.ub-index-lead-copy { position: relative; display: grid; align-content: end; gap: var(--space-2); padding: var(--space-5) 0 var(--space-5) var(--space-6); }
+.ub-index-lead:not([data-visual]) .ub-index-lead-copy { padding-left: 0; }
+.ub-index-lead .ub-heading { font-size: var(--text-3xl); }
+.ub-index-lead .ub-dek { font-size: var(--text-base); }
+.ub-index-seconds { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: var(--space-6); padding-top: var(--space-5); }
+.ub-index-seconds[data-count="2"] { grid-template-columns: 7fr 5fr; }
+.ub-index-seconds[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.ub-index-item { position: relative; display: grid; align-content: start; gap: var(--space-1-5); }
+.ub-index-seconds > .ub-index-item { border-top: var(--border-width-control) solid var(--color-rule-strong); padding-top: var(--space-2); }
+.ub-index-seconds > .ub-index-item:nth-child(1) .ub-heading { font-size: var(--text-xl); }
+.ub-index-seconds > .ub-index-item:nth-child(2) .ub-heading { font-size: var(--text-lg); }
+.ub-index-item p { font: var(--text-sm) / var(--leading-normal) var(--font-body); color: var(--color-ink-muted); }
+.ub-index-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font: var(--text-xs) / var(--leading-snug) var(--font-data); color: var(--color-ink-faint); }
+/* the whole item is the link */
+.ub-index a.ub-index-link { color: inherit; text-decoration: none; }
+.ub-index a.ub-index-link::after { content: ""; position: absolute; inset: 0; }
+.ub-index a.ub-index-link:focus-visible { outline: none; }
+.ub-index :is(li, .ub-index-item, .ub-index-lead-copy):has(a.ub-index-link:hover) a.ub-index-link { text-decoration: underline; text-underline-offset: 0.15em; }
+.ub-index :is(li, .ub-index-item, .ub-index-lead-copy):has(a.ub-index-link:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+.ub-index-groups { display: grid; gap: var(--space-6); padding-top: var(--space-8); }
+.ub-index-group { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-2) var(--space-6); border-top: var(--border-width-section) solid var(--color-rule-strong); padding-top: var(--space-2); }
+.ub-index-group > ul { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) max-content max-content; column-gap: var(--space-5); list-style: none; }
+.ub-index-group > ul > li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding-block: var(--space-1-5); border-bottom: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
+.ub-index-group > ul > li:first-child { padding-top: 0; }
+.ub-index-group > ul > li > a { font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
+.ub-index-group > ul > li > span { color: var(--color-ink-muted); }
+.ub-index-group > ul > li > span[data-col] { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-index-group > ul > li > span[data-col="date"] { text-align: right; }
+@container (max-width: 980px) {
+  .ub-index-lead > .ub-wrap { grid-template-columns: minmax(0, 1fr); }
+  .ub-index-visual { min-height: calc(var(--space-16) * 4); }
+  .ub-index-lead-copy { padding: var(--space-3) 0 var(--space-4); }
+  .ub-index-seconds, .ub-index-seconds[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ub-index-seconds > .ub-index-item:first-child { grid-column: 1 / -1; }
+  .ub-index-group { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 640px) {
+  .ub-index-lead .ub-heading { font-size: var(--text-2xl); }
+  .ub-index-seconds, .ub-index-seconds[data-count="2"] { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .ub-index-group > ul { grid-template-columns: minmax(0, 1fr) max-content; }
+  .ub-index-group > ul > li > span:not([data-col]) { grid-column: 1 / -1; order: 1; }
+  .ub-index-group > ul > li > span[data-col="kind"] { display: none; }
+}
+
+/* ---------- Article ---------- */
+/*
+  Named columns: rail (contents) · body · notes. "wide" runs from the body's left edge across the
+  notes; "full" runs to both edges of the screen.
+    <figure data-width="wide"> or data-width="full"   breaks out of the reading column
+    <aside data-note>                                 a margin note beside the paragraph before it
+*/
+.ub-article-grid {
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(var(--layout-gutter), 1fr)
+    [rail-start] min(var(--rail-width), 18%) [rail-end] var(--space-8)
+    [body-start wide-start] minmax(0, calc(var(--space-16) * 10)) [body-end] var(--space-8)
+    [notes-start] min(calc(var(--space-16) * 4.5), 24%) [notes-end wide-end]
+    minmax(var(--layout-gutter), 1fr) [full-end];
+}
+.ub-article-head { align-items: last baseline; padding-block: var(--space-6) var(--space-4); }
+.ub-article-head > .ub-title-block { grid-column: wide; }
+.ub-article-head > .ub-article-meta { grid-column: rail; grid-row: 1; display: grid; gap: var(--space-0-5); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-article-body { position: relative; }
+/* laid over the grid instead of in it, so it can stay put for the whole length of the text without
+   holding a row; a full-width figure passes over it */
+.ub-article-rail { position: absolute; inset: 0; grid-column: rail; }
+.ub-article-main.ub-prose { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; max-width: none; padding-bottom: var(--space-8); }
+.ub-article-main > *, .ub-article-main > astro-island > * { grid-column: body; }
+.ub-article-main > * + astro-island > * { margin-top: var(--space-4); }
+.ub-article-main > [data-width="wide"] { grid-column: wide; margin-block: var(--space-6) var(--space-2); }
+.ub-article-main > [data-width="full"] { grid-column: full; position: relative; z-index: 1; background: var(--color-ground); margin-block: var(--space-6) var(--space-2); }
+.ub-article-main > [data-width="full"]:not(.ub-scrolly) > figcaption { width: 100%; max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
+.ub-article-main > [data-note], .ub-article-notes { font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+.ub-article-main > [data-note] { grid-column: notes; grid-row: span 2; align-self: start; padding-left: var(--space-3); border-left: var(--border-width-current) solid var(--color-accent); }
+/* last in the page's source, first in its column; it spans rows so the text doesn't wait for it */
+.ub-article-main > .ub-article-notes { grid-column: notes; grid-row: 1 / span 6; align-self: start; display: grid; gap: var(--space-4); margin-top: 0; }
+/* the block and margin notes want the same column; with both, the margin notes stay in the text */
+.ub-article-main:has(> .ub-article-notes) > [data-note] { grid-column: body; grid-row: auto; }
+.ub-article-body > .ub-toc-fold { display: none; }
+@media (max-width: 980px) {
+  .ub-article-grid { grid-template-columns: [full-start] var(--layout-gutter) [rail-start body-start wide-start notes-start] minmax(0, 1fr) [rail-end body-end wide-end notes-end] var(--layout-gutter) [full-end]; }
+  .ub-article-head { row-gap: var(--space-3); padding-top: var(--space-4); }
+  .ub-article-head > .ub-article-meta { grid-row: auto; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+  .ub-article-rail { display: none; }
+  .ub-article-body > .ub-toc-fold { display: block; grid-column: body; margin-bottom: var(--space-4); border-block: var(--border-width-hair) solid var(--color-rule-strong); }
+  .ub-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--size-control-lg); cursor: pointer; list-style: none; font: var(--font-weight-label) var(--text-label) / var(--leading-none) var(--font-label); }
+  .ub-toc-fold > summary::-webkit-details-marker { display: none; }
+  .ub-toc-fold[open] > summary .ub-icon { rotate: 180deg; }
+  .ub-toc-fold > .ub-toc { padding-bottom: var(--space-3); }
+  .ub-article-main > [data-note], .ub-article-main > .ub-article-notes { grid-row: auto; }
+  .ub-article-main > .ub-article-notes { margin-top: var(--space-6); padding-top: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); }
+}
+
+/* ---------- Explorer: filters, one figure, its table ---------- */
+.ub-explorer { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: start; padding-top: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-explorer-rail { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-6)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--space-0-5) var(--space-3) var(--space-0-5) var(--space-0-5); border-right: var(--border-width-hair) solid var(--color-rule); }
+.ub-explorer-filters { display: grid; gap: var(--space-4); }
+.ub-explorer-rail > .ub-explorer-toggle { display: none; }
+.ub-explorer-main { display: grid; gap: var(--space-5); align-content: start; }
+.ub-explorer-table { border-top: var(--border-width-section) solid var(--color-rule-strong); padding-top: var(--space-3); }
+.ub-explorer[data-arrange="beside"] .ub-explorer-main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-6); }
+.ub-explorer[data-arrange="beside"] .ub-explorer-table { border-top: 0; padding-top: 0; }
+.ub-explorer[data-arrange="beside"] .ub-explorer-summary { grid-column: 1 / -1; }
+.ub-explorer:not(:has(> .ub-explorer-rail)) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 980px) {
+  .ub-explorer, .ub-explorer[data-arrange="beside"] .ub-explorer-main { grid-template-columns: minmax(0, 1fr); }
+  .ub-explorer-rail { position: static; max-height: none; overflow: visible; padding: 0; border: 0; }
+  .ub-explorer-rail[data-live] > .ub-explorer-toggle { display: flex; width: 100%; justify-content: space-between; }
+  .ub-explorer-rail[data-live]:not([data-open]) > .ub-explorer-filters { display: none; }
+  .ub-explorer-filters { padding-top: var(--space-3); }
+}
+
+/* ---------- Stage: one figure fills the screen (a Sankey, a map, a treemap) ---------- */
+/* Rows: the way home, a short title strip, the figure's toolbar, then the figure and its docked
+   panel sharing the rest of the window, then one source line. */
 .ub-layout-stage { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--color-ground); color: var(--color-ink); overflow: hidden; }
 .ub-layout-stage > * { flex: none; }
 .ub-layout-stage > .ub-stage-main { flex: 1 1 auto; }
-.ub-layout-stage > .ub-wrap { max-width: none; width: 100%; }
-.ub-stage-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-6); padding-block: var(--space-3) var(--space-2); }
-.ub-stage-head .ub-heading { font-size: var(--text-xl); }
-.ub-stage-tools { padding-block: var(--space-2); border-block: var(--border-width-hair) solid var(--color-rule); }
-/* the chart and its side panel: the panel is a column flush with the page's right edge, from the
-   toolbar's rule to the footer's, so it reads as part of the page, not a box floating on it */
-.ub-stage-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 0; padding-block: 0; padding-inline-end: 0; min-height: 0; overflow: hidden; }
-.ub-stage-main:has(> .ub-sheet[data-docked]:not([hidden])) { grid-template-columns: minmax(0, 1fr) var(--sheet-width); }
-.ub-stage-main > .ub-chart-frame { min-height: 0; padding-block: var(--space-3); padding-inline-end: var(--layout-gutter); }
-.ub-stage-main > .ub-sheet[data-docked] { min-height: 0; }
-.ub-stage-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding-block: var(--space-2); border-top: var(--border-width-hair) solid var(--color-rule); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-layout-stage > .ub-wrap { max-width: none; }
+.ub-stage-head { display: flex; flex-wrap: wrap; align-items: last baseline; justify-content: space-between; gap: var(--space-1) var(--space-6); padding-block: var(--space-2); }
+.ub-stage-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0-5) var(--space-4); }
+.ub-stage-title > p { font: var(--text-sm) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-stage-head .ub-heading { font-size: var(--text-lg); }
+.ub-stage-tools { padding-block: var(--space-1-5); border-block: var(--border-width-hair) solid var(--color-rule); }
+/* The panel is a column flush with the page's right edge, from the toolbar's rule to the footer's, so
+   it reads as part of the page and not a box floating on it. Its column is as wide as what is in it:
+   nothing while the panel is hidden. */
+.ub-stage-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); padding: 0; min-height: 0; overflow: hidden; }
+.ub-stage-figure { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; padding: var(--space-2) var(--layout-gutter); }
+.ub-stage-panel { min-height: 0; }
+/* a figure and its panel from one island: the panel still reaches the edge of the screen */
+.ub-stage-figure:has(> .ub-docked, > astro-island > .ub-docked) { padding: 0 0 0 var(--layout-gutter); }
+.ub-stage-main .ub-chart-frame { min-height: 0; }
+.ub-stage-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-0-5) var(--space-4); padding-block: var(--space-1-5); border-top: var(--border-width-hair) solid var(--color-rule); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-stage-foot a { color: var(--color-link); }
 @media (max-width: 980px) {
   .ub-layout-stage { height: auto; min-height: 100dvh; overflow: visible; }
-  .ub-layout-stage > .ub-stage-main { min-height: calc(var(--space-16) * 8); }
-  .ub-stage-main, .ub-stage-main:has(> .ub-sheet[data-docked]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .ub-layout-stage > .ub-stage-main { min-height: calc(var(--space-16) * 7); }
+  .ub-stage-main { grid-template-columns: minmax(0, 1fr); }
+  .ub-stage-panel { position: static; height: 0; } /* the panel itself lies over the figure (overlay.css) */
 }
 
+/* ---------- Split: two halves to compare ---------- */
+/* Title, figure and note are shared rows, so both figures start and end on the same lines. The second
+   half stands on the panel tone, out to the edge of the screen. */
+.ub-split { --left: 1; --right: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; border-block: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-split[data-ratio="lead"] { --left: 6 / 7; --right: 6 / 5; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+/* 100% here is the half's own width; the sum puts its outer edge on the page's margin */
+.ub-split-half { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--space-3); padding-block: var(--space-4); }
+.ub-split-half:first-child { padding-inline: max(var(--layout-gutter), calc(100% * var(--left) - var(--layout-max) / 2 + var(--layout-gutter))) var(--space-6); }
+.ub-split-half:last-child { padding-inline: var(--space-6) max(var(--layout-gutter), calc(100% * var(--right) - var(--layout-max) / 2 + var(--layout-gutter))); }
+.ub-split-half > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+.ub-split-half > header > b { font: var(--font-weight-figure) var(--text-2xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-split-half > header > p { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-ink-muted); max-width: var(--measure-narrow); }
+.ub-split-figure { display: grid; min-height: 0; }
+.ub-split-note { font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); max-width: var(--measure-narrow); }
+@media (max-width: 640px) {
+  .ub-split, .ub-split[data-ratio="lead"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .ub-split-half:is(:first-child, :last-child) { grid-row: auto; grid-template-rows: none; padding-inline: var(--layout-gutter); }
+}
+
+/* ---------- Embed: a figure alone in someone else's page ---------- */
+.ub-embed { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--color-ground); }
+.ub-embed-figure { display: grid; padding: var(--space-3) var(--space-3) var(--space-2); }
+.ub-embed .ub-escape { padding-inline: var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); }
 }

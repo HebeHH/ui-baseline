@@ -1,0 +1,8 @@
+---
+import "ui-baseline/css/card.css";
+import { series as seriesColor } from "../lib/chart-theme";
+interface Props { series?: number; color?: string; shape?: "square" | "dot" | "line"; class?: string }
+const { series, color, shape = "square", class: cls } = Astro.props;
+const swatch = color ?? (series === undefined ? undefined : seriesColor(series));
+---
+<span aria-hidden="true" class:list={["ub-swatch", cls]} data-shape={shape === "square" ? undefined : shape} style={swatch ? `--swatch: ${swatch}` : undefined}></span>

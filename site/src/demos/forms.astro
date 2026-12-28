@@ -1,0 +1,112 @@
+---
+export const title = "Forms";
+import Demo from "../components/Demo.astro";
+import budget from "../data/sg-budget.json";
+import "ui-baseline/css/toolbar.css";
+import Field from "ui-baseline/astro/Field.astro";
+import StaticInput from "ui-baseline/astro/Input.astro";
+import StaticSelect from "ui-baseline/astro/NativeSelect.astro";
+import StaticCheckbox from "ui-baseline/astro/Checkbox.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import { IconButton, ButtonGroup } from "ui-baseline/ui/button";
+import { Fieldset, FieldGroup } from "ui-baseline/ui/field";
+import { Input, InputGroup, SearchInput, Textarea } from "ui-baseline/ui/input";
+import { NumberField } from "ui-baseline/ui/number-field";
+import { NativeSelect, Select } from "ui-baseline/ui/select";
+import { Checkbox, CheckboxGroup } from "ui-baseline/ui/checkbox";
+import { RadioGroup } from "ui-baseline/ui/radio-group";
+import { Switch } from "ui-baseline/ui/switch";
+import { Toggle, ToggleGroup } from "ui-baseline/ui/toggle";
+import { Slider, StepSlider } from "ui-baseline/ui/slider";
+import { DateRangePicker } from "ui-baseline/ui/date-picker";
+import { Combobox } from "ui-baseline/ui/combobox";
+import { MultiSelect } from "ui-baseline/ui/multi-select";
+
+const ministries = (budget.spending as Array<[string, string | null, string, number]>).filter(([, parent]) => parent === "sp:s").map(([value, , label]) => ({ value, label }));
+const sectors = budget.sectors.map((s, i) => ({ value: s.id, label: s.label, swatch: i }));
+const years = ["2026/27", "2025/26", "2024/25", "2023/24"].map((y) => ({ value: y, label: `FY${y}` }));
+const codes = [["NZ", "New Zealand", "+64"], ["SG", "Singapore", "+65"], ["AU", "Australia", "+61"], ["NL", "Netherlands", "+31"], ["GB", "United Kingdom", "+44"]].map(([value, name, code]) => ({ value, label: `${name} ${code}`, short: code }));
+const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", "NZ$"], ["USD", "US dollar", "US$"], ["EUR", "Euro", "€"]].map(([value, name, sign]) => ({ value, label: `${name} (${sign})`, short: sign }));
+---
+<Demo title="Three big controls" from="ui/select · ui/date-picker · ui/input"><Fragment slot="note">size="lg" for the one question a page opens with. Everything else on the page stays at the normal size.</Fragment>
+  <FieldGroup>
+    <NativeSelect client:visible label="Whose budget" size="lg" options={["Singapore", "New Zealand", "Netherlands", "United Kingdom"]} />
+    <DateRangePicker client:visible label="Which year" size="lg" defaultValue={["2026-04-01", "2027-03-31"]} presets={[{ label: "FY2025/26", from: "2025-04-01", to: "2026-03-31" }, { label: "FY2026/27", from: "2026-04-01", to: "2027-03-31" }]} />
+    <InputGroup client:visible label="Your income" size="lg" numeric inputMode="numeric" defaultValue="68,000" suffix="a year" select={{ label: "Currency", options: money, defaultValue: "SGD" }} />
+  </FieldGroup>
+</Demo>
+<Demo title="Crowded toolbar" from="css/toolbar · compact"><Fragment slot="note">Twelve controls at compact density. They share one box and one height, so they line up. It wraps when it has to.</Fragment>
+  <div class="ub-toolbar" data-density="compact" role="toolbar" aria-label="Chart controls">
+    <div class="ub-toolbar-group" style="flex: 1 1 calc(var(--space-16) * 3)"><Combobox client:visible label="Find a ministry" labelHidden mode="jump" shortcut="/" options={ministries} /></div>
+    <div class="ub-toolbar-group" style="flex: 1 1 calc(var(--space-16) * 3)"><MultiSelect client:visible label="Ministries" labelHidden noun="ministries" options={ministries} defaultValue={["sp:h-O", "sp:h-K", "sp:h-W"]} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.25)"><MultiSelect client:visible label="Sectors" labelHidden noun="sectors" summary="count" options={sectors} defaultValue={["social", "economic"]} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.25)"><NativeSelect client:visible label="Year" inline options={years} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.75)"><Select client:visible label="Sort by" inline options={["Largest first", "Smallest first", "A to Z"]} defaultValue="Largest first" /></div>
+    <div class="ub-toolbar-group"><ToggleGroup client:visible label="View" labelHidden options={[{ value: "flow", label: "Flow", icon: "flow" }, { value: "chart", label: "Bars", icon: "chart" }, { value: "table", label: "Table", icon: "table" }]} iconOnly /></div>
+    <div class="ub-toolbar-group"><ToggleGroup client:visible label="Per" labelHidden options={["Total", "Per person"]} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 1.75)"><NumberField client:visible label="Smallest to show, in millions" labelHidden defaultValue={50} min={0} step={10} suffix="m" /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 3)"><Slider client:visible label="Rows to show" labelHidden min={5} max={50} step={5} defaultValue={20} /></div>
+    <div class="ub-toolbar-group"><Switch client:visible label="Labels" defaultValue /></div>
+    <div class="ub-toolbar-end"><Toggle client:visible label="Only changes" /><ButtonGroup joined label="Zoom"><IconButton icon="minus" label="Zoom out" variant="default" /><IconButton icon="plus" label="Zoom in" variant="default" /></ButtonGroup><Button icon="download" variant="default">CSV</Button></div>
+  </div>
+</Demo>
+<Demo title="Text fields" from="ui/input · ui/field"><Fragment slot="note">Label above, hint below. An error replaces the hint and says what to do.</Fragment>
+  <FieldGroup>
+    <Input client:visible label="Agency" hint="As it is written in the Estimates" defaultValue="Land Transport Authority" />
+    <Input client:visible label="Work email" type="email" defaultValue="name@agency" error="Add the part after the dot, such as .gov.sg" />
+    <SearchInput client:visible label="Search line items" defaultValue="polytechnic" />
+    <Input client:visible label="Reference" defaultValue="Cmd. 4 of 2026" disabled hint="Set by the publisher" />
+  </FieldGroup>
+  <Textarea client:visible label="What does this figure leave out?" placeholder="Statutory board spending paid from fees, for example" />
+</Demo>
+<Demo title="Joined inputs" from="ui/input InputGroup"><Fragment slot="note">A unit, a currency or a country code that belongs to the value. The closed box shows the short form; the open list has the full name.</Fragment>
+  <FieldGroup>
+    <InputGroup client:visible label="Phone" type="tel" placeholder="21 123 4567" select={{ label: "Country code", options: codes, defaultValue: "NZ" }} />
+    <InputGroup client:visible label="Amount" numeric inputMode="decimal" defaultValue="22.5" suffix="billion" select={{ label: "Currency", options: money, defaultValue: "SGD" }} />
+    <InputGroup client:visible label="Share of spending" numeric inputMode="decimal" defaultValue="16.4" suffix="%" />
+    <InputGroup client:visible label="Source" type="url" prefix="https://" defaultValue="www.mof.gov.sg" />
+  </FieldGroup>
+</Demo>
+<Demo title="Number field" from="ui/number-field"><Fragment slot="note">Arrows step it, Shift steps by ten, and typed commas are understood.</Fragment>
+  <FieldGroup>
+    <NumberField client:visible label="Top rows" defaultValue={20} min={5} max={50} step={5} />
+    <NumberField client:visible label="Smallest amount" prefix="S$" suffix="m" defaultValue={1250} step={50} min={0} />
+    <NumberField client:visible label="Growth" suffix="%" defaultValue={2.4} step={0.1} format={{ maximumFractionDigits: 1 }} steppers={false} hint="Without the buttons" />
+  </FieldGroup>
+</Demo>
+<Demo title="Checkbox, radio, switch" from="ui/checkbox · ui/radio-group · ui/switch"><Fragment slot="note">Checkbox goes with a form. Switch applies at once. Radios are for choices that need reading.</Fragment>
+  <FieldGroup>
+    <CheckboxGroup client:visible label="Sectors" options={sectors} all="All sectors" defaultValue={["social", "economic"]} />
+    <RadioGroup client:visible label="What counts as spending" defaultValue="both" options={[{ value: "both", label: "Operating and development", hint: "What the Estimates call total expenditure" }, { value: "op", label: "Operating only", hint: "Salaries, grants and running costs" }, { value: "dev", label: "Development only", hint: "Building and buying things that last" }]} />
+    <Fieldset label="On the chart">
+      <Switch client:visible label="Labels" end defaultValue /><Switch client:visible label="Transfers and top-ups" hint="S$21.7bn into funds" end /><Switch client:visible label="Household spending" hint="Not in this budget" end disabled />
+      <Checkbox client:visible label="Remember this view" hint="In this browser only" />
+    </Fieldset>
+  </FieldGroup>
+</Demo>
+<Demo title="Toggle and toggle group" from="ui/toggle"><Fragment slot="note">Two to five short words. One of them, or with multiple any of them.</Fragment>
+  <div class="demo-row"><ToggleGroup client:visible label="View" labelHidden options={[{ value: "flow", label: "Flow", icon: "flow" }, { value: "tree", label: "Treemap", icon: "treemap" }, { value: "table", label: "Table", icon: "table" }]} /><ToggleGroup client:visible label="Show" labelHidden multiple options={["Labels", "Grid", "Totals"]} defaultValue={["Labels"]} /><ToggleGroup client:visible label="Size" labelHidden size="sm" options={["Total", "Per person", "Share"]} /><Toggle client:visible label="Only changes" icon="filter" variant="default" defaultValue /></div>
+</Demo>
+<Demo title="Slider" from="ui/slider"><Fragment slot="note">For when roughly right will do. The readout keeps its width, so the track doesn't move as you drag.</Fragment>
+  <FieldGroup>
+    <Slider client:visible label="Raise GST to" min={7} max={15} step={0.5} defaultValue={9} format={{ kind: "percent", digits: 1 }} scale={[7, 9, 11, 13, 15]} />
+    <Slider client:visible label="Years" range min={2015} max={2026} defaultValue={[2018, 2024]} format={{ kind: "year" }} scale />
+    <Slider client:visible label="Programme size" range min={0} max={25} step={0.5} defaultValue={[1, 12]} format={{ kind: "money", symbol: "S$" }} scale />
+  </FieldGroup>
+</Demo>
+<Demo title="Step slider" from="ui/slider StepSlider"><Fragment slot="note">An ordered scale, in words or faces. Nothing is chosen until they choose.</Fragment>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 5)), 1fr)); gap: var(--space-6)">
+    <StepSlider client:visible label="Is this ministry's budget about right?" defaultValue="same" options={[{ value: "much-less", label: "Far too much" }, { value: "less", label: "Too much" }, { value: "same", label: "About right" }, { value: "more", label: "Too little" }, { value: "much-more", label: "Far too little" }]} />
+    <StepSlider client:visible label="How do you feel about it?" labels="ends" defaultValue="4" options={[{ value: "1", label: "Furious", glyph: "😡" }, { value: "2", label: "Unhappy", glyph: "🙁" }, { value: "3", label: "Neither", glyph: "😐" }, { value: "4", label: "Pleased", glyph: "🙂" }, { value: "5", label: "Delighted", glyph: "😍" }]} />
+  </div>
+</Demo>
+<Demo title="Plain form, no JavaScript" from="astro/Field · Input · NativeSelect · Checkbox"><Fragment slot="note">The same look in .astro components, for forms that only need to post.</Fragment>
+  <form class="ub-field-group" action="#plain-form-no-javascript">
+    <StaticInput label="Name" name="who" autocomplete="name" note="Optional" />
+    <StaticInput label="Donation" name="gift" prefix="S$" numeric inputmode="numeric" value="25" />
+    <StaticSelect label="Send me" name="freq" options={["Every budget", "Once a year", "Corrections only"]} hint="You can stop at any time" />
+    <Field label="Budget day" id="budget-day"><input class="ub-input" type="date" id="budget-day" name="day" value="2026-02-12" /></Field>
+    <div class="ub-check-list"><StaticCheckbox label="Also send the data file" name="csv" checked /><StaticCheckbox type="switch" label="Plain text only" name="plain" /></div>
+    <div style="align-self: end"><Button variant="primary" type="submit">Sign up</Button></div>
+  </form>
+</Demo>

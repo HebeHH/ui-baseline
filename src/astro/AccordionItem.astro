@@ -1,0 +1,18 @@
+---
+import "ui-baseline/css/accordion.css";
+import Icon from "./Icon.astro";
+interface Props {
+  title: string;
+  /** A quiet figure or note at the end of the row. */
+  hint?: string;
+  open?: boolean;
+  /** Items with the same name close each other. */
+  name?: string;
+  class?: string;
+}
+const { title, hint, open, name, class: cls } = Astro.props;
+---
+<details class:list={["ub-disclosure", cls]} open={open} name={name}>
+  <summary><span class="ub-accordion-title">{title}</span>{hint && <span class="ub-disclosure-hint">{hint}</span>}<Icon name="chevron-down" /></summary>
+  <div class="ub-disclosure-body"><slot /></div>
+</details>

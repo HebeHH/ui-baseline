@@ -1,0 +1,59 @@
+---
+// A front page or gallery without the page around it. The order you give is the ranking: one lead with its
+// picture or chart, up to three seconds of falling size, then the rest as lines under group headings.
+//   slots: visual (the lead's picture or chart)
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+import { filled } from "./slots";
+export interface IndexItem {
+  title: string;
+  href: string;
+  dek?: string;
+  /** "Story", "Data", "Explorer" */
+  kind?: string;
+  date?: string;
+}
+export interface IndexGroup { title: string; items: IndexItem[] }
+interface Props { lead?: IndexItem; seconds?: IndexItem[]; groups?: IndexGroup[]; width?: "full" }
+const { lead, seconds = [], groups = [], width } = Astro.props;
+const { visual } = await filled(Astro.slots, "visual");
+---
+<div class="ub-index">
+  {lead && (
+    <section class="ub-index-lead ub-on-hero" data-visual={visual ? "" : undefined}>
+      <div class="ub-wrap" data-width={width}>
+        {visual && <div class="ub-index-visual"><Fragment set:html={visual} /></div>}
+        <div class="ub-index-lead-copy">
+          <h2 class="ub-heading"><a class="ub-index-link" href={lead.href}>{lead.title}</a></h2>
+          {lead.dek && <p class="ub-dek">{lead.dek}</p>}
+          {(lead.kind || lead.date) && <p class="ub-index-meta">{lead.kind && <span>{lead.kind}</span>}{lead.date && <span>{lead.date}</span>}</p>}
+        </div>
+      </div>
+    </section>
+  )}
+  <div class="ub-wrap" data-width={width}>
+    {seconds.length > 0 && (
+      <div class="ub-index-seconds" data-count={Math.min(3, seconds.length)}>
+        {seconds.slice(0, 3).map((s) => (
+          <article class="ub-index-item">
+            <h2 class="ub-heading" data-size="card"><a class="ub-index-link" href={s.href}>{s.title}</a></h2>
+            {s.dek && <p>{s.dek}</p>}
+            {(s.kind || s.date) && <p class="ub-index-meta">{s.kind && <span>{s.kind}</span>}{s.date && <span>{s.date}</span>}</p>}
+          </article>
+        ))}
+      </div>
+    )}
+    {groups.length > 0 && (
+      <div class="ub-index-groups">
+        {groups.map((g) => (
+          <section class="ub-index-group">
+            <h2 class="ub-heading" data-size="section">{g.title}</h2>
+            <ul>{g.items.map((i) => <li><a class="ub-index-link" href={i.href}>{i.title}</a><span>{i.dek}</span><span data-col="kind">{i.kind}</span><span data-col="date">{i.date}</span></li>)}</ul>
+          </section>
+        ))}
+      </div>
+    )}
+    <slot />
+  </div>
+</div>

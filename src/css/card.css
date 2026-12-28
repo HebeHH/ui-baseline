@@ -1,72 +1,102 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/card.css: Card, Stat, Callout, Disclosure, Tag and Chip.
+  css/card.css: Card, Stat, Delta, Tag, Chip and Swatch. (Alert and Callout are in alert.css.)
 
-  <article class="ub-card" data-variant="panel|story|quiet">
+  <article class="ub-card" data-variant="panel|story|quiet" data-pad="tight|none">
     panel  boxed surface: figures, filters, tables
     story  no box, a heavy top rule: story teasers in a grid
-    quiet  sunk fill, no border: secondary panels, empty states
-  A whole-card link: put .ub-card-link on the title's <a>; the card becomes clickable.
+    quiet  sunk fill, no border: secondary panels
+  Inside, in this order, all optional: .ub-card-media, .ub-card-header, .ub-card-body, .ub-card-footer.
+  A whole-card link: put .ub-card-link on the title's <a>. Other links and buttons in the card stay on top of it.
 */
-.ub-card { position: relative; display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); }
-.ub-card[data-variant="story"] { background: transparent; border: 0; border-top: var(--border-width-emphasis) solid var(--color-rule-strong); border-radius: 0; padding: var(--space-3) 0 0; }
+.ub-card { --card-pad: var(--space-3); position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--card-pad); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.ub-card[data-variant="story"] { background: transparent; border: 0; border-top: var(--border-width-emphasis) solid var(--color-rule-strong); border-radius: 0; padding: var(--space-2) 0 0; }
 .ub-card[data-variant="quiet"] { background: var(--color-surface-sunk); border-color: transparent; }
-.ub-card[data-pad="tight"] { padding: var(--space-3); }
-.ub-card[data-pad="none"] { padding: 0; overflow: hidden; }
+.ub-card[data-pad="tight"] { --card-pad: var(--space-2); gap: var(--space-1-5); }
+.ub-card[data-pad="roomy"] { --card-pad: var(--space-4); gap: var(--space-3); }
+/* none: a table or map runs to the edges; the words keep their inset */
+.ub-card[data-pad="none"] { padding: 0; gap: 0; overflow: hidden; }
+.ub-card[data-pad="none"] :is(.ub-card-header, .ub-card-footer) { padding: var(--space-2) var(--card-pad); }
+.ub-card-header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.ub-card-titles { display: grid; gap: var(--space-0-5); flex: 1 1 auto; }
+.ub-card-description { font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); text-wrap: pretty; }
+.ub-card-actions { flex: none; display: flex; gap: var(--gap-control); align-items: center; }
+.ub-card-body { display: grid; gap: var(--space-2); align-content: start; font-size: var(--text-sm); line-height: var(--leading-normal); }
+.ub-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-top: auto; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-card-footer a { color: var(--color-link); text-underline-offset: 0.18em; }
+/* media bleeds to the edge of a boxed card */
+.ub-card-media { margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); overflow: hidden; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.ub-card:is([data-pad="none"], [data-variant="story"]) .ub-card-media { margin: 0; border-radius: 0; }
+.ub-card[data-variant="story"] .ub-card-media { border: 0; }
 .ub-card-link { color: inherit; text-decoration: none; }
 .ub-card-link::after { content: ""; position: absolute; inset: 0; }
-.ub-card:has(.ub-card-link:hover) .ub-heading { text-decoration: underline; text-underline-offset: 0.15em; }
+.ub-card:has(.ub-card-link) :is(.ub-card-actions, .ub-card-footer a, .ub-card-body :is(a, button)) { position: relative; z-index: 1; }
+.ub-card:has(.ub-card-link:hover) .ub-heading { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
 .ub-card:has(.ub-card-link:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
 .ub-card-link:focus-visible { outline: none; }
 
-/* stat: label, value, unit, change */
+/*
+  stat: the key figure. Label, figure with its unit, change with what it is compared to.
+  sm 17 · md 21 · lg 32 · hero 40. A small chart can sit to the right of the figure.
+*/
 .ub-stat { display: grid; gap: var(--space-1); align-content: start; }
 .ub-stat-label { font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-stat-value { font: var(--font-weight-figure) var(--text-xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); }
-.ub-stat-value small { font: var(--font-weight-medium) var(--text-xs) var(--font-ui); margin-left: var(--space-1); letter-spacing: 0; }
-.ub-stat[data-size="hero"] .ub-stat-value { font-size: var(--text-4xl); }
+.ub-stat-figure { display: flex; align-items: end; gap: var(--space-1) var(--space-3); }
+.ub-stat-value { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); white-space: nowrap; }
+.ub-stat-value small { font: var(--font-weight-medium) var(--text-xs) / var(--leading-none) var(--font-ui); margin-left: var(--space-1); letter-spacing: 0; }
 .ub-stat[data-size="sm"] .ub-stat-value { font-size: var(--text-md); }
+.ub-stat[data-size="lg"] .ub-stat-value { font-size: var(--text-2xl); }
+.ub-stat[data-size="hero"] .ub-stat-value { font-size: var(--text-3xl); }
+.ub-stat:is([data-size="lg"], [data-size="hero"]) .ub-stat-value small { font-size: var(--text-sm); }
 .ub-stat[data-emphasis] .ub-stat-value { justify-self: start; background: var(--color-accent); color: var(--color-on-accent); padding: var(--space-0-5) var(--space-1-5); }
-.ub-delta { font: var(--font-weight-semibold) var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); white-space: nowrap; }
-.ub-delta[data-dir="up"] { color: var(--color-up); }
-.ub-delta[data-dir="down"] { color: var(--color-down); }
-.ub-delta[data-dir="up"]::before { content: "▲ "; }
-.ub-delta[data-dir="down"]::before { content: "▼ "; }
+.ub-stat-chart { flex: 1 1 auto; max-width: calc(var(--space-16) * 2); color: var(--color-ink-muted); }
+.ub-stat-change, .ub-stat-note { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-wrap: pretty; }
+/* the sign says which way; colour only when the page says which way is good, because more spending is neither */
+.ub-delta { font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); white-space: nowrap; color: var(--color-ink); }
+.ub-delta[data-sense="good"] { color: var(--color-up); }
+.ub-delta[data-sense="bad"] { color: var(--color-down); }
 .ub-delta[data-dir="flat"] { color: var(--color-ink-muted); }
 
-/* callout / note: a remark beside or inside reading text */
-.ub-callout { display: grid; gap: var(--space-1); padding: var(--space-0-5) 0 var(--space-0-5) var(--space-3); border-left: var(--border-width-current) solid var(--color-accent); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
-.ub-callout > strong:first-child { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
-.ub-callout[data-tone="warn"] { border-left-color: var(--color-warn); }
-.ub-callout[data-tone="boxed"] { background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule); border-left: var(--border-width-current) solid var(--color-accent); padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); }
+/*
+  stat row: ruled, not boxed. The first figure leads; the rest follow at a smaller size.
+  The first column of every line hangs outside the clip, so hairlines only show between figures.
+*/
+.ub-stat-row { overflow: clip; padding-block: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-stat-row-items { display: flex; flex-wrap: wrap; gap: var(--space-3) 0; margin-inline-start: calc((var(--space-4) + var(--border-width-hair)) * -1); }
+.ub-stat-row .ub-stat { flex: 1 1 calc(var(--space-16) * 2.25); padding-inline: var(--space-4); border-inline-start: var(--border-width-hair) solid var(--color-rule); }
+.ub-stat-row[data-lead] .ub-stat[data-size="lg"] { flex: 2 1 calc(var(--space-16) * 4); }
+/* small figures sit on the lead figure's baseline while they share a line */
+.ub-stat-row[data-lead] .ub-stat-figure { min-height: var(--text-2xl); }
+@media (max-width: 640px) {
+  .ub-stat-row[data-lead] .ub-stat[data-size="lg"] { flex-basis: 100%; }
+  .ub-stat-row[data-lead] .ub-stat:not([data-size="lg"]) .ub-stat-figure { min-height: 0; }
+}
 
-/* disclosure: an expandable section built on <details> */
-.ub-disclosure { border-top: var(--border-width-hair) solid var(--color-rule); }
-.ub-disclosure:last-of-type { border-bottom: var(--border-width-hair) solid var(--color-rule); }
-.ub-disclosure > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control-lg); cursor: pointer; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
-.ub-disclosure > summary::-webkit-details-marker { display: none; }
-.ub-disclosure > summary .ub-icon { transition: transform var(--duration-base) var(--ease-out); }
-.ub-disclosure[open] > summary .ub-icon { transform: rotate(180deg); }
-.ub-disclosure > .ub-disclosure-body { padding: 0 0 var(--space-4); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-ink-muted); }
-.ub-disclosure > summary .ub-disclosure-hint { margin-left: auto; font: var(--text-xs) var(--font-ui); color: var(--color-ink-faint); }
 
-/* tag: static label (content kind, status). chip: a pressable filter. */
+/* tag: a static label (kind, status). chip: a filter you press. Both squared off by the look, never pills. */
 .ub-tag, .ub-chip {
   display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: var(--size-control-sm);
-  padding: 0 var(--space-2-5);
-  border: var(--border-width-hair) solid var(--color-rule-strong);
+  border: var(--border-width-hair) solid var(--color-rule);
   border-radius: var(--radius-chip);
-  font: var(--font-weight-medium) var(--text-xs) / var(--leading-none) var(--font-ui);
+  font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui);
   white-space: nowrap;
   background: transparent;
 }
-.ub-tag { min-height: auto; padding: var(--space-1) var(--space-2); border-color: var(--color-rule); color: var(--color-ink-muted); }
+.ub-tag { padding: 0 var(--space-1-5); color: var(--color-ink-muted); vertical-align: baseline; }
+.ub-tag .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 .ub-tag[data-tone="accent"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .ub-tag[data-tone="ink"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-ground); }
+.ub-tag[data-tone="up"] { border-color: currentColor; color: var(--color-up); }
+.ub-tag[data-tone="down"] { border-color: currentColor; color: var(--color-down); }
+.ub-tag[data-tone="warn"] { border-color: currentColor; color: var(--color-warn); }
+.ub-chip { min-height: var(--size-control-sm); padding: 0 var(--space-2-5); gap: var(--space-1-5); border-color: var(--color-rule-strong); color: var(--color-ink); font-size: var(--text-control); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
 .ub-chip:hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
-.ub-chip[aria-pressed="true"] { background: var(--color-selected); color: var(--color-on-selected); border-color: var(--color-selected); }
+.ub-chip:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])) { background: var(--color-selected); color: var(--color-on-selected); border-color: var(--color-selected); }
+.ub-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+/* on the dark fill a series swatch would lose its edge */
+.ub-chip[aria-pressed="true"] .ub-swatch { outline: var(--border-width-hair) solid var(--color-on-selected); }
+.ub-chip-count { font-family: var(--font-data); font-variant-numeric: var(--numeric); opacity: 0.75; }
 .ub-chip-row { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .ub-swatch { display: inline-block; flex: none; width: var(--size-swatch); height: var(--size-swatch); background: var(--swatch, currentColor); border-radius: var(--radius-bar); }
 .ub-swatch[data-shape="dot"] { border-radius: var(--radius-round); }

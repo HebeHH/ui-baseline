@@ -1,0 +1,11 @@
+---
+// A picture, print or stage with a caption and credit. Give `src`, or put anything inside. For charts, use the chart frame.
+import "ui-baseline/css/figure.css";
+interface Props { src?: string; alt?: string; width?: number; height?: number; caption?: string; credit?: string; framed?: boolean; class?: string; [attr: string]: unknown }
+const { src, alt = "", width, height, caption, credit, framed, class: cls, ...rest } = Astro.props;
+const hasCaption = caption || Astro.slots.has("caption");
+---
+<figure class:list={["ub-figure", cls]} data-framed={framed ? "" : undefined} {...rest}>
+  <div class="ub-figure-media">{src && <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />}<slot /></div>
+  {(hasCaption || credit) && <figcaption>{hasCaption && <span class="ub-figure-caption">{caption}<slot name="caption" /></span>}{credit && <span class="ub-figure-credit">{credit}</span>}</figcaption>}
+</figure>

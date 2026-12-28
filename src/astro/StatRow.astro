@@ -1,0 +1,14 @@
+---
+// Figures in a ruled row, the first one leading. Give `items`, or Stat children with size="lg" on the lead.
+import "ui-baseline/css/card.css";
+import type { FormatSpec } from "../lib/format";
+import Stat from "./Stat.astro";
+interface Props {
+  items?: { label: string; value: number | string; format?: FormatSpec; unit?: string; change?: number | string; basis?: string; good?: "up" | "down"; note?: string }[];
+  lead?: boolean; class?: string; [attr: string]: unknown;
+}
+const { items, lead = true, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-stat-row", cls]} data-lead={lead ? "" : undefined} {...rest}>
+  <div class="ub-stat-row-items">{items?.map((s, i) => <Stat {...s} size={lead && i === 0 ? "lg" : "md"} />)}<slot /></div>
+</div>

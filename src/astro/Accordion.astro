@@ -1,0 +1,18 @@
+---
+/**
+ * Sections that open in place, on <details>: no JavaScript, and the browser's
+ * find-in-page opens the right one. Give it items, or put AccordionItems in it.
+ * exclusive: opening one closes the others (they share a name).
+ */
+import AccordionItem from "./AccordionItem.astro";
+interface Props {
+  items?: { title: string; hint?: string; text: string; open?: boolean }[];
+  /** With items: only one open at a time. With your own AccordionItems, give each the same `name` instead. */
+  exclusive?: boolean;
+  class?: string;
+}
+const { items, exclusive, class: cls } = Astro.props;
+const page = Astro.locals as { ubId?: number };
+const name = exclusive ? `ub-acc-${(page.ubId = (page.ubId ?? 0) + 1)}` : undefined;
+---
+<div class:list={["ub-accordion", cls]}>{items?.map((it) => <AccordionItem title={it.title} hint={it.hint} open={it.open} name={name}><p>{it.text}</p></AccordionItem>)}<slot /></div>

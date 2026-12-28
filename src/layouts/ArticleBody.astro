@@ -1,0 +1,42 @@
+---
+// The article without the page around it: contents on the left, reading column, notes on the right.
+// Write plain HTML or Markdown inside. Two attributes place things outside the reading column:
+//   <figure data-width="wide"> · data-width="full"    breaks out
+//   <aside data-note>                                 a margin note beside the paragraph before it
+//   slots: default, notes (one block at the top of the notes column; under the text on a phone). Use the block
+//   or margin notes, not both: they share a column, so with the block in it margin notes move into the text.
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+import "ui-baseline/css/nav.css";
+import Icon from "../astro/Icon.astro";
+import Toc from "../astro/Toc.astro";
+import { filled } from "./slots";
+interface Props {
+  title: string;
+  dek?: string;
+  kicker?: string;
+  /** Who, when, how long: one line each, in the left column beside the title. */
+  meta?: string[];
+  /** The sections for the contents list: Astro's own `headings` from a Markdown page, or a list you write. */
+  headings?: Array<{ slug: string; text: string; depth?: number }>;
+  dropcap?: boolean;
+  level?: 1 | 2;
+}
+const { title, dek, kicker, meta = [], headings = [], dropcap, level = 1 } = Astro.props;
+const H = `h${level}` as "h1";
+const { notes } = await filled(Astro.slots, "notes");
+---
+<article class="ub-article">
+  <header class="ub-article-grid ub-article-head">
+    <div class="ub-title-block">{kicker && <p class="ub-kicker">{kicker}</p>}<H class="ub-heading" data-size="hero">{title}</H>{dek && <p class="ub-dek">{dek}</p>}</div>
+    {meta.length > 0 && <div class="ub-article-meta">{meta.map((m) => <span>{m}</span>)}</div>}
+  </header>
+  <div class="ub-article-grid ub-article-body">
+    {headings.length > 0 && <div class="ub-article-rail"><Toc headings={headings} sticky /></div>}
+    {headings.length > 0 && <details class="ub-toc-fold"><summary>On this page<Icon name="chevron-down" size="sm" /></summary><nav class="ub-toc" aria-label="On this page"><ol>{headings.filter((h) => (h.depth ?? 2) <= 3).map((h) => <li><a href={`#${h.slug}`} data-depth={h.depth === 3 ? 2 : undefined}>{h.text}</a></li>)}</ol></nav></details>}
+    <div class="ub-article-main ub-prose" data-dropcap={dropcap ? "" : undefined}>
+      <slot />
+      {notes && <aside class="ub-article-notes" aria-label="Notes"><Fragment set:html={notes} /></aside>}
+    </div>
+  </div>
+</article>

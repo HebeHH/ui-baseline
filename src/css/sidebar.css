@@ -1,0 +1,41 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  sidebar.css: a tool's own navigation, down the left. Folds to a strip of icons, and
+  under 980px becomes one bar with a menu button that opens it as a sheet.
+  <div class="ub-with-sidebar"><Sidebar … /><main>…</main></div>
+*/
+.ub-with-sidebar { display: flex; align-items: stretch; min-height: 100%; }
+.ub-with-sidebar > :not(astro-island, .ub-sidebar, .ub-sidebar-bar) { flex: 1 1 0; min-width: 0; }
+.ub-sidebar { flex: none; display: flex; flex-direction: column; width: var(--rail-width); max-height: 100dvh; position: sticky; top: 0; background: var(--color-surface); border-right: var(--border-width-control) solid var(--color-rule-strong); font: var(--text-control) / var(--leading-snug) var(--font-ui); }
+.ub-sidebar[data-collapsed] { width: calc(var(--size-control) + var(--space-2) * 2 + var(--border-width-control)); }
+.ub-sidebar-head { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-lg); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-sidebar-title { flex: 1 1 auto; min-width: 0; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); color: inherit; text-decoration: none; }
+.ub-sidebar[data-collapsed] .ub-sidebar-head { justify-content: center; padding-inline: 0; }
+.ub-sidebar-nav { flex: 1 1 auto; min-height: 0; padding: var(--space-2); }
+.ub-sidebar-group + .ub-sidebar-group { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-sidebar-group-title { margin: 0; padding: 0 var(--space-2) var(--space-1); font: var(--font-weight-label) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-sidebar-list { list-style: none; display: grid; }
+.ub-sidebar-link { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control); padding: var(--space-1) var(--space-2); color: var(--color-ink-muted); text-decoration: none; border-radius: var(--radius-control); }
+.ub-sidebar-link:hover { background: var(--color-surface-sunk); color: var(--color-ink); }
+.ub-sidebar-link[aria-current] { color: var(--color-ink); font-weight: var(--font-weight-semibold); background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
+.ub-sidebar-link:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
+.ub-sidebar-link > span:first-of-type { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ub-sidebar-count { flex: none; font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
+.ub-sidebar-sub { list-style: none; margin-left: calc(var(--space-2) + var(--size-icon) / 2); padding-left: var(--space-2); border-left: var(--border-width-hair) solid var(--color-rule); }
+.ub-sidebar-sub .ub-sidebar-link { min-height: var(--size-control-sm); }
+.ub-sidebar-foot { flex: none; padding: var(--space-2) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-sidebar[data-collapsed] :is(.ub-sidebar-sub, .ub-sidebar-foot, .ub-sidebar-title) { display: none; }
+.ub-sidebar[data-collapsed] .ub-sidebar-link { justify-content: center; padding-inline: 0; }
+.ub-sidebar[data-collapsed] .ub-sidebar-link > span { position: absolute; width: var(--space-px); height: var(--space-px); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the narrow bar */
+.ub-sidebar-bar { display: none; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-3); background: var(--color-surface); border-bottom: var(--border-width-control) solid var(--color-rule-strong); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
+.ub-sidebar-bar > span { min-width: 0; color: var(--color-ink-muted); }
+.ub-sheet .ub-sidebar-nav { padding: 0; }
+@media (max-width: 980px) {
+  .ub-with-sidebar { flex-direction: column; }
+  .ub-with-sidebar > :not(astro-island, .ub-sidebar, .ub-sidebar-bar) { flex: 1 1 auto; }
+  .ub-sidebar { display: none; }
+  .ub-sidebar-bar { display: flex; }
+}
+}

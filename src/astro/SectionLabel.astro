@@ -1,0 +1,7 @@
+---
+// The ruled heading over a column (heavy) or inside a panel (light), with a note or a link on the right.
+import "ui-baseline/css/text.css";
+interface Props { as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p"; weight?: "heavy" | "light"; note?: string; href?: string; linkText?: string; class?: string; [attr: string]: unknown }
+const { as: Tag = "h2", weight = "heavy", note, href, linkText, class: cls, ...rest } = Astro.props;
+---
+<div class:list={["ub-section-label", cls]} data-weight={weight === "light" ? "light" : undefined} {...rest}><Tag><slot /></Tag>{note && <span class="ub-section-label-note">{note}</span>}{href && <a class="ub-section-label-link" href={href}>{linkText}</a>}</div>

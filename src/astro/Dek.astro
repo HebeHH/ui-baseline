@@ -1,0 +1,6 @@
+---
+import "ui-baseline/css/text.css";
+interface Props { class?: string; [attr: string]: unknown }
+const { class: cls, ...rest } = Astro.props;
+---
+<p class:list={["ub-dek", cls]} {...rest}><slot /></p>

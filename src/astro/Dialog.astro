@@ -1,0 +1,44 @@
+---
+/**
+ * A modal on the browser's own <dialog>, with a few lines of script.
+ * It draws its own button when given `trigger`. Any other button can open it
+ * with data-open-dialog="its id", and anything with data-close closes it.
+ * For open state other islands can share, use ui/dialog.
+ */
+import "ui-baseline/css/overlay.css";
+import "ui-baseline/css/scroll.css";
+import "ui-baseline/css/text.css";
+import Button from "./Button.astro";
+interface Props {
+  title: string;
+  trigger?: string;
+  description?: string;
+  size?: "sm" | "md" | "lg";
+  id?: string;
+  class?: string;
+}
+const page = Astro.locals as { ubId?: number };
+const { title, trigger, description, size, id = `ub-dlg-${(page.ubId = (page.ubId ?? 0) + 1)}`, class: cls } = Astro.props;
+---
+{trigger && <Button data-open-dialog={id} aria-haspopup="dialog">{trigger}</Button>}
+<dialog class:list={["ub-dialog", cls]} data-size={size} id={id} aria-labelledby={`${id}-title`} aria-describedby={description && `${id}-desc`}>
+  <div class="ub-overlay-head">
+    <div class="ub-overlay-title"><h2 class="ub-heading" id={`${id}-title`}>{title}</h2>{description && <p class="ub-overlay-desc" id={`${id}-desc`}>{description}</p>}</div>
+    <Button class="ub-overlay-close" variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" data-close />
+  </div>
+  <div class="ub-overlay-body ub-scroll-cue"><slot /></div>
+  {Astro.slots.has("footer") && <div class="ub-overlay-foot"><slot name="footer" /></div>}
+</dialog>
+<script>
+  let pressed: EventTarget | null = null;
+  document.addEventListener("pointerdown", (e) => { pressed = e.target; });
+  document.addEventListener("click", (e) => {
+    const el = e.target as Element;
+    const opener = el.closest<HTMLElement>("[data-open-dialog]");
+    if (opener) return (document.getElementById(opener.dataset.openDialog!) as HTMLDialogElement | null)?.showModal?.();
+    const dialog = el.closest<HTMLDialogElement>("dialog.ub-dialog[open]");
+    // the backdrop belongs to the dialog element; the head, body and foot fill the rest of it.
+    // pressed: selecting text and letting go outside is not a click outside
+    if (dialog && (el.closest("[data-close]") || (el === dialog && pressed === dialog))) dialog.close();
+  });
+</script>

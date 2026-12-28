@@ -1,0 +1,40 @@
+---
+// Filters, the figure they steer, and the same rows as a table. Bind all three to one shared name and they stay
+// in step. On a narrow window the filters fold behind a button; with JavaScript off they stay open.
+//   slots: filters, summary (chips, a count), figure, table
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/button.css";
+import Button from "../astro/Button.astro";
+import { filled } from "./slots";
+interface Props {
+  /** The table under the figure, or beside it on a wide screen when both are narrow enough. */
+  arrange?: "stacked" | "beside";
+  filtersLabel?: string;
+}
+const { arrange = "stacked", filtersLabel = "Filters" } = Astro.props;
+const s = await filled(Astro.slots, "filters", "summary", "table");
+---
+<div class="ub-explorer" data-arrange={arrange}>
+  {s.filters && (
+    <section class="ub-explorer-rail" data-explorer-rail aria-label={filtersLabel}>
+      <Button class="ub-explorer-toggle" icon="filter" iconEnd="chevron-down" aria-expanded="false">{filtersLabel}</Button>
+      <div class="ub-explorer-filters"><Fragment set:html={s.filters} /></div>
+    </section>
+  )}
+  <div class="ub-explorer-main">
+    {s.summary && <div class="ub-explorer-summary ub-cluster" data-justify="between"><Fragment set:html={s.summary} /></div>}
+    <div class="ub-explorer-figure"><slot name="figure" /></div>
+    {s.table && <div class="ub-explorer-table"><Fragment set:html={s.table} /></div>}
+    <slot />
+  </div>
+</div>
+<script>
+  const start = () => { for (const r of document.querySelectorAll<HTMLElement>("[data-explorer-rail]")) r.dataset.live = ""; };
+  document.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest(".ub-explorer-toggle");
+    const rail = b?.closest("[data-explorer-rail]");
+    if (b && rail) b.setAttribute("aria-expanded", String(rail.toggleAttribute("data-open")));
+  });
+  document.addEventListener("astro:page-load", start);
+  start();
+</script>

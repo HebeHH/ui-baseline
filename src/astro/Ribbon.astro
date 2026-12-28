@@ -1,0 +1,8 @@
+---
+// One line under the masthead that says which edition the numbers are: the year, the total, the basis.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/masthead.css";
+interface Props { items?: Array<{ label: string; value?: string }>; width?: "full" }
+const { items = [], width } = Astro.props;
+---
+<div class="ub-ribbon"><div class="ub-wrap" data-width={width}>{items.map((i) => <span>{i.label}{i.value && <> <b>{i.value}</b></>}</span>)}<slot /></div></div>

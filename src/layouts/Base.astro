@@ -1,0 +1,33 @@
+---
+// The document itself: <html>, <head>, the skip link. Every other layout sits on this one, so use it
+// directly only for a page with none of the site's furniture.
+//   slots: head (extra tags in <head>), default (inside <body>; give the main part id="main")
+import "ui-baseline/css/surface.css";
+import type { HeadProps, Site } from "./site";
+interface Props extends HeadProps { site?: Site }
+const { site, title, description, image, canonical, noindex, mode, density } = Astro.props;
+const full = site && site.name !== title ? `${title} · ${site.name}` : title;
+const url = canonical ?? (Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined);
+---
+<!doctype html>
+<html lang={site?.lang ?? "en"} data-look={site?.look ?? "linocut"} data-look-switch={site?.lookSwitch ? "" : undefined} data-mode={mode} data-density={density}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    {description && <meta name="description" content={description} />}
+    {url && <link rel="canonical" href={url} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:title" content={title} />
+    {site && <meta property="og:site_name" content={site.name} />}
+    {description && <meta property="og:description" content={description} />}
+    {url && <meta property="og:url" content={url} />}
+    {image && <meta property="og:image" content={image} />}
+    {image && <meta name="twitter:card" content="summary_large_image" />}
+    <slot name="head" />
+  </head>
+  <body class="ub-page">
+    <a class="ub-skip" href="#main">Skip to the content</a>
+    <slot />
+  </body>
+</html>

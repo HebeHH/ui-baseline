@@ -1,0 +1,30 @@
+---
+// Page links for pages built ahead of time. No JavaScript. Same look as ui/pagination.
+import "ui-baseline/css/table.css";
+import Icon from "./Icon.astro";
+interface Props {
+  page: number;
+  /** How many pages there are. */
+  count: number;
+  /** "/budget/page/{value}/" */
+  href: string;
+  /** Page one often lives elsewhere: "/budget/". */
+  first?: string;
+  label?: string;
+  class?: string;
+}
+const { page, count, href, first, label = "Pages", class: cls } = Astro.props;
+const to = (n: number) => (n === 1 && first ? first : href.replaceAll("{value}", String(n)));
+// the same number of slots on every page, so Next stays put
+const items: Array<number | null> = count <= 7 ? Array.from({ length: count }, (_, i) => i + 1)
+  : page <= 4 ? [1, 2, 3, 4, 5, null, count]
+  : page >= count - 3 ? [1, null, count - 4, count - 3, count - 2, count - 1, count]
+  : [1, null, page - 1, page, page + 1, null, count];
+---
+{count > 1 && (
+  <nav class:list={["ub-pages", cls]} aria-label={label}>
+    {page > 1 ? <a href={to(page - 1)} rel="prev" aria-label="Previous page"><Icon name="chevron-left" /></a> : <span aria-disabled="true"><Icon name="chevron-left" /></span>}
+    {items.map((n) => (n === null ? <span data-gap aria-hidden="true">…</span> : <a href={to(n)} aria-label={`Page ${n}`} aria-current={n === page ? "page" : undefined}>{n}</a>))}
+    {page < count ? <a href={to(page + 1)} rel="next" aria-label="Next page"><Icon name="chevron-right" /></a> : <span aria-disabled="true"><Icon name="chevron-right" /></span>}
+  </nav>
+)}

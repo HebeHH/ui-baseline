@@ -1,0 +1,30 @@
+---
+// The opening of a page. Put a <Print> (or your own picture) in slot "print"; without one the text and
+// the action move to the right of the title, so the band still uses its whole width.
+import "ui-baseline/css/surface.css";
+import "ui-baseline/css/hero.css";
+import "ui-baseline/css/text.css";
+import { filled } from "../layouts/slots";
+interface Props {
+  title: string;
+  dek?: string;
+  /** The small line above the title. Only when it adds something the title doesn't say. */
+  kicker?: string;
+  size?: "hero" | "page";
+  level?: 1 | 2;
+  width?: "full";
+}
+const { title, dek, kicker, size = "hero", level = 1, width } = Astro.props;
+const H = `h${level}` as "h1";
+const s = await filled(Astro.slots, "print", "actions", "default");
+const more = dek || s.default || s.actions;
+---
+<div class="ub-hero ub-on-hero" data-print={s.print ? "" : undefined}>
+  <div class="ub-wrap ub-hero-grid" data-width={width}>
+    <div class="ub-hero-copy">
+      <div class="ub-title-block">{kicker && <p class="ub-kicker">{kicker}</p>}<H class="ub-heading" data-size={size}>{title}</H></div>
+      {more && <div class="ub-hero-more">{dek && <p class="ub-dek">{dek}</p>}<Fragment set:html={s.default} />{s.actions && <div class="ub-cluster"><Fragment set:html={s.actions} /></div>}</div>}
+    </div>
+    {s.print && <div class="ub-hero-print"><Fragment set:html={s.print} /></div>}
+  </div>
+</div>

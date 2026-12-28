@@ -1,0 +1,22 @@
+---
+// The Dashboard's figure area without the page around it, to put inside any other page.
+// Slots, biggest first: lead, tall, wide, side, small. Leave any out: the others close the gap.
+import "ui-baseline/css/layout.css";
+import { filled } from "./slots";
+const s = await filled(Astro.slots, "lead", "side", "small", "wide", "tall");
+const has = (name: keyof typeof s) => Boolean(s[name]);
+const run = (name: string, n: number) => Array<string>(n).fill(name);
+// the right-hand column, row by row, then the row under the lead
+const right = has("side") && has("tall") ? ["side", "tall", "tall"] : has("side") || has("tall") ? Array<string>(3).fill(has("side") ? "side" : "tall") : null;
+const across = right ? 8 : 12;
+const under = has("small") && has("wide") ? [...run("small", right ? 3 : 4), ...run("wide", right ? 5 : 8)] : has("small") || has("wide") ? run(has("small") ? "small" : "wide", across) : run("lead", across);
+const areas = [run("lead", across), run("lead", across), under].map((row, i) => `"${[...row, ...(right ? run(right[i]!, 4) : [])].join(" ")}"`).join(" ");
+const lone = has("side") !== has("small"); // on a middling screen these two share a row, if both are there
+---
+<div class="ub-dash"><div class="ub-dash-grid" style={`--areas: ${areas}`} data-lone={lone ? "" : undefined}>
+  <div data-slot="lead" style="--area: lead"><Fragment set:html={s.lead} /></div>
+  {has("side") && <div data-slot="side" style="--area: side"><Fragment set:html={s.side} /></div>}
+  {has("small") && <div data-slot="small" style="--area: small"><Fragment set:html={s.small} /></div>}
+  {has("wide") && <div data-slot="wide" style="--area: wide"><Fragment set:html={s.wide} /></div>}
+  {has("tall") && <div data-slot="tall" style="--area: tall"><Fragment set:html={s.tall} /></div>}
+</div></div>

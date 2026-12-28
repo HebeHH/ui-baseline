@@ -1,0 +1,158 @@
+---
+export const title = "Overlays";
+import Demo from "../components/Demo.astro";
+import data from "../data/sg-budget.json";
+import Button from "ui-baseline/astro/Button.astro";
+import AstroDialog from "ui-baseline/astro/Dialog.astro";
+import AstroPopover from "ui-baseline/astro/Popover.astro";
+import AstroTooltip from "ui-baseline/astro/Tooltip.astro";
+import { AlertDialog, Dialog } from "ui-baseline/ui/dialog";
+import { DockedSheet, Sheet } from "ui-baseline/ui/sheet";
+import { Popover } from "ui-baseline/ui/popover";
+import { HoverCard } from "ui-baseline/ui/hover-card";
+import { Tooltip } from "ui-baseline/ui/tooltip";
+import { DropdownMenu, type MenuEntry } from "ui-baseline/ui/dropdown-menu";
+import { ContextMenu } from "ui-baseline/ui/context-menu";
+import { Toaster } from "ui-baseline/ui/toast";
+import { BarList, Meter } from "ui-baseline/ui/bars";
+import { CheckboxGroup } from "ui-baseline/ui/checkbox";
+import { Input } from "ui-baseline/ui/input";
+import { money, share } from "ui-baseline/lib/format";
+import { series } from "ui-baseline/lib/chart-theme";
+import MenuReadout from "../islands/overlays-readout";
+import "ui-baseline/css/table.css";
+
+type Row = [string, string | null, string, number];
+const rows = data.spending as unknown as Row[];
+const total = rows[0][3];
+const S = { symbol: "S$" };
+const FMT = { kind: "money", symbol: "S$" } as const;
+const sectors = data.sectors as { id: string; label: string }[];
+const sectorOf = data.ministrySector as Record<string, string>;
+const ministries = rows.filter((r) => r[1] === rows[0][0]).slice(0, 10).map(([id, , label, value]) => {
+  const s = sectors.findIndex((x) => x.id === sectorOf[id]);
+  return { id: id.replace("sp:h-", "m-"), label, value, series: s < 0 ? 7 : s, sector: s < 0 ? "Split across sectors" : sectors[s].label, programmes: rows.filter((r) => r[1] === id) };
+});
+const items = Object.fromEntries(ministries.map((m) => [m.id, { path: [{ label: "Ministry spending" }, { label: m.sector }], title: m.label, kind: "Ministry", accent: series(m.series) }]));
+
+const view: MenuEntry[] = [
+  { type: "group", label: "This figure", items: [
+    { label: "Download CSV", note: "145 rows, S$ millions", icon: "download", shortcut: "⌘S", set: { "demo.did": "Download CSV" } },
+    { label: "Copy link to this view", icon: "link", shortcut: "⌘L", set: { "demo.did": "Copy link to this view" } },
+    { label: "Open full screen", icon: "expand", set: { "demo.did": "Open full screen" } },
+  ] },
+  { type: "separator" },
+  { type: "radio", label: "Show as", bind: "demo.view", options: [{ value: "flow", label: "Flow" }, { value: "treemap", label: "Treemap" }, { value: "table", label: "Table" }] },
+  { type: "separator" },
+  { type: "checkbox", label: "Development spending", bind: "demo.dev", defaultValue: true },
+  { type: "checkbox", label: "Special transfers", bind: "demo.transfers", note: "S$21.7bn, outside ministry spending" },
+  { type: "separator" },
+  { type: "submenu", label: "Compare with", icon: "clock", items: [{ label: "FY2025 revised", set: { "demo.did": "Compare with FY2025 revised" } }, { label: "FY2025 budget", set: { "demo.did": "Compare with FY2025 budget" } }, { label: "FY2019, before the pandemic", set: { "demo.did": "Compare with FY2019" } }] },
+  { label: "Remove from this page", icon: "trash", tone: "danger", set: { "demo.did": "Remove from this page" } },
+];
+const rowMenu: MenuEntry[] = [
+  { label: "Open Health", icon: "panel-right", set: { "demo.open": "m-O" } },
+  { label: "Filter to social development", icon: "filter", set: { "demo.did": "Filter to social development" } },
+  { label: "Copy figure", icon: "copy", shortcut: "⌘C", set: { "demo.did": "Copy figure" } },
+];
+---
+<Demo title="Docked sheet" from="ui/sheet · DockedSheet"><Fragment slot="note">Beside a chart, which stays usable. Choose a ministry. It closes on ×, Escape, a click elsewhere, or the same bar again. On a tablet it covers the chart's side; on a phone it comes from the bottom.</Fragment>
+  <div class="demo-row"><Button id="open-health" icon="panel-right">Open Health from a plain button</Button><Button variant="ghost" id="open-longest">Open Education, which has the most to scroll</Button></div>
+  <div class="ub-docked" style="border-block: var(--border-width-hair) solid var(--color-rule-strong)">
+    <div style="padding: var(--space-3) var(--space-4) var(--space-3) 0"><BarList client:load bind="demo.open" items={ministries.map(({ id, label, value, series }) => ({ id, label, value, series }))} format={FMT} total={total} label="Ministry spending, FY2026/27" /></div>
+    <DockedSheet client:load bind="demo.open" items={items}>
+      {ministries.map((m) => (
+        <div data-item={m.id}>
+          <p class="ub-popover-figure">{money(m.value, S)}</p>
+          <Meter label="Of ministry spending" value={m.value} max={total} series={m.series} />
+          {m.programmes.length > 0 && <BarList items={m.programmes.map((p) => ({ label: p[2].replace(/ Programme$/, ""), value: p[3], series: m.series }))} format={FMT} label={`Programmes in ${m.label}`} />}
+          <p>Operating and development spending together, from the FY2026/27 budget estimates. Grants to public bodies can sit inside running costs.</p>
+        </div>
+      ))}
+      <Button slot="footer" size="sm" icon="download">Download these rows</Button>
+    </DockedSheet>
+  </div>
+</Demo>
+
+<Demo title="Sheet" from="ui/sheet · Sheet"><Fragment slot="note">Modal, for filters and longer forms. From the side, or from the bottom on phones. With swipe it has a grip and follows a finger.</Fragment>
+  <div class="demo-row">
+    <Sheet client:visible trigger={{ label: "Filters", icon: "filter" }} title="Filter the budget" description="The chart updates when you close this.">
+      <CheckboxGroup client:load label="Ministries" bind="demo.filter" all="All ministries" options={ministries.map((m) => ({ value: m.id, label: m.label, swatch: m.series }))} />
+      <CheckboxGroup client:load label="Kind of spending" bind="demo.kinds" options={[{ value: "op", label: "Operating", hint: "Running costs, grants and transfers" }, { value: "dev", label: "Development", hint: "Buildings, roads, rail and equipment" }]} />
+      <Fragment slot="footer"><Button variant="ghost" data-close>Cancel</Button><Button variant="primary" data-close>Show results</Button></Fragment>
+    </Sheet>
+    <Sheet client:visible trigger="Method, from the left" side="left" title="How these figures are put together" kind="Sources and method" path={[{ label: "Singapore" }, { label: "FY2026/27" }]}>
+      {data.meta.notes.map((n: string) => <p>{n}</p>)}
+      {Object.values(data.meta.basis).map((n) => <p>{n}</p>)}
+    </Sheet>
+    <Sheet client:visible trigger="Swipeable, from the bottom" swipe title="Health" kind="Ministry" path={[{ label: "Ministry spending" }, { label: "Social development" }]} accent={series(0)}>
+      <p class="ub-popover-figure">{money(22.503, S)}</p>
+      <Meter label="Of ministry spending" value={22.503} max={total} series={0} />
+      <p>Most of it, S$17.6bn, pays for services: hospitals, polyclinics, subsidies and long-term care.</p>
+    </Sheet>
+  </div>
+</Demo>
+
+<Demo title="Dialog" from="ui/dialog · astro/Dialog.astro"><Fragment slot="note">Stops the page for a question or a short form. The Astro one uses the browser's own dialog and a few lines of script.</Fragment>
+  <div class="demo-row">
+    <Dialog client:visible trigger="Save this view" title="Save this view" description="It keeps the ministries, the chart type and the year you have chosen." size="sm">
+      <Input label="Name" name="name" defaultValue="Social spending, FY2026/27" />
+      <Fragment slot="footer"><Button variant="ghost" data-close>Cancel</Button><Button variant="primary" data-close>Save view</Button></Fragment>
+    </Dialog>
+    <Dialog client:visible trigger="Long text" title="What the budget leaves out" size="md">
+      {[...data.meta.notes, ...Object.values(data.meta.basis), ...data.meta.notes].map((n) => <p>{n}</p>)}
+    </Dialog>
+    <AstroDialog trigger="With no React" title="Two balances, not one" description="Both are published, and they answer different questions.">
+      <p>The budget surplus is S$4.2bn. The overall fiscal position is S$8.5bn, after nationally significant infrastructure is capitalised and its interest counted.</p>
+      <p>Quote the first when comparing with earlier budgets. Quote the second when asking what was added to reserves.</p>
+      <Fragment slot="footer"><Button data-close>Close</Button></Fragment>
+    </AstroDialog>
+    <AlertDialog client:visible trigger={{ label: "Delete saved view", icon: "trash" }} title="Delete “Social spending, FY2026/27”?" description="Links to it that you have shared will stop working." confirmLabel="Delete view" cancelLabel="Keep it" tone="danger" confirmBind="demo.deleted" />
+  </div>
+</Demo>
+
+<Demo title="Menus" from="ui/dropdown-menu · ui/context-menu"><Fragment slot="note">Commands, settings and a submenu from one list of data. Right-click (or long-press) the table for the same kind of menu.</Fragment>
+  <div class="demo-row"><DropdownMenu client:visible trigger="Figure options" items={view} /><DropdownMenu client:visible trigger={{ label: "More for this figure", icon: "more", iconOnly: true, variant: "ghost" }} items={view.slice(0, 3)} align="end" /><span data-density="compact"><DropdownMenu client:visible trigger="Compact" items={view} /></span><MenuReadout client:load /></div>
+  <ContextMenu client:visible items={rowMenu}>
+    <table class="ub-table" tabindex="0"><caption class="ub-sr-only">Health programmes</caption><thead><tr><th>Health programme</th><th data-num>S$</th><th data-num>Share</th></tr></thead><tbody>{ministries.find((m) => m.label === "Health")!.programmes.map((p) => <tr><td>{p[2]}</td><td data-num>{money(p[3], S)}</td><td data-num>{share(p[3], 22.503)}</td></tr>)}</tbody></table>
+  </ContextMenu>
+</Demo>
+
+<Demo title="Popover" from="ui/popover · astro/Popover.astro"><Fragment slot="note">A small card the reader asked for. The Astro one needs no JavaScript.</Fragment>
+  <div class="demo-row">
+    <Popover client:visible trigger={{ label: "What is NIRC?", icon: "info" }} title="Investment returns contribution"><p>The part of the return on past reserves that the constitution lets the government spend: up to half of the expected long-term return. S$28.5bn this year, more than any single tax except corporate income tax.</p></Popover>
+    <Popover client:visible trigger="With a pointer" arrow side="right" align="center" label="Units"><p>Figures are in Singapore dollars. S$1bn is a thousand million.</p></Popover>
+    <Popover client:visible trigger="Long, so it scrolls" size="lg" title="Notes on the figures">{data.meta.notes.map((n: string) => <p>{n}</p>)}{data.meta.notes.map((n: string) => <p>{n}</p>)}</Popover>
+    <AstroPopover trigger="With no JavaScript" title="Budget estimate"><p>What the government planned to spend when the budget was read, before supplementary votes. Actual spending is published about a year after the year ends.</p></AstroPopover>
+  </div>
+</Demo>
+
+<Demo title="Tooltip and hover card" from="ui/tooltip · ui/hover-card · astro/Tooltip.astro"><Fragment slot="note">Extras for a pointer or a keyboard. Touch screens skip them, so the page says it too.</Fragment>
+  <div class="demo-row">
+    <Tooltip client:visible trigger={{ label: "Fit to view", icon: "zoom-fit", iconOnly: true }} text="Fit the whole chart in view" shortcut="0" />
+    <Tooltip client:visible trigger={{ label: "Zoom in", icon: "plus", iconOnly: true }} text="Zoom in" shortcut="+" side="right" arrow />
+    <AstroTooltip text="Budget estimates, before supplementary votes"><Button>Basis: estimates</Button></AstroTooltip>
+    <p>Health takes <AstroTooltip term text="S$22.5bn of S$137.3bn">16%</AstroTooltip> of ministry spending; see <HoverCard client:visible href="#docked-sheet" label="the Ministry of Health">
+      <p class="ub-popover-figure">{money(22.503, S)}</p><p>Three programmes. Services, at S$17.6bn, is the largest.</p>
+    </HoverCard>.</p>
+  </div>
+</Demo>
+
+<Demo title="Toast" from="ui/toast · toast(), Toaster"><Fragment slot="note">One Toaster on the page; any island or script calls toast(). These buttons are plain HTML.</Fragment>
+  <div class="demo-row"><Button data-toast="info">Say something</Button><Button data-toast="success">Download CSV</Button><Button data-toast="warning">Old data</Button><Button data-toast="error">Something failed</Button></div>
+  <Toaster client:idle />
+</Demo>
+<script>
+  import { onShared, setShared } from "ui-baseline/state";
+  import { toast } from "ui-baseline/ui/toast";
+  document.getElementById("open-health")!.addEventListener("click", () => setShared("demo.open", "m-O"));
+  document.getElementById("open-longest")!.addEventListener("click", () => setShared("demo.open", "m-K"));
+  onShared<number>("demo.deleted", (n) => { if (n) toast({ title: "View deleted", action: { label: "Undo", set: { "demo.did": "Undo delete" } } }); });
+  const say = {
+    info: () => toast("Showing FY2026/27, the latest budget"),
+    success: () => toast({ tone: "success", title: "CSV downloaded", description: "singapore-fy2026-spending.csv, 145 rows" }),
+    warning: () => toast({ tone: "warning", title: "These are last year’s figures", description: "The FY2026 revised estimates come out in February.", action: { label: "See what changed", href: "#toast" } }),
+    error: () => toast({ tone: "error", title: "The programme table didn’t load", description: "The rest of the page still works.", action: { label: "Try again", onClick: () => toast({ tone: "success", title: "Programme table loaded" }) } }),
+  };
+  document.addEventListener("click", (e) => { const kind = (e.target as Element).closest<HTMLElement>("[data-toast]")?.dataset.toast; if (kind) say[kind as keyof typeof say](); });
+</script>

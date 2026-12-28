@@ -1,0 +1,8 @@
+---
+import "ui-baseline/css/avatar.css";
+import Avatar from "./Avatar.astro";
+interface Props { people: { name: string; src?: string; shape?: "round" | "square" | "emblem" | "flag"; series?: number }[]; max?: number; size?: "sm" | "md" | "lg"; label?: string; class?: string }
+const { people, max = 5, size = "md", label, class: cls } = Astro.props;
+const more = people.length - max;
+---
+<span class:list={["ub-avatar-group", cls]} role="group" aria-label={label}>{people.slice(0, max).map((p) => <Avatar size={size} {...p} />)}{more > 0 && <span class="ub-avatar-more">+{more} more</span>}</span>

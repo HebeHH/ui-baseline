@@ -1,0 +1,16 @@
+---
+// Twelve columns. Its <Cell>s say how many columns and rows they take. The grid answers to its own width,
+// not the window's, so it folds properly inside a narrow column too.
+import "ui-baseline/css/layout.css";
+interface Props {
+  gap?: "sm" | "md" | "lg";
+  /** Every row at least this tall, in steps of 64px, so cells that span rows line up. */
+  row?: number;
+  as?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { gap = "md", row, as = "div", class: cls, slot: _slot, ...rest } = Astro.props;
+const Tag = as as "div";
+---
+<div class="ub-grid-box"><Tag class:list={["ub-grid", cls]} data-gap={gap} style={row ? `--row: ${row}` : undefined} {...rest}><slot /></Tag></div>

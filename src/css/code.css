@@ -1,0 +1,16 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  css/code.css: a block of code, a query or a file excerpt, with an optional title and a copy button.
+  The bar holds the button whether or not there is a title, so it never lands on top of the code.
+*/
+.ub-code { border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-ink); overflow: hidden; }
+.ub-code-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control-sm); padding-inline: var(--space-3) var(--space-1); border-bottom: var(--border-width-hair) solid var(--color-rule); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-code-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); font-weight: var(--font-weight-medium); }
+.ub-code-lang { margin-inline-start: auto; }
+.ub-code-copy:first-child { margin-inline-start: auto; }
+.ub-code-pre { margin: 0; padding: var(--space-2) var(--space-3); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--color-ink-faint) transparent; font: var(--text-xs) / var(--leading-prose) var(--font-code); tab-size: 2; }
+.ub-code-pre:focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
+.ub-code-pre code { font: inherit; }
+.ub-code[data-wrap] .ub-code-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}

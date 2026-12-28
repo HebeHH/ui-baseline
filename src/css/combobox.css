@@ -1,34 +1,59 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/combobox.css: jump-to search. Type, pick one result, something happens
-  (the chart jumps to it). Unlike the multiselect it holds no value: after a
-  pick the box clears, ready for the next search.
+  css/combobox.css: the dropdown and option row shared by Select, MultiSelect,
+  Combobox, the command palette and the date pickers, then the find-one box.
 
-  Looks like the multiselect's list on purpose (same panel, rows, highlight,
-  <mark>), so search feels the same everywhere. Behaviour in combobox.js.
+  Opened by a control, .ub-drop is in the browser's top layer (popover) or a
+  portal, so no overflow or stacking context can clip it. It is at least as
+  wide as its control, and stops at the edge of the screen.
 */
-.ub-cb { position: relative; display: block; width: 100%; }
-.ub-cb > .ub-search > .ub-input { padding-right: calc(var(--pad-control-x) + var(--size-icon)); }
-.ub-cb > .ub-search > .ub-input::-webkit-search-cancel-button { display: none; }
-.ub-cb-kbd { position: absolute; right: var(--space-2); top: 50%; translate: 0 -50%; font: var(--text-2xs) var(--font-data); color: var(--color-ink-faint); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-bar); pointer-events: none; }
-.ub-cb[data-open] .ub-cb-kbd, .ub-cb:focus-within .ub-cb-kbd { display: none; }
-.ub-cb-panel {
-  position: absolute; z-index: var(--z-dropdown); left: 0; top: calc(100% + var(--space-1));
-  width: max(100%, min(calc(var(--popover-width) * 1.5), 90vw));
-  background: var(--color-surface);
+.ub-drop-layer { z-index: var(--z-toast); } /* above dialogs: a control inside one still opens over it */
+.ub-drop {
+  display: flex; flex-direction: column;
+  min-width: max(var(--anchor-width, 0px), min(var(--popover-width), calc(100vw - var(--space-4))));
+  width: var(--anchor-width, auto);
+  max-width: calc(100vw - var(--space-4));
+  margin: 0; padding: 0;
+  overflow: hidden;
+  color: var(--color-ink); background: var(--color-surface);
   border: var(--border-width-control) solid var(--color-rule-strong);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-overlay);
   font: var(--text-control) / var(--leading-snug) var(--font-ui);
+  text-align: left;
 }
-.ub-cb-list { max-height: var(--listbox-max-height); overflow-y: auto; padding: var(--space-1) 0; margin: 0; list-style: none; }
-.ub-cb-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: baseline; padding: var(--space-1-5) var(--space-3); cursor: pointer; }
-.ub-cb-option .ub-cb-label { min-width: 0; }
-.ub-cb-option .ub-cb-value { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); white-space: nowrap; }
-.ub-cb-option .ub-cb-hint { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--color-ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ub-cb-option mark { background: var(--color-highlight); color: inherit; }
-.ub-cb-option.is-active { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
-.ub-cb-empty { padding: var(--space-3); color: var(--color-ink-muted); }
-.ub-cb-foot { padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-drop:focus { outline: none; }
+/* data-fit: short options, so as wide as they need */
+.ub-drop[data-fit] { min-width: var(--anchor-width, 0px); width: max-content; max-width: min(calc(var(--popover-width) * 1.4), calc(100vw - var(--space-4))); }
+/* placed by useAnchored: fixed to the control, above it when there is more room there */
+.ub-drop[data-anchored] { position: fixed; inset: auto; z-index: var(--z-toast); left: var(--drop-x, 0); top: var(--drop-y, 0); margin-block: var(--space-1); }
+.ub-drop[data-anchored][data-side="top"] { top: auto; bottom: var(--drop-y, 0); }
+
+.ub-list { max-height: min(var(--listbox-max-height), max(calc(var(--size-control) * 4), calc(var(--available-height, 100vh) - var(--space-16)))); overflow-y: auto; overflow-anchor: none; padding-block: var(--space-1); margin: 0; outline: none; }
+
+.ub-option { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: max(var(--size-control-sm), var(--space-6)); padding: var(--space-0-5) var(--space-3); color: inherit; text-decoration: none; cursor: pointer; scroll-margin-block: var(--space-1); outline: none; user-select: none; }
+.ub-option:is([data-active], [data-highlighted]) { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
+.ub-option:is([data-disabled], [aria-disabled="true"]) { color: var(--color-ink-faint); cursor: not-allowed; }
+.ub-option-text { flex: 1 1 auto; display: grid; overflow-wrap: anywhere; }
+.ub-option-desc { font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-option-hint { flex: 0 1 auto; max-width: 50%; text-align: right; font: var(--text-xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
+.ub-option mark { background: var(--color-highlight); color: inherit; font-weight: var(--font-weight-semibold); }
+.ub-option .ub-option-tick { flex: none; width: var(--size-icon-sm); height: var(--size-icon-sm); visibility: hidden; }
+.ub-option:is([data-selected], [aria-selected="true"]) .ub-option-tick { visibility: visible; }
+.ub-option[data-selected] .ub-option-text { font-weight: var(--font-weight-semibold); }
+.ub-option .ub-option-desc { font-weight: var(--font-weight-regular); }
+.ub-option > .ub-icon { flex: none; color: var(--color-ink-muted); }
+
+.ub-list-head { padding: var(--space-2) var(--space-3) var(--space-1); font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-list-group + .ub-list-group { margin-top: var(--space-1); border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-list-empty { padding: var(--space-2) var(--space-3) var(--space-3); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.ub-drop-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-kbd { font: var(--text-2xs) / var(--leading-snug) var(--font-data); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-bar); color: var(--color-ink-muted); white-space: nowrap; }
+
+/* ---------- find one ---------- */
+.ub-cb { position: relative; display: block; width: 100%; }
+.ub-cb > .ub-search > .ub-input { padding-right: var(--size-control); }
+.ub-cb > .ub-search > .ub-kbd { position: absolute; right: var(--space-2); top: 50%; translate: 0 -50%; pointer-events: none; }
+.ub-cb:focus-within > .ub-search > .ub-kbd { display: none; }
 }

@@ -1,0 +1,37 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  css/calendar.css: the date field's button, and the month grid it opens
+  (ui/date-picker.tsx). The box of the button is in form.css with the others.
+*/
+.ub-date { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) 0 var(--pad-control-x); cursor: pointer; }
+.ub-date > span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: var(--numeric); }
+.ub-date > .ub-icon { color: var(--color-ink-muted); }
+.ub-date[data-empty] > span { color: var(--color-ink-muted); }
+
+.ub-cal { --day: max(var(--size-control-sm), var(--space-6)); display: inline-grid; gap: var(--space-2); max-width: 100%; padding: var(--space-2); font: var(--text-control) / var(--leading-snug) var(--font-ui); }
+.ub-cal[data-inline] { border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-control); background: var(--color-surface); }
+.ub-cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); }
+.ub-cal-head > div { display: flex; gap: var(--space-1); }
+.ub-cal-head .ub-select { width: auto; border-color: transparent; background: transparent; font-weight: var(--font-weight-semibold); }
+.ub-cal-head .ub-select:hover { background: var(--color-surface-sunk); }
+.ub-cal-head .ub-select > select { padding: 0 var(--space-6) 0 var(--space-2); min-height: calc(var(--size-control-sm) - var(--border-width-control) * 2); }
+.ub-cal-head .ub-select > .ub-icon { right: var(--space-1); width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-cal-months { display: flex; justify-content: center; gap: var(--space-5); }
+.ub-cal-month { border-collapse: separate; border-spacing: 0 var(--space-0-5); }
+.ub-cal-month caption { padding-bottom: var(--space-1); font-weight: var(--font-weight-semibold); }
+.ub-cal-month th { width: var(--day); height: var(--space-6); padding: 0; text-align: center; font: var(--text-xs) var(--font-ui); color: var(--color-ink-muted); }
+.ub-cal-month td { width: var(--day); height: var(--day); padding: 0; text-align: center; }
+.ub-cal-day { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: var(--border-width-control) solid transparent; border-radius: var(--radius-control); background: transparent; font-family: var(--font-data); font-size: var(--text-control); font-variant-numeric: var(--numeric); }
+.ub-cal-day:hover:not(:disabled) { border-color: var(--color-rule-strong); }
+.ub-cal-day:disabled { color: var(--color-ink-faint); opacity: 0.5; cursor: not-allowed; text-decoration: line-through; }
+.ub-cal-day[data-today] { text-decoration: underline; text-decoration-thickness: var(--border-width-focus); text-underline-offset: 0.25em; font-weight: var(--font-weight-semibold); }
+.ub-cal-month td[data-within] { background: var(--color-highlight); }
+.ub-cal-month td[data-within] .ub-cal-day { border-radius: 0; }
+.ub-cal-month td[aria-selected="true"] .ub-cal-day { background: var(--color-selected); color: var(--color-on-selected); border-color: var(--color-selected); font-weight: var(--font-weight-semibold); }
+.ub-cal-presets { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-bottom: var(--space-2); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-cal-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--size-control-sm); padding-top: var(--space-1); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+/* the dropdown is as wide as the calendar, not as its button, and scrolls on a short screen */
+.ub-drop.ub-cal-drop { width: max-content; min-width: 0; max-height: var(--available-height, 100vh); overflow: auto; }
+@media (max-width: 640px) { .ub-cal-presets { max-width: calc(var(--day) * 7); } }
+}

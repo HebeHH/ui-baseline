@@ -1,0 +1,33 @@
+---
+// Code with a title and a copy button. The button is the only thing with a script, and it is this one.
+import "ui-baseline/css/code.css";
+import "ui-baseline/css/button.css";
+import { iconPaths } from "../lib/icons";
+import Icon from "./Icon.astro";
+interface Props { code: string; title?: string; lang?: string; wrap?: boolean; class?: string }
+const { code, title, lang, wrap, class: cls } = Astro.props;
+---
+<div class:list={["ub-code", cls]} data-wrap={wrap ? "" : undefined}>
+  <div class="ub-code-bar">{title && <span class="ub-code-title">{title}</span>}{lang && <span class="ub-code-lang">{lang}</span>}<button type="button" class="ub-btn ub-code-copy" data-variant="ghost" data-size="sm" data-ub-copy><Icon name="copy" size="sm" /><svg viewBox="0 0 24 24" class="ub-icon" data-size="sm" data-done-icon aria-hidden="true"><path d={iconPaths.check}></path></svg><span aria-live="polite">Copy</span></button></div>
+  <pre class="ub-code-pre" tabindex="0" role="region" aria-label={title ?? "Code"}><code>{code}</code></pre>
+</div>
+<script>
+  // one listener for every block on the page, and for blocks added later
+  const w = window as Window & { ubCopy?: true };
+  if (!w.ubCopy) {
+    w.ubCopy = true;
+    const timers = new WeakMap<Element, number>();
+    document.addEventListener("click", async (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>("[data-ub-copy]");
+      const word = button?.querySelector("[aria-live]");
+      if (!button || !word) return;
+      try {
+        await navigator.clipboard.writeText(button.closest(".ub-code")?.querySelector("pre")?.textContent ?? "");
+        button.dataset.done = "";
+        word.textContent = "Copied";
+      } catch { word.textContent = "Couldn’t copy"; }
+      clearTimeout(timers.get(button));
+      timers.set(button, window.setTimeout(() => { delete button.dataset.done; word.textContent = "Copy"; }, 2000));
+    });
+  }
+</script>

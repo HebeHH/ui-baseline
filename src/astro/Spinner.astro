@@ -1,0 +1,6 @@
+---
+import "ui-baseline/css/feedback.css";
+interface Props { label?: string; hideLabel?: boolean; size?: "sm" | "md" | "lg"; class?: string }
+const { label = "Loading", hideLabel, size = "md", class: cls } = Astro.props;
+---
+<span role="status" class:list={["ub-spinner", cls]} data-size={size}><span class={hideLabel ? "ub-sr-only" : undefined}>{label}</span></span>

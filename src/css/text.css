@@ -1,114 +1,159 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/text.css: headings, kickers, decks, meta, prose, lists, rules, title block.
+  css/text.css: headings, kickers, decks, meta, prose, lists, rules, facts, keys.
 
   Headings take a size by job, not by tag, so the outline stays correct:
     <h1 class="ub-heading" data-size="hero|page|section|sub|card">
-  hero 40 · page 32 · section 21 · sub 17 · card 17 (tighter)
+  hero 32 · page 26 · section 21 · sub 17 · card 15
 */
 .ub-heading {
   font-family: var(--font-display);
   font-weight: var(--font-weight-display);
   letter-spacing: var(--tracking-display);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-snug);
   text-wrap: balance;
-  font-size: var(--text-xl);
+  overflow-wrap: break-word;
+  font-size: var(--text-lg);
 }
-.ub-heading[data-size="hero"] { font-size: var(--text-3xl); max-width: var(--measure-title); }
-.ub-heading[data-size="page"] { font-size: var(--text-2xl); max-width: var(--measure-title); }
-.ub-heading[data-size="section"] { font-size: var(--text-lg); line-height: var(--leading-snug); }
-.ub-heading[data-size="sub"] { font-size: var(--text-md); line-height: var(--leading-snug); }
-.ub-heading[data-size="card"] { font-size: var(--text-md); line-height: var(--leading-snug); }
+.ub-heading[data-size="hero"] { font-size: var(--text-2xl); line-height: var(--leading-tight); max-width: calc(var(--measure-title) * 1.3); }
+.ub-heading[data-size="page"] { font-size: var(--text-xl); line-height: var(--leading-tight); max-width: calc(var(--measure-title) * 1.6); }
+.ub-heading[data-size="sub"] { font-size: var(--text-md); }
+.ub-heading[data-size="card"] { font-size: var(--text-base); }
+.ub-heading a:not([class]) { color: inherit; text-decoration: none; }
+.ub-heading a:not([class]):hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
 @media (max-width: 640px) {
-  .ub-heading[data-size="hero"] { font-size: var(--text-2xl); }
-  .ub-heading[data-size="page"] { font-size: var(--text-xl); }
+  .ub-heading[data-size="hero"] { font-size: var(--text-xl); }
+  .ub-heading[data-size="page"] { font-size: var(--text-lg); line-height: var(--leading-snug); }
 }
 
 .ub-kicker { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); color: var(--color-accent-2); }
-.ub-dek { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-normal); color: var(--color-ink-muted); max-width: var(--measure-narrow); text-wrap: pretty; }
-.ub-lede { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-prose); }
-.ub-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) 0; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
-.ub-meta > * + *::before { content: "·"; margin: 0 var(--space-2); }
-.ub-figure-num { font-family: var(--font-data); font-variant-numeric: var(--numeric); font-weight: var(--font-weight-figure); }
+.ub-kicker a { color: inherit; text-decoration: none; }
+.ub-kicker a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.ub-dek { font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-ink-muted); max-width: var(--measure); text-wrap: pretty; }
+.ub-lede { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-normal); max-width: var(--measure); text-wrap: pretty; }
 .ub-small { font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-figure-num { font-family: var(--font-data); font-variant-numeric: var(--numeric); font-weight: var(--font-weight-figure); }
 
-/* title block: kicker, title, deck, meta, in that order; any slot may be left out */
-.ub-title-block { display: grid; gap: var(--space-2); justify-items: start; }
-.ub-title-block > .ub-dek { margin-top: var(--space-1); }
-.ub-title-block > .ub-meta { margin-top: var(--space-1); }
+/* meta: date, author, length. A dot between items. */
+.ub-meta { display: flex; flex-wrap: wrap; gap: var(--space-0-5) 0; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
+:where(.ub-meta, .ub-meta > :is(astro-slot, astro-static-slot)) > :not(:last-child, astro-slot, astro-static-slot)::after { content: "·"; margin-inline: var(--space-1-5); }
+.ub-meta a { color: inherit; text-underline-offset: 0.18em; }
 
-/* section label: the ruled heading over a column or panel, with an optional action link */
+/* title block: kicker, title, deck, meta, in that order; any may be left out */
+.ub-title-block { display: grid; gap: var(--space-1-5); justify-items: start; }
+.ub-title-block[data-size="hero"] { gap: var(--space-2); }
+.ub-title-block[data-size="hero"] .ub-dek { font-size: var(--text-md); max-width: var(--measure-narrow); }
+.ub-title-block .ub-meta { margin-top: var(--space-0-5); }
+
+/* section label: the ruled heading over a column or panel, with a note or a link on the right */
 .ub-section-label {
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--space-1-5);
   margin-bottom: var(--space-3);
   border-bottom: var(--border-width-section) solid var(--color-rule-strong);
-  font: var(--font-weight-label) var(--text-label) / var(--leading-none) var(--font-label);
+  font: var(--font-weight-label) var(--text-label) / var(--leading-snug) var(--font-label);
 }
-/* data-weight="light": a quiet hairline label inside a panel, with an optional count or note on the right in a span */
-.ub-section-label[data-weight="light"] { border-bottom-width: var(--border-width-hair); border-bottom-color: var(--color-rule); padding-bottom: var(--space-1-5); margin-bottom: var(--space-1); }
-.ub-section-label > span { font: var(--font-weight-regular) var(--text-xs) / var(--leading-none) var(--font-ui); color: var(--color-ink-muted); }
-.ub-section-label > a, .ub-section-label > .ub-btn { font: var(--font-weight-medium) var(--text-xs) var(--font-ui); color: var(--color-link); }
+.ub-section-label :is(h1, h2, h3, h4, h5, h6, p) { font: inherit; }
+/* data-weight="light": a quiet hairline label inside a panel */
+.ub-section-label[data-weight="light"] { border-bottom: var(--border-width-hair) solid var(--color-rule); padding-bottom: var(--space-1); margin-bottom: var(--space-1-5); }
+.ub-section-label > span, .ub-section-label-note { flex: none; max-width: 60%; font: var(--font-weight-regular) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: right; }
+.ub-section-label > a, .ub-section-label > .ub-btn, .ub-section-label-link { flex: none; font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-link); text-underline-offset: 0.18em; }
 
-/* section breaks */
+/* breaks between sections */
 .ub-rule { border: 0; border-top: var(--border-width-hair) solid var(--color-rule); margin: var(--space-6) 0; }
 .ub-rule[data-weight="heavy"] { border-top: var(--border-width-section) solid var(--color-rule-strong); }
 .ub-rule[data-weight="emphasis"] { border-top: var(--border-width-emphasis) solid var(--color-rule-strong); }
-.ub-end-mark { display: block; width: var(--space-3); height: var(--space-3); margin: var(--space-6) 0; background: var(--color-accent); }
+.ub-rule[data-space="none"] { margin: 0; }
+.ub-rule[data-space="sm"] { margin: var(--space-3) 0; }
+.ub-rule[data-orientation="vertical"] { align-self: stretch; width: 0; min-height: var(--space-4); margin: 0 var(--space-2); border-top: 0; border-left: var(--border-width-hair) solid var(--color-rule); }
+/* a change of subject inside reading text: a short ink rule, not a line across the page */
+.ub-section-break { width: var(--space-8); height: 0; margin: var(--space-6) 0; border: 0; border-top: var(--border-width-emphasis) solid var(--color-rule-strong); }
+.ub-end-mark { display: inline-block; width: var(--size-swatch); height: var(--size-swatch); margin-inline-start: var(--space-1-5); background: var(--color-accent); }
 
-/* prose: long reading text. Styles plain HTML inside it. */
-.ub-prose { font-family: var(--font-body); font-size: var(--text-prose); line-height: var(--leading-prose); max-width: var(--measure); }
-.ub-prose > * + * { margin-top: var(--space-4); }
-.ub-prose > :is(h2, h3) + * { margin-top: var(--space-2); }
-.ub-prose h2 { font: var(--font-weight-display) var(--text-lg) / var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-display); margin-top: var(--space-8); }
-.ub-prose h3 { font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); margin-top: var(--space-6); }
-.ub-prose a { color: var(--color-link); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: var(--border-width-hair); }
-.ub-prose a:hover { text-decoration-thickness: var(--border-width-focus); }
+/*
+  prose: long reading text. Styles plain HTML inside it, and only elements with no
+  class of their own, so a Callout or a chart dropped into the text keeps its looks.
+*/
+.ub-prose { font-family: var(--font-body); font-size: var(--text-prose); line-height: var(--leading-prose); max-width: var(--measure); overflow-wrap: break-word; }
+.ub-prose[data-size="sm"] { font-size: var(--text-base); line-height: var(--leading-normal); }
+/* the slot wrappers Astro puts round children of an island count as the prose itself */
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > * + * { margin-top: var(--space-4); }
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > h2:not([class]) { margin-top: var(--space-8); }
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > h3:not([class]) { margin-top: var(--space-6); }
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > :is(h2, h3) + * { margin-top: var(--space-2); }
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > :is(.ub-section-break, .ub-rule) { margin-block: var(--space-6); }
+:where(.ub-prose, .ub-prose > :is(astro-slot, astro-static-slot)) > :first-child { margin-top: 0; }
+.ub-prose h2:not([class]) { font: var(--font-weight-display) var(--text-lg) / var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.ub-prose h3:not([class]) { font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); text-wrap: balance; }
+.ub-prose h4:not([class]) { font: var(--font-weight-semibold) var(--text-base) / var(--leading-snug) var(--font-ui); }
+.ub-prose p:not([class]) { text-wrap: pretty; }
+.ub-prose a:not([class]) { color: var(--color-link); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: var(--border-width-hair); }
+.ub-prose a:not([class]):hover { text-decoration-thickness: var(--border-width-focus); }
 .ub-prose strong { font-weight: var(--font-weight-semibold); }
-.ub-prose blockquote { border-left: var(--border-width-current) solid var(--color-accent); padding-left: var(--space-4); color: var(--color-ink-muted); }
-.ub-prose[data-dropcap] > p:first-of-type::first-letter {
+.ub-prose blockquote:not([class]) { padding-left: var(--space-6); color: var(--color-ink-muted); font-style: italic; }
+.ub-prose hr:not([class]) { border: 0; border-top: var(--border-width-hair) solid var(--color-rule); margin-block: var(--space-6); }
+.ub-prose :is(ul, ol):not([class]) { padding-left: var(--space-6); }
+.ub-prose :is(ul, ol):not([class]) > li + li { margin-top: var(--space-1); }
+.ub-prose :is(ul, ol):not([class]) > li::marker { color: var(--list-marker); font-family: var(--font-data); }
+.ub-prose ul:not([class]) { list-style: square; }
+.ub-prose :not(pre) > code:not([class]) { font-family: var(--font-data); font-size: 0.92em; padding: 0 var(--space-1); background: var(--color-surface-sunk); border-radius: var(--radius-bar); }
+.ub-prose sup { font-size: var(--text-2xs); line-height: 0; }
+/* Linocut sets the drop cap to the text's own size, so the space beside it has to shrink to nothing too */
+:where(.ub-prose[data-dropcap], .ub-prose[data-dropcap] > :is(astro-slot, astro-static-slot)) > p:first-of-type::first-letter {
   float: var(--dropcap-float);
   font-family: var(--dropcap-font);
   font-weight: var(--dropcap-weight);
   font-size: var(--dropcap-size);
   line-height: 0.9;
   color: var(--dropcap-color);
-  margin: var(--space-1) var(--space-2) 0 0;
+  margin-top: calc((var(--dropcap-size) - 1em) * 0.03);
+  margin-inline-end: calc((var(--dropcap-size) - 1em) * 0.07);
 }
-.ub-prose :is(ul, ol) { padding-left: var(--space-6); }
-.ub-prose li + li { margin-top: var(--space-1); }
-.ub-prose li::marker { color: var(--list-marker); font-family: var(--font-data); }
 
 /* lists outside prose */
-.ub-list { display: grid; gap: var(--space-1-5); padding-left: var(--space-5); font-size: var(--text-base); line-height: var(--leading-normal); }
+.ub-list { display: grid; gap: var(--space-1); padding-left: var(--space-5); font-size: var(--text-sm); line-height: var(--leading-normal); }
 .ub-list li::marker { color: var(--list-marker); font-family: var(--font-data); font-weight: var(--font-weight-semibold); }
-.ub-list .ub-list { margin-top: var(--space-1-5); gap: var(--space-1); font-size: var(--text-sm); }
+.ub-list .ub-list, .ub-list :is(ul, ol):not([class]) { display: grid; margin-top: var(--space-1); padding-left: var(--space-4); gap: var(--space-0-5); font-size: var(--text-xs); color: var(--color-ink-muted); }
 ul.ub-list { list-style: square; }
-ul.ub-list ul.ub-list { list-style: "– "; }
+ul.ub-list ul { list-style: "– "; }
 ol.ub-list { list-style: decimal; }
-ol.ub-list ol.ub-list { list-style: lower-alpha; }
+ol.ub-list ol { list-style: lower-alpha; }
+.ub-list[data-marker="none"] { list-style: none; padding-left: 0; }
+/* ruled: one item a line, hairlines between */
+.ub-list[data-marker="ruled"] { list-style: none; padding-left: 0; gap: 0; }
+.ub-list[data-marker="ruled"] > li { padding-block: var(--space-1-5); border-bottom: var(--border-width-hair) solid var(--color-rule); }
 
-/* topic list: big numbered themes, for "the five things to know" or a latest-stories rail */
-.ub-topic-list { list-style: none; counter-reset: topic; display: grid; }
-.ub-topic-list > li {
+/* topic list: numbered themes, for "five things to know" or a latest-stories rail */
+.ub-topic-list { list-style: none; padding: 0; counter-reset: topic; display: grid; }
+.ub-topic-list > li, .ub-topic-item {
+  position: relative;
   counter-increment: topic;
-  display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr); gap: var(--space-2);
-  padding: var(--space-3) 0; border-bottom: var(--border-width-hair) solid var(--color-rule);
+  display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-2) 0; border-bottom: var(--border-width-hair) solid var(--color-rule);
 }
-.ub-topic-list > li::before { content: counter(topic); font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); color: var(--color-accent-2); }
-.ub-topic-list .ub-topic-title { display: block; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
-.ub-topic-list .ub-topic-meta { display: block; margin-top: var(--space-0-5); font: var(--text-xs) var(--font-ui); color: var(--color-ink-faint); }
+.ub-topic-list > li::before, .ub-topic-item::before { content: counter(topic); font: var(--font-weight-figure) var(--text-md) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-accent-2); }
+.ub-topic-title { display: block; color: inherit; text-decoration: none; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
+a.ub-topic-title::after { content: ""; position: absolute; inset: 0; }
+a.ub-topic-title:hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
+.ub-topic-meta { display: block; margin-top: var(--space-0-5); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
 
 /* inline list: a short run of items inside a sentence or a meta line */
-.ub-inline-list { display: inline; list-style: none; }
+.ub-inline-list { display: inline; list-style: none; padding: 0; }
 .ub-inline-list > li { display: inline; }
 .ub-inline-list > li + li::before { content: ", "; }
 .ub-inline-list > li:last-child:not(:first-child)::before { content: " and "; }
 
-/* definition rows: label left, value right (key figures, "in numbers") */
-.ub-facts { display: grid; border-top: var(--border-width-section) solid var(--color-rule-strong); }
-.ub-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
+/* facts: label left, value right. data-columns="2" fills a wide space, and folds itself back to one. */
+.ub-facts { display: grid; column-gap: var(--space-6); border-top: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-facts[data-weight="light"] { border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-facts[data-columns="2"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3.5)), 1fr)); }
+.ub-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-1-5) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
 .ub-facts dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-facts dd { font: var(--font-weight-figure) var(--text-md) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); text-align: right; }
+.ub-facts dd { font: var(--font-weight-figure) var(--text-sm) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); text-align: right; max-width: calc(var(--space-16) * 3); }
+.ub-facts dd.ub-facts-note { grid-column: 1 / -1; max-width: none; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); text-align: left; }
+
+/* a key to press */
+.ub-kbd { display: inline-block; min-width: calc(1em + var(--space-2)); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-ink-faint); border-bottom-width: var(--border-width-focus); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-ink); font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal) var(--font-data); text-align: center; white-space: nowrap; }
+.ub-keys { display: inline-flex; gap: var(--space-0-5); }
 }

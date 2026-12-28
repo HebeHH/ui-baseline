@@ -1,0 +1,24 @@
+---
+// Same drawing as charts/sparkline.tsx, with no React and no JavaScript.
+import "ui-baseline/css/chart.css";
+import { series } from "../lib/chart-theme";
+import { formatter, type FormatSpec } from "../lib/format";
+import { spark, sparkText } from "../charts/spark";
+interface Props {
+  values: (number | null)[];
+  /** What it shows; read aloud with the first and last figure. */
+  label: string;
+  format?: FormatSpec;
+  color?: number;
+  height?: number;
+  zero?: boolean;
+  end?: boolean;
+  class?: string;
+}
+const { values, label, format, color = 0, height = 28, zero, end = true, class: cls } = Astro.props;
+const s = spark(values, { height, zero });
+---
+<svg class:list={["ub-sparkline ub-chart-svg", cls]} height={height} role="img" aria-label={sparkText(values, label, formatter(format))}>
+  <svg class="ub-chart-stretch" viewBox={s.viewBox} preserveAspectRatio="none"><path class="ub-series-line" d={s.d} style={`stroke: ${series(color)}`}></path></svg>
+  {end && s.end && <circle class="ub-dot" cx={s.end.cx} cy={s.end.cy} r="3" style={`fill: ${series(color)}`}></circle>}
+</svg>

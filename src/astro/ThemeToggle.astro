@@ -1,0 +1,49 @@
+---
+// Light, dark or the reader's own setting. The choice is remembered, and applied before the next page paints.
+//   variant="button"  one icon button that flips light and dark, for a header
+//   variant="full"    three named choices, for a footer or a settings page
+import "ui-baseline/css/masthead.css";
+import "ui-baseline/css/button.css";
+import Button from "./Button.astro";
+interface Props { variant?: "button" | "full"; class?: string }
+const { variant = "button", class: cls } = Astro.props;
+---
+{variant === "button" ? (
+  <span class:list={["ub-theme", cls]} data-theme-toggle>
+    <Button variant="ghost" size="sm" icon="moon" data-icon-only data-when="light" data-set-mode="dark" aria-label="Switch to dark mode" title="Switch to dark mode" />
+    <Button variant="ghost" size="sm" icon="sun" data-icon-only data-when="dark" data-set-mode="light" aria-label="Switch to light mode" title="Switch to light mode" />
+  </span>
+) : (
+  <span class:list={["ub-theme", cls]} data-theme-toggle data-density="compact" role="group" aria-label="Colour mode">
+    <span aria-hidden="true">Colour mode</span>
+    <span class="ub-btn-group">
+      <Button size="sm" data-set-mode="light" aria-pressed="false">Light</Button>
+      <Button size="sm" data-set-mode="dark" aria-pressed="false">Dark</Button>
+      <Button size="sm" data-set-mode="system" aria-pressed="false">Match device</Button>
+    </span>
+  </span>
+)}
+<script>
+  import { getMode, isDark, setMode, type Mode } from "../lib/theme";
+  import { onThemeChange } from "../lib/chart-theme";
+  const paint = () => {
+    const mode = getMode(), dark = isDark();
+    for (const t of document.querySelectorAll<HTMLElement>("[data-theme-toggle]")) {
+      t.dataset.live = "";
+      t.toggleAttribute("data-dark", dark);
+      for (const b of t.querySelectorAll("[data-set-mode][aria-pressed]")) b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.setMode === mode));
+    }
+  };
+  document.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLElement>("[data-theme-toggle] [data-set-mode]");
+    if (!b) return;
+    const toggle = b.closest("[data-theme-toggle]")!;
+    setMode(b.dataset.setMode as Mode);
+    paint();
+    // the button that was pressed is now the hidden one of the pair, so move focus to the one that replaced it
+    if (b.dataset.when) toggle.querySelector<HTMLElement>(`[data-set-mode="${b.dataset.setMode === "dark" ? "light" : "dark"}"]`)?.focus();
+  });
+  document.addEventListener("astro:page-load", paint);
+  onThemeChange(paint);
+  paint();
+</script>

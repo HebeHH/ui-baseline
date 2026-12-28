@@ -1,0 +1,75 @@
+---
+export const title = "Scrollytelling";
+import Demo from "../components/Demo.astro";
+import Scrolly from "ui-baseline/scrolly/Scrolly.astro";
+import ScrollyStep from "ui-baseline/scrolly/ScrollyStep.astro";
+import ScrollyProgress from "ui-baseline/scrolly/ScrollyProgress.astro";
+import { Waffle, type Row } from "../islands/scrolly-figures";
+import budget from "../data/sg-budget.json";
+
+const rows: Row[] = (budget.spending as Array<[string, string | null, string, number]>).filter((r) => r[1] === "sp:s").map((r) => ({ label: r[2], value: r[3] }));
+const small = rows.slice(-9).map((r) => r.label);
+const steps = [
+  { show: [], caption: "All ministry spending, 2026/27" },
+  { show: ["Defence", "Health", "Education", "Transport", "Home Affairs"], caption: "The five biggest ministries" },
+  { show: ["Health"], caption: "Health" },
+  { show: small, caption: "The nine smallest budgets" },
+  { show: ["Trade and Industry", "Manpower"], caption: "Trade and Industry, and Manpower" },
+];
+const story = [{ id: "whole", label: "The whole" }, { id: "five", label: "Five biggest" }, { id: "health", label: "Health" }, { id: "nine", label: "Nine smallest" }, { id: "work", label: "Work and trade" }];
+---
+<Demo title="Beside the graphic" from="scrolly/Scrolly.astro"><Fragment slot="note">Text on one side, the graphic sticky on the other. Below 980 wide the graphic pins to the top. The squares are a React island that reads “demo.step”; the text costs no React.</Fragment>
+  <Scrolly bind="demo" side="right" label="Where Singapore's ministry spending goes">
+    <ScrollyProgress slot="progress" steps={story} />
+    <Waffle slot="graphic" client:visible rows={rows} steps={steps} bind="demo" />
+    <ScrollyStep id="whole" title="S$137.3bn, one square for each billion">
+      <p>That is what Singapore's ministries plan to spend between April 2026 and March 2027. It leaves out S$21.7bn of special transfers and top-ups to funds, which are counted apart.</p>
+    </ScrollyStep>
+    <ScrollyStep id="five" title="Five ministries take two thirds">
+      <p>Defence is the biggest at S$24.9bn, then Health at S$22.5bn. Education, Transport and Home Affairs follow.</p>
+      <p>The other twelve share the last third.</p>
+    </ScrollyStep>
+    <ScrollyStep id="health" title="Most of Health is one programme">
+      <p>The Services Programme is S$17.6bn of Health's S$22.5bn. The ministry's own headquarters programme is S$3.8bn, and prevention is S$1.0bn.</p>
+    </ScrollyStep>
+    <ScrollyStep id="nine" title="Nine budgets together are smaller than Health">
+      <p>Manpower, the environment, digital development, culture, finance, the Prime Minister's Office, law, foreign affairs and the organs of state add up to S$18.3bn.</p>
+      <p>This step is long on purpose, to test text taller than the window beside a graphic that has nothing new to show.</p>
+      <p>Foreign Affairs is the smallest of them at S$0.6bn. Law is about the same. The Prime Minister's Office and the organs of state, which include the courts, Parliament and the Auditor-General, are under S$0.9bn each.</p>
+      <p>Finance is S$1.3bn. It collects far more than that: corporate income tax alone brings in S$37.8bn, personal income tax S$21.8bn and GST S$22.3bn.</p>
+      <p>Culture, Community and Youth and Digital Development and Information each spend S$3.1bn. Sustainability and the Environment spends S$3.7bn, and Manpower S$4.1bn.</p>
+    </ScrollyStep>
+    <ScrollyStep id="work" title="Work and trade">
+      <p>Trade and Industry spends S$11.1bn and Manpower S$4.1bn. Together that is a little less than Education.</p>
+    </ScrollyStep>
+  </Scrolly>
+</Demo>
+
+<Demo title="Over the graphic" from="variant=&quot;over&quot;"><Fragment slot="note">Cards pass over a figure that fills the window. This one is CSS alone: it reacts to data-step on the root, so there is no island at all.</Fragment></Demo>
+<Scrolly variant="over" side="left" label="Income and spending" class="demo-over">
+  <div slot="graphic" class="demo-columns ub-wrap" role="img" aria-label="Revenue is S$163.2bn. Ministry spending is S$137.3bn, and special transfers S$21.7bn.">
+    <div class="demo-column"><b data-part="nirc" style="height: 17.4%">Investment returns S$28.5bn</b><b data-part="tax" style="height: 82.6%">Taxes and fees S$134.8bn</b></div>
+    <div class="demo-column"><b data-part="transfers" style="height: 13.3%">Transfers S$21.7bn</b><b data-part="spend" style="height: 84.1%">Ministries S$137.3bn</b></div>
+  </div>
+  <ScrollyStep id="taxes" title="Taxes and fees don't cover the ministries"><p>Operating revenue is S$134.8bn. Ministry spending is S$137.3bn.</p></ScrollyStep>
+  <ScrollyStep id="returns" title="Investment returns close the gap"><p>The contribution from investing the reserves adds S$28.5bn, more than any single tax except corporate income tax.</p></ScrollyStep>
+  <ScrollyStep id="transfers" title="Then come the transfers"><p>Special transfers and fund top-ups add S$21.7bn to spending. S$18.9bn of that goes into funds to be spent in later years.</p></ScrollyStep>
+</Scrolly>
+
+<style is:global>
+  .demo-waffle { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); height: 100%; margin: 0; }
+  .demo-waffle > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font: var(--text-sm) var(--font-ui); color: var(--color-ink-muted); }
+  .demo-waffle > figcaption > strong { font: var(--font-weight-figure) var(--text-2xl) / var(--leading-tight) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink); }
+  .demo-waffle > svg { width: 100%; height: 100%; min-height: 0; }
+  .demo-waffle rect { stroke: var(--color-chart-node-edge); stroke-width: var(--chart-node-edge); vector-effect: non-scaling-stroke; transition: fill var(--duration-slow) var(--ease-out); }
+  .demo-waffle > .ub-legend { min-height: calc(var(--space-4) * 2); align-content: start; }
+
+  .demo-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); height: 100%; padding-block: var(--space-4); padding-left: 42%; }
+  .demo-column { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-height: 0; }
+  .demo-column > b { padding: var(--space-1) var(--space-2); border: var(--chart-node-edge) solid var(--color-chart-node-edge); background: var(--color-fill-1); color: var(--color-on-fill); font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); transition: opacity var(--duration-slow) var(--ease-out); }
+  .demo-column > [data-part="tax"] { background: var(--color-fill-2); }
+  .demo-column > [data-part="nirc"] { background: var(--color-fill-7); }
+  .demo-column > [data-part="transfers"] { background: var(--color-fill-5); }
+  .demo-over[data-live][data-step="0"] :is([data-part="nirc"], [data-part="transfers"]), .demo-over[data-live][data-step="1"] [data-part="transfers"] { opacity: 0; }
+  @media (max-width: 980px) { .demo-columns { padding-left: var(--layout-gutter); } }
+</style>

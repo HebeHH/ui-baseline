@@ -1,0 +1,24 @@
+---
+// Ranked items, each with a value and a bar: links, or just to read. To choose one in place, use BarList from ui/bars.
+import "ui-baseline/css/bars.css";
+import { series as seriesColor } from "../lib/chart-theme";
+import { formatter, share, type FormatSpec } from "../lib/format";
+interface Props {
+  items: { id?: string; label: string; value: number; href?: string; series?: number; color?: string }[];
+  format?: FormatSpec; max?: number; total?: number; /** The id of the row for the page you are on. */ current?: string; label?: string; class?: string;
+}
+const { items, format, max, total, current, label, class: cls } = Astro.props;
+const full = max ?? Math.max(0, ...items.map((d) => d.value));
+const write = formatter(format);
+const rows = items.map((d) => {
+  const color = d.color ?? (d.series === undefined ? undefined : seriesColor(d.series));
+  const part = full > 0 ? Math.min(100, Math.max(0, (d.value / full) * 100)) : 0;
+  return { ...d, id: d.id ?? d.label, style: `--share: ${part}%${color ? `; --swatch: ${color}` : ""}` };
+});
+---
+<ol class:list={["ub-bar-list", cls]} role="list" aria-label={label} data-shares={total === undefined ? undefined : ""}>
+  {rows.map((d) => {
+    const Row = d.href === undefined ? "span" : "a";
+    return <li><Row href={d.href} style={d.style} aria-current={current === d.id ? "true" : undefined}><span class="ub-bar-list-label">{d.label}</span><span class="ub-bar-list-value">{write(d.value)}</span>{total !== undefined && <span class="ub-bar-list-share">{share(d.value, total)}</span>}</Row></li>;
+  })}
+</ol>

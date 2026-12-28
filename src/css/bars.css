@@ -1,37 +1,42 @@
 @layer theme, base, ui, components, utilities;
 @layer ui {
 /*
-  ui/bars.css: proportion at a glance, outside a chart.
+  css/bars.css: proportion at a glance, outside a chart.
 
   Meter: one share of a whole, with its words.
-    <div class="ub-meter" style="--value: 13.8%"><span class="ub-meter-label">Of the budget</span><b>13.8%</b></div>
-    data-tone="accent" fills with the accent; default fills with ink.
+    <div class="ub-meter" style="--value: 16%"><span class="ub-meter-label">Of ministry expenditure</span><b>16%</b></div>
+    data-tone="accent" fills with the accent; --meter-fill takes any chart colour; the default is ink.
 
   Bar list: ranked items, each with a value and a bar scaled to the largest.
     <ol class="ub-bar-list">
-      <li><button type="button" style="--share: 78%; --swatch: var(--color-series-1)">
-        <span class="ub-bar-list-label">Services Programme</span><span class="ub-bar-list-value">S$17.6bn</span>
-      </button></li>
+      <li><a href="…" style="--share: 78%; --swatch: var(--color-series-1)">
+        <span class="ub-bar-list-label">Health</span><span class="ub-bar-list-value">S$22.5bn</span><span class="ub-bar-list-share">16%</span>
+      </a></li>
     </ol>
-    Items can be buttons (drill in), links, or plain spans. --swatch colours the bar.
+    Rows are links, buttons (choose one) or plain spans.
 */
 .ub-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: baseline; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-meter > b { font: var(--font-weight-semibold) var(--text-sm) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink); }
-.ub-meter::after { content: ""; grid-column: 1 / -1; height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--meter-fill, var(--color-ink)) var(--value, 0%), var(--color-surface-sunk) var(--value, 0%)); box-shadow: inset 0 0 0 var(--border-width-hair) var(--color-rule); }
+.ub-meter > b { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink); }
+/* two flat colours meeting at --value; the track is ink at low strength so it shows on paper, panels and at night */
+.ub-meter::after { content: ""; grid-column: 1 / -1; height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--meter-fill, var(--color-ink)) var(--value, 0%), color-mix(in srgb, var(--color-ink) 16%, transparent) var(--value, 0%)); }
 .ub-meter[data-tone="accent"] { --meter-fill: var(--color-accent); }
 
-.ub-bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-0-5); }
+.ub-bar-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .ub-bar-list > li > :is(button, a, span) {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-0-5) var(--space-3); align-items: baseline;
-  width: 100%; padding: var(--space-1-5) var(--space-2) calc(var(--space-1-5) + var(--size-track)); border: 0; border-radius: var(--radius-control);
+  width: 100%; padding: var(--space-1) var(--space-1) calc(var(--space-1-5) + var(--size-track)); border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--color-ink); text-align: left; text-decoration: none;
   font: var(--text-control) / var(--leading-snug) var(--font-ui);
 }
-.ub-bar-list > li > :is(button, a, span)::after { content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-1); height: var(--size-track); border-radius: var(--radius-bar); background: var(--swatch, var(--color-ink-muted)); clip-path: inset(0 calc(100% - var(--share, 100%)) 0 0); }
-.ub-bar-list > li > :is(button, a):hover { background: var(--color-surface-sunk); }
+.ub-bar-list[data-shares] > li > :is(button, a, span) { grid-template-columns: minmax(0, 1fr) auto var(--space-10); }
+.ub-bar-list > li > :is(button, a, span)::after { content: ""; position: absolute; left: var(--space-1); right: var(--space-1); bottom: var(--space-1); height: var(--size-track); border-radius: var(--radius-bar); background: var(--swatch, var(--color-ink-muted)); clip-path: inset(0 calc(100% - var(--share, 100%)) 0 0); }
+.ub-bar-list > li > :is(button, a):hover { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .ub-bar-list > li > :is(button, a):focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
-.ub-bar-list-label { min-width: 0; overflow-wrap: anywhere; }
-.ub-bar-list-value { font-family: var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); white-space: nowrap; }
-.ub-bar-list > li > [aria-current="true"] { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
-.ub-bar-list > li > [aria-current="true"] .ub-bar-list-label { font-weight: var(--font-weight-semibold); }
+.ub-bar-list-label { overflow-wrap: anywhere; }
+.ub-bar-list-value, .ub-bar-list-share { font-family: var(--font-data); font-variant-numeric: var(--numeric); white-space: nowrap; text-align: right; }
+.ub-bar-list-share { color: var(--color-ink-muted); font-size: var(--text-xs); }
+.ub-bar-list > li > :is([aria-current="true"], [aria-pressed="true"]) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); box-shadow: inset 0 0 0 var(--border-width-hair) var(--color-rule-strong); }
+.ub-bar-list > li > :is([aria-current="true"], [aria-pressed="true"]) .ub-bar-list-label { font-weight: var(--font-weight-semibold); }
+/* once one is chosen, the others step back but stay readable */
+.ub-bar-list:has([aria-pressed="true"]) > li > [aria-pressed="false"]::after { opacity: 0.45; }
 }

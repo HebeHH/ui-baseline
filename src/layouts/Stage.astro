@@ -1,0 +1,25 @@
+---
+// A page that is one figure: a Sankey, a map, a treemap. It never scrolls on a wide screen; on a phone the
+// figure keeps a usable height and the page may scroll. See StageBody.astro.
+//   slots: as StageBody, plus head and header (replaces the strip that leads home)
+import Base from "./Base.astro";
+import StageBody from "./StageBody.astro";
+import EscapeHeader from "../astro/EscapeHeader.astro";
+import ThemeToggle from "../astro/ThemeToggle.astro";
+import type { PageProps } from "./site";
+interface Props extends PageProps { dek?: string; parent?: { label: string; href: string } }
+const { site, dek, parent, current: _current, ...head } = Astro.props;
+---
+<Base site={site} {...head}>
+  <slot name="head" slot="head" />
+  <div class="ub-layout-stage">
+    <slot name="header"><EscapeHeader name={site.name} home={site.home} parent={parent}><ThemeToggle slot="tools" /></EscapeHeader></slot>
+    <StageBody title={head.title} dek={dek}>
+      <slot name="title-end" slot="title-end" />
+      <slot name="tools" slot="tools" />
+      <slot />
+      <slot name="panel" slot="panel" />
+      <slot name="source" slot="source" />
+    </StageBody>
+  </div>
+</Base>

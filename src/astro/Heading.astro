@@ -1,0 +1,8 @@
+---
+// Same markup as Heading in ui/text.tsx. Size is the job, `as` is the outline.
+import "ui-baseline/css/text.css";
+interface Props { size?: "hero" | "page" | "section" | "sub" | "card"; as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span"; class?: string; [attr: string]: unknown }
+const { size = "section", as, class: cls, ...rest } = Astro.props;
+const Tag = as ?? { hero: "h1", page: "h1", section: "h2", sub: "h3", card: "h3" }[size];
+---
+<Tag class:list={["ub-heading", cls]} data-size={size} {...rest}><slot /></Tag>
