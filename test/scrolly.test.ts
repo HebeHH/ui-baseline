@@ -114,6 +114,14 @@ describe("startScrolly", () => {
     step.dispatchEvent(e);
     expect(e.defaultPrevented).toBe(false);
   });
+  it("says when focus is moved with keys, so a link to a step doesn't draw a box round it", () => {
+    const { root } = page();
+    expect(root.dataset.keys).toBeUndefined();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(root.dataset.keys).toBe("");
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(root.dataset.keys).toBeUndefined();
+  });
   it("starts each scrolly once and lets go when stopped", () => {
     const { root, bind } = page();
     const again = startScrolly(root);

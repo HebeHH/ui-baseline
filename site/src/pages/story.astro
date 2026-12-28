@@ -2,7 +2,7 @@
 // Scrollytelling on real figures. One island (the coins) reads story.step; the second graphic is HTML and CSS.
 // Every amount in the text comes from ../data/story, which works it out from the budget file.
 import Page from "ui-baseline/layouts/Page.astro";
-import Hero from "ui-baseline/astro/Hero.astro";
+import "ui-baseline/css/surface.css";
 import Heading from "ui-baseline/astro/Heading.astro";
 import Prose from "ui-baseline/astro/Prose.astro";
 import Grid from "ui-baseline/astro/Grid.astro";
@@ -19,7 +19,7 @@ import QuerySwitch from "../components/QuerySwitch.astro";
 import { CoinField } from "../islands/page-story-coins";
 import { site } from "../data/site-nav";
 import { budget, revenueTotal, sectors, SERIES, spendingTotal, surplus, transfersTotal } from "../data/budget-tree";
-import { bn, coinSteps, defence, dollars, family, funds, halfTotal, health, healthParts, manpower, programmes, sector, smallest, sources, sourceTable, spendingTable, tail, tiles, transferTo, type Tile } from "../data/story";
+import { coinSteps, defence, dollars, family, funds, halfTotal, health, healthParts, manpower, programmes, sector, sgd, smallest, sources, sourceTable, spendingTable, tail, tiles, transferTo, type Tile } from "../data/story";
 
 const to = (path: string) => `${site.home}${path}`;
 const list = (words: string[]) => `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
@@ -37,14 +37,20 @@ const biggest = programmes[0]!, source = budget.meta.sources[0]!;
 ---
 <Page site={site} width="none" title="Follow S$100 through Singapore's budget" description="Singapore's 2026/27 budget as a hundred coins: where they come from, who gets them and what is left.">
   <QuerySwitch slot="head" />
-  <Hero slot="hero" size="page" title="Follow S$100 through Singapore's budget" dek={`The government expects ${bn(revenueTotal)} in 2026/27. Here is where it comes from and who gets it, as if it were a hundred S$1 coins.`} />
-
   <div class="ub-wrap story-start">
     <Scrolly bind="story" side="left" label="A hundred coins, from income to spending" class="story-coins">
       <ScrollyProgress slot="progress" steps={jump} />
-      <CoinField slot="graphic" client:visible steps={coinSteps} bind="story" />
+      <CoinField slot="graphic" client:load steps={coinSteps} bind="story" />
+      {/* the opening: the title beside the coins, or under them on a phone. The first step waits below the first screen */}
+      <header class="story-title ub-on-hero">
+        <div class="ub-title-block">
+          <h1 class="ub-heading">Follow S$100 through Singapore's budget</h1>
+          <p class="ub-dek">The government expects {sgd(revenueTotal)} in 2026/27. Here is where it comes from and who gets it, as if it were a hundred S$1 coins.</p>
+        </div>
+        <p>Scroll, and the coins sort themselves.</p>
+      </header>
       <ScrollyStep id="whole" level={2} title="Start with S$100">
-        <p>Between April 2026 and March 2027 Singapore's government expects to take in {bn(revenueTotal)}. Shrink that to S$100 and each coin is worth S${(revenueTotal / 100).toFixed(2)}bn.</p>
+        <p>Between April 2026 and March 2027 Singapore's government expects to take in {sgd(revenueTotal)}. Shrink that to S$100 and each coin is worth S${(revenueTotal / 100).toFixed(2)}bn.</p>
       </ScrollyStep>
       <ScrollyStep id="sources" level={2} title="Companies pay the most">
         <p>Corporate income tax brings in {dollars(sources.corporate)}. The next biggest source isn't a tax. It is {dollars(sources.returns)} from what the reserves earn.</p>
@@ -66,33 +72,34 @@ const biggest = programmes[0]!, source = budget.meta.sources[0]!;
         <p>The airport fund alone gets {dollars(funds[0]!.value)}, about as much as Social and Family Development ({dollars(family.value)}). Households get {dollars(transferTo.house)}.</p>
       </ScrollyStep>
       <ScrollyStep id="surplus" level={2} title={`${dollars(surplus)} is left over`}>
-        <p>This is the budget surplus: {bn(surplus)}, a little more than the whole of Manpower ({bn(manpower.value)}).</p>
+        <p>This is the budget surplus: {sgd(surplus)}, a little more than the whole of Manpower ({sgd(manpower.value)}).</p>
       </ScrollyStep>
     </Scrolly>
   </div>
 
   <div class="ub-wrap story-between">
     <Heading size="page" as="h2">Inside the ministries</Heading>
-    <p class="ub-lede">Coins are too coarse for the next level down. The smallest programme gets S${(programmes.at(-1)!.value * 1000).toFixed(1)}m, so here each one is a block instead.</p>
+    <p class="ub-lede">Coins are too coarse for the next level down. The smallest programme gets {sgd(programmes.at(-1)!.value)}, so here each one is a block instead.</p>
   </div>
 
-  <Scrolly variant="over" side="right" label="Every programme, sized by budget" class="story-map">
+  {/* each card runs where it covers least of what it is about: the small blocks are at the right, the names of the big ones at both ends */}
+  <Scrolly variant="over" side="center" label="Every programme, sized by budget" class="story-map">
     <div slot="graphic" class="story-map-stage">
       <ul class="story-map-key">{sectors.map((s) => <li><Swatch color={fill(SERIES[s.id]!)} />{s.label}</li>)}</ul>
       {maps.map((m) => (
-        <div class="story-tiles" data-kind={m.kind} role="img" aria-label={`${programmes.length} programmes. The biggest are ${list(programmes.slice(0, 5).map((p) => `${p.label} ${bn(p.value)}`))}.`}>
-          {m.tiles.map((t) => { const name = lines(t); return <div class="story-tile" data-on={t.on} title={`${t.label}, ${t.ministry}: ${t.value >= 0.1 ? bn(t.value) : `S$${(t.value * 1000).toFixed(1)}m`}`} style={`left:${pct(t.x, m.w)};top:${pct(t.y, m.h)};width:${pct(t.w, m.w)};height:${pct(t.h, m.h)};--tile:${fill(SERIES[t.sector]!)}`}>{name && <p data-size={name}><b>{t.label === "Administration" || t.label === "Services" ? `${t.ministry}: ${t.label.toLowerCase()}` : t.label}</b><span>{bn(t.value)}</span></p>}</div>; })}
+        <div class="story-tiles" data-kind={m.kind} role="img" aria-label={`${programmes.length} programmes. The biggest are ${list(programmes.slice(0, 5).map((p) => `${p.label} ${sgd(p.value)}`))}.`}>
+          {m.tiles.map((t) => { const name = lines(t); return <div class="story-tile" data-on={t.on} title={`${t.label}, ${t.ministry}: ${sgd(t.value)}`} style={`left:${pct(t.x, m.w)};top:${pct(t.y, m.h)};width:${pct(t.w, m.w)};height:${pct(t.h, m.h)};--tile:${fill(SERIES[t.sector]!)}`}>{name && <p data-size={name}><b>{t.label === "Administration" || t.label === "Services" ? `${t.ministry}: ${t.label.toLowerCase()}` : t.label}</b><span>{sgd(t.value)}</span></p>}</div>; })}
         </div>
       ))}
     </div>
-    <ScrollyStep id="all" title={`${programmes.length} programmes and offices`}>
-      <p>Each block is one of them. Its size is its budget, and its colour is the sector it works for. Together they are the ministries' {bn(spendingTotal)}.</p>
+    <ScrollyStep id="all" data-side="center" title={`${programmes.length} programmes and offices`}>
+      <p>Each block is one of them. Its size is its budget, and its colour is the sector it works for. Together they are the ministries' {sgd(spendingTotal)}.</p>
     </ScrollyStep>
-    <ScrollyStep id="half" title="Six of them are more than half">
-      <p>Defence reports a single programme of {bn(biggest.value)}. Add health services, transport administration, public housing, government schools and the Land Transport Authority, and the six come to {bn(halfTotal)}.</p>
+    <ScrollyStep id="half" data-side="center" title="Six of them are more than half">
+      <p>Defence reports a single programme of {sgd(biggest.value)}. Add health services, transport administration, public housing, government schools and the Land Transport Authority, and the six come to {sgd(halfTotal)}.</p>
     </ScrollyStep>
-    <ScrollyStep id="tail" title={`The ${tail.count} smallest are less than Defence`}>
-      <p>Together they come to {bn(tail.total)}. They include Parliament, the courts and every university except the National University of Singapore.</p>
+    <ScrollyStep id="tail" data-side="left" title={`The ${tail.count} smallest are less than Defence`}>
+      <p>Together they come to {sgd(tail.total)}. They include Parliament, the courts and every university except the National University of Singapore.</p>
     </ScrollyStep>
   </Scrolly>
 
@@ -115,16 +122,27 @@ const biggest = programmes[0]!, source = budget.meta.sources[0]!;
 
 <style is:global>
   /* this page's own figures; everything else on it is the library's */
-  .story-start { padding-top: var(--space-6); }
+  .story-start { overflow-x: clip; }
+  /* the title's band runs to the edge of the window and is as tall as the first screen, beside the whole square of coins */
+  .story-title { position: relative; display: grid; align-content: space-between; gap: var(--space-6); min-height: calc(100svh - var(--size-control-lg)); margin-bottom: var(--space-10); padding: var(--space-8) var(--space-6) var(--space-6) calc(var(--border-width-hero-stripe) * 2.5); border-left: var(--border-width-hero-stripe) solid var(--color-hero-stripe); }
+  .story-title::before { content: ""; position: absolute; inset: 0 100% 0 -50vw; background: inherit; }
+  .story-title .ub-title-block { gap: var(--space-4); }
+  .story-title .ub-heading { font-size: var(--text-4xl); line-height: var(--leading-tight); }
+  .story-title .ub-dek { font-size: var(--text-md); color: inherit; }
+  .story-title > p { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); }
+  .story-coins > .ub-scrolly-graphic { margin-top: var(--space-4); } /* where it will stick, so it doesn't move on the first scroll */
   .story-coins-figure { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); height: 100%; min-height: 0; margin: 0; }
-  .story-coins-figure > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font: var(--text-md) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+  /* one height whether or not the step has a figure, or the box under it would change and every coin with it */
+  .story-coins-figure > figcaption { display: flex; flex-wrap: wrap; align-items: last baseline; align-content: end; min-height: var(--text-4xl); gap: 0 var(--space-3); font: var(--text-md) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
   .story-coins-figure > figcaption > strong { font: var(--font-weight-figure) var(--text-4xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); color: var(--color-ink); }
   .story-coins-field { position: relative; min-height: 0; }
   .story-coins-field > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .story-coins-field circle { vector-effect: non-scaling-stroke; stroke: var(--color-chart-node-edge); stroke-width: var(--border-width-hair); transition: fill var(--duration-slow) var(--ease-out); }
+  .story-coins-field circle { vector-effect: non-scaling-stroke; stroke: var(--color-chart-node-edge); stroke-width: var(--border-width-hair); transition: fill var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out); }
+  .story-coins-field circle[data-dim] { opacity: var(--chart-faded-opacity); }
+  .story-coins-tags > [data-dim] { color: var(--color-ink-muted); }
   .story-coins-field circle[data-quiet] { fill: var(--color-chart-context); stroke: var(--color-ink-faint); }
   /* the first coin leaves first, the last a third of a second later; under reduced motion the durations are 0 and they just change places */
-  .story-coins-field > svg[data-glide] circle { transition: transform calc(var(--duration-slow) * 2.5) var(--ease-in-out) calc(var(--duration-slow) * var(--i) / 100), fill calc(var(--duration-slow) * 2) var(--ease-out) calc(var(--duration-slow) * var(--i) / 100); }
+  .story-coins-field > svg[data-glide] circle { transition: transform calc(var(--duration-slow) * 2.5) var(--ease-in-out) calc(var(--duration-slow) * var(--i) / 100), fill calc(var(--duration-slow) * 2) var(--ease-out) calc(var(--duration-slow) * var(--i) / 100), opacity calc(var(--duration-slow) * 2) var(--ease-out); }
   .story-coins-tags { animation: story-arrive var(--duration-slow) var(--ease-out) calc(var(--duration-slow) * 1.5) backwards; }
   @keyframes story-arrive { from { opacity: 0; } }
   .story-coins-tags > p { position: absolute; display: flex; gap: 0 var(--space-3); align-items: center; font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
@@ -141,7 +159,7 @@ const biggest = programmes[0]!, source = budget.meta.sources[0]!;
   .story-between { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2) var(--space-6); align-items: last baseline; margin-top: var(--space-16); padding-block: var(--space-3) var(--space-6); }
   .story-between::before { content: ""; grid-column: 1 / -1; border-top: var(--border-width-section) solid var(--color-rule-strong); }
 
-  .story-map-stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-2) var(--layout-gutter); }
+  .story-map-stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-3) max(var(--layout-gutter), calc((100% - var(--layout-max)) / 2 + var(--layout-gutter))); }
   .story-map-key { display: flex; flex-wrap: wrap; gap: var(--space-0-5) var(--space-4); list-style: none; font: var(--text-xs) / var(--leading-snug) var(--font-ui); }
   .story-map-key > li { display: inline-flex; align-items: center; gap: var(--space-1-5); }
   .story-tiles { position: relative; min-height: 0; border: var(--border-width-hair) solid var(--color-chart-node-edge); }
@@ -159,12 +177,18 @@ const biggest = programmes[0]!, source = budget.meta.sources[0]!;
   .story-method { padding-block: var(--space-10) var(--space-8); }
   .story-method .ub-pager { margin-top: var(--space-8); }
 
+  /* a masthead's height less than the window, so the first screen holds the whole graphic too */
+  @media not (max-width: 980px) { .story-coins { --scrolly-stage: calc(100svh - var(--size-control-lg) - var(--space-8)); } }
   @media (max-width: 980px) {
     /* the coins need more of a short screen than a photograph would */
     .story-coins { --scrolly-stage: 56svh; --scrolly-land: 56svh; }
-    .story-start { padding-top: 0; }
+    .story-title { min-height: calc(100svh - var(--size-control-lg) - var(--scrolly-stage)); margin: 0 calc(var(--layout-gutter) * -1) var(--space-4); padding: var(--space-4) var(--layout-gutter); border-left: 0; }
+    .story-title::before { display: none; }
+    .story-title .ub-heading { font-size: var(--text-2xl); }
+    .story-title .ub-dek { font-size: var(--text-base); }
+    .story-coins > .ub-scrolly-graphic { margin-top: 0; }
     .story-coins-figure { gap: var(--space-2); }
-    .story-coins-figure > figcaption { font-size: var(--text-sm); }
+    .story-coins-figure > figcaption { min-height: calc(var(--text-xl) + var(--text-sm) * 1.25); font-size: var(--text-sm); }
     .story-coins-figure > figcaption > strong { font-size: var(--text-xl); }
     .story-between { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-10); }
   }

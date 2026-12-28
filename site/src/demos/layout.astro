@@ -64,7 +64,7 @@ const here = Astro.url.pathname;
   <Cluster><ThemeToggle variant="full" /></Cluster>
 </Demo>
 
-<h2 class="ub-heading lay-title" data-size="section">Hero</h2>
+<h2 class="ub-heading lay-title" id="hero" data-size="section">Hero</h2>
 <div class="lay-frame">
   <Hero title="Who pays for Singapore, and what they get for it" dek="Every dollar the government plans to raise and spend this year, down to the programme.">
     <Button slot="actions" variant="primary" iconEnd="arrow-right" href="#budget">Open the budget</Button>
@@ -89,7 +89,7 @@ const here = Astro.url.pathname;
   </Grid>
 </Demo>
 
-<h2 class="ub-heading lay-title" data-size="section">Dashboard</h2>
+<h2 class="ub-heading lay-title" id="dashboard" data-size="section">Dashboard</h2>
 <div class="lay-frame lay-pad">
   <PageHead title="Singapore's budget, 2026/27" dek="Planned spending by ministry, and where the money comes from."><Fragment slot="actions"><Button size="sm" icon="download">Download CSV</Button></Fragment></PageHead>
   <KeyFigures figures={figures} />
@@ -102,7 +102,7 @@ const here = Astro.url.pathname;
   </DashboardGrid>
 </div>
 
-<h2 class="ub-heading lay-title" data-size="section">Index</h2>
+<h2 class="ub-heading lay-title" id="index" data-size="section">Index</h2>
 <div class="lay-frame">
   <div class="ub-wrap"><PageHead title="Public purse" dek="What Singapore's government raises and spends, with the numbers to check it." /></div>
   <IndexBody
@@ -120,7 +120,7 @@ const here = Astro.url.pathname;
   <div class="lay-end"></div>
 </div>
 
-<h2 class="ub-heading lay-title" data-size="section">Article</h2>
+<h2 class="ub-heading lay-title" id="article" data-size="section">Article</h2>
 <div class="lay-frame">
   <ArticleBody level={2} title="What the reserves pay for" dek="Singapore spends part of what its investments earn. This year that is S$28.5bn." meta={["4 December 2026", "Four minutes"]} headings={[{ slug: "a-rule", text: "How much may be spent" }, { slug: "a-size", text: "How big it is" }, { slug: "a-without", text: "Without it" }]}>
     <p>The government's income has two parts. The first is ordinary: taxes, fees and charges, S$134.8bn this year. The second is a share of what its investments earn.</p>
@@ -137,7 +137,7 @@ const here = Astro.url.pathname;
   </ArticleBody>
 </div>
 
-<h2 class="ub-heading lay-title" data-size="section">Explorer</h2>
+<h2 class="ub-heading lay-title" id="explorer" data-size="section">Explorer</h2>
 <div class="lay-frame lay-pad">
   <ExplorerBody>
     <Fragment slot="filters">
@@ -150,7 +150,7 @@ const here = Astro.url.pathname;
   </ExplorerBody>
 </div>
 
-<h2 class="ub-heading lay-title" data-size="section">Stage</h2>
+<h2 class="ub-heading lay-title" id="stage" data-size="section">Stage</h2>
 <div class="lay-frame"><div class="ub-layout-stage lay-stage">
   <EscapeHeader name="Public purse" home="#" parent={{ label: "Budget", href: "#" }}><ThemeToggle slot="tools" /></EscapeHeader>
   <StageBody level={2} title="Where S$137bn goes" dek="Ministry spending, 2026/27">
@@ -161,7 +161,7 @@ const here = Astro.url.pathname;
   </StageBody>
 </div></div>
 
-<h2 class="ub-heading lay-title" data-size="section">Split</h2>
+<h2 class="ub-heading lay-title" id="split" data-size="section">Split</h2>
 <div class="lay-frame">
   <SplitBody a={{ title: "Money in", value: "S$163.2bn", dek: "Taxes, fees and investment returns" }} b={{ title: "Money out", value: "S$159.1bn", dek: "Ministries and special transfers" }}>
     <BarChart slot="a" name="The biggest sources of income" data={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 7)]} label="label" value="value" domain={[0, income[0]!.value]} labelWidth={170} format={S} />
@@ -171,10 +171,10 @@ const here = Astro.url.pathname;
   </SplitBody>
 </div>
 
-<h2 class="ub-heading lay-title" data-size="section">Embed</h2>
+<h2 class="ub-heading lay-title" id="embed" data-size="section">Embed</h2>
 <div class="lay-frame lay-embed"><div class="ub-embed lay-embed-box"><div class="ub-embed-figure"><BarChart name="The six biggest ministry budgets" data={ministries.slice(0, 6)} label="label" value="value" format={S} /></div><EscapeHeader name="Public purse" home="#" parent={{ label: "See the whole budget", href: "#" }} tone="plain" as="footer" /></div></div>
 
-<h2 class="ub-heading lay-title" data-size="section">Footer</h2>
+<h2 class="ub-heading lay-title" id="footer" data-size="section">Footer</h2>
 <SiteFooter name="Public purse" about={about} links={[...nav, { label: "Corrections", href: "#corrections" }]} updated="18 December 2026" width="full" />
 
 <style is:global>

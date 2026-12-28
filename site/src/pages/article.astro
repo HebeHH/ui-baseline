@@ -9,7 +9,7 @@ import { BarChart } from "ui-baseline/charts/bar-chart";
 import { Treemap } from "ui-baseline/charts/treemap";
 import QuerySwitch from "../components/QuerySwitch.astro";
 import { f, hundred, ministryBars, revenueBars, sources, topFive, transferBars, tree } from "../data/article";
-import { sectorColors } from "../data/dashboard";
+import { SECTOR_COLORS } from "../data/budget-tree";
 import { site } from "../data/site-nav";
 
 const S = { kind: "money", symbol: "S$" } as const;
@@ -56,7 +56,7 @@ const headings = [
   <p>Several large ministries lean on one programme. Health puts {f.hospitals} of its budget, {f.hospitalsShare}, into the one called Services. National Development puts {f.housing} of its {f.national} into public housing.</p>
   <p>A programme’s name doesn’t always say what it pays for. The largest in Transport is called Administration. It holds {f.transportAdmin}, {f.transportAdminShare} of the ministry’s budget, and is almost twice the size of the Land Transport Authority’s {f.lta}. Home Affairs is easier to read: {f.police} for the police, {f.immigration} for immigration and checkpoints, and seven smaller programmes. Open a block below to see how the others divide.</p>
   <div data-width="wide">
-    <Treemap client:visible bare title="Every ministry and its programmes" subtitle="S$ billion, 2026/27. Click a ministry to open it" source={MOF} data={tree} colorBy="sector" colors={sectorColors} note="Manpower and Digital Development and Information take the colour of the sector that gets most of their money." format={S} height={400} />
+    <Treemap client:visible bare title="Every ministry and its programmes" subtitle="S$ billion, 2026/27. Click a ministry to open it" source={MOF} data={tree} colorBy="sector" colors={SECTOR_COLORS} note="Manpower and Digital Development and Information take the colour of the sector that gets most of their money." format={S} height={400} />
   </div>
 
   <h2 id="transfers">Money outside the ministries</h2>

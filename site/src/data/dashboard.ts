@@ -6,8 +6,8 @@ const sectorLabel = new Map(budget.sectors.map((s) => [s.id, s.label]));
 const short = (s: string) => s.replace(/ Programme$/, "");
 
 export const sectorNames = budget.sectors.map((s) => s.label);
-/** The colour slot of each sector, the same in every chart: its place in the budget's own list. */
-export const sectorColors: Record<string, number> = Object.fromEntries(sectorNames.map((s, i) => [s, i]));
+/** Ministries whose programmes are split between sectors, so they show in parts wherever sectors do. */
+export const splitMinistries = ministries.filter((m) => m.parts.length > 1).map((m) => m.label);
 
 export const programmeRows: ProgrammeRow[] = ministryParts
   .flatMap((m) => m.programmes.map(([id, , label, amount]) => ({ id, programme: short(label), ministry: m.label, sector: sectorLabel.get(m.sector)!, amount, share: (amount / spendingTotal) * 100 })))

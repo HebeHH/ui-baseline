@@ -215,6 +215,7 @@ export interface SankeyLayout {
   width: number; height: number;
   /** px per unit of value. */
   scale: number;
+  /** Width of a column: of every one in zoom mode, on average in fit mode, where columns.width has each one's own. */
   step: number;
   /** Columns left out at each side because the width can't hold them. */
   moreLeft: number; moreRight: number;
@@ -243,7 +244,7 @@ function foldInto(parent: Box, away: Box[], reason: FoldInfo["reason"]) {
   const rest = parent.kids.filter((k) => !away.includes(k) && k !== fold);
   if (!fold) {
     // the hub can have one on each side, so its left one needs a name of its own
-    fold = { ...away[0]!, id: MORE + parent.id + (side === "in" && !parent.up ? ":in" : ""), node: null, value: 0, flow: 0, color: parent.color, kids: [], openable: true, opened: false, fold: { count: 0, reason, members: [] } };
+    fold = { ...away[0]!, id: MORE + parent.id + (side === "in" && !parent.up ? ":in" : ""), node: null, value: 0, flow: 0, color: parent.color, kids: [], openable: true, opened: false, lines: 1, fold: { count: 0, reason, members: [] } };
   }
   const f = fold.fold!;
   for (const a of away) { f.count++; f.members.push(a.id); fold.value += a.value; fold.flow += a.flow; }
@@ -311,6 +312,27 @@ function port(b: Box, k: number) {
   return y + (b.flow * k) / 2;
 }
 
+/** What a column loses to its bar and the space round the label. */
+const barRoom = (m: SankeyMetrics) => m.nodeWidth * 2.2 + 2;
+/**
+ * How wide each column is when all of them share a fixed width. A column of few big boxes (the hub, the sectors) needs
+ * room for a large figure and no more; one of many thin rows needs its names. So each asks for what nearly all of its
+ * labels take on one line, none gets less than a figure needs, and what is over or short is shared out.
+ */
+function columnWidths(shown: Box[][], width: number, scale: number, m: SankeyMetrics, measure: Measure): number[] {
+  const least = Math.min(width / shown.length, m.textHub * 4.4 + barRoom(m)), figure = m.textLabel * 4.6;
+  const wants = shown.map((col) => {
+    const each = col.map((b) => {
+      const name = measure(b.label, m.textLabel, "name");
+      // a tall box has lines to spare: its name can take two of them, with the figure on its own
+      return b.flow * scale >= m.slot * 3 ? Math.max(name * 0.56, m.textLead * 4) : name + figure;
+    }).sort((a, b) => a - b);
+    return clamp((each[Math.floor((each.length - 1) * 0.92)] ?? 0) + barRoom(m), least, Math.max(least, width * 0.4));
+  });
+  const spare = width - sum(wants, (w) => w), over = sum(wants, (w) => w - least);
+  return wants.map((w) => (spare >= 0 ? w + spare / wants.length : least + (w - least) * ((width - least * wants.length) / over)));
+}
+
 export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout {
   const m = input.metrics ?? METRICS, mode = input.mode ?? "fit", open = new Set(input.open);
   const kept = new Set<string>();
@@ -353,10 +375,19 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   }
   const shown = present.slice(first, first + room);
 
+  const measure = input.measure ?? estimate;
+  // zoom has a canvas as wide as it likes, so its columns are even; fit gives the width to the columns with the long names
+  const across = () => (mode === "zoom" ? shown.map(() => Math.max(input.width / shown.length, m.pitch)) : columnWidths(shown.map((c) => cols.get(c)!), input.width, top * 0.5, m, measure));
+  /** The names that need a second line in a column this wide. A bar two lines tall has the room already. */
+  const long = (c: number, width: number, k: number) => (c === 0 ? [] : cols.get(c)!.filter((b) => !b.fold && b.flow * k < m.slot + m.line && measure(b.label, m.textLabel, "name") > width - barRoom(m)));
+
   // the scale: as large as the fullest column allows, folding small boxes before it gets poor
   let height = input.height;
   const top = (height * 0.88) / hub.flow, decent = top * 0.3;
   if (mode === "fit") {
+    // whole names before more rows: a name that wraps is counted at two lines when deciding how many rows fit
+    const widths = across();
+    shown.forEach((c, i) => { for (const b of long(c, widths[i]!, decent)) b.lines = 2; });
     for (const c of shown) {
       if (!c) continue;
       const side = c < 0 ? "in" : "out";
@@ -369,15 +400,16 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
     for (let i = 0; i < 12; i++) for (const c of shown) height = Math.max(height, need(cols.get(c)!, top * 0.8, height, m));
   }
   // a name wider than its column gets a second line, unless that would shrink the bars much
+  const widths = across();
   {
-    const each = (mode === "zoom" ? Math.max(input.width, shown.length * m.pitch) : input.width) / shown.length - m.nodeWidth * 2.2 - 2, measure = input.measure ?? estimate;
+    for (const c of shown) for (const b of cols.get(c)!) b.lines = 1;
     const most = (col: Box[]) => { let lo = 0, hi = top; for (let i = 0; i < 24; i++) { const at = (lo + hi) / 2; if (need(col, at, height, m) <= height) lo = at; else hi = at; } return lo; };
     const best = Math.min(...shown.map((c) => most(cols.get(c)!)));
-    for (const c of shown) {
-      const col = cols.get(c)!, long = col.filter((b) => c !== 0 && b.flow * best < m.slot + m.line && measure(b.label, m.textLabel, "name") > each);
-      for (const b of long) b.lines = 2;
-      if (long.length && most(col) < best * 0.7) for (const b of long) b.lines = 1;
-    }
+    shown.forEach((c, i) => {
+      const wrapped = long(c, widths[i]!, best);
+      for (const b of wrapped) b.lines = 2;
+      if (wrapped.length && most(cols.get(c)!) < best * 0.6) for (const b of wrapped) b.lines = 1;
+    });
   }
   const fits = (k: number) => shown.every((c) => need(cols.get(c)!, k, height, m) <= height + 1e-6);
   let scale = height > input.height ? top * 0.8 : top;
@@ -422,17 +454,19 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   const beside = hub.kids.filter((b) => shown.includes(b.col));
   settleColumn([hub], scale, 0, height, m, () => [beside.length ? sum(beside, (b) => mid(b) * b.flow) / sum(beside, (b) => b.flow) : height / 2, 1]);
 
-  // across: an even grid, each column as wide as the next, labels inside it
-  const width = mode === "zoom" ? Math.max(input.width, shown.length * m.pitch) : input.width;
+  // across: labels inside their column, its bar on the column's left edge
+  const width = mode === "zoom" ? sum(widths, (w) => w) : input.width;
   // a closed box on the left edge needs room there for its fan
   const indent = cols.get(shown[0]!)!.some((b) => b.side === "in" && !b.fold && b.openable && !b.opened) ? m.nodeWidth * FAN : 0;
-  const step = (width - indent) / shown.length;
+  const step = (width - indent) / shown.length, squeeze = (width - indent) / width;
+  let left = indent;
   const boxes: Box[] = [], columns: Column[] = [];
   shown.forEach((c, i) => {
-    const col = cols.get(c)!;
-    for (const b of col) { b.x0 = indent + i * step + 1; b.x1 = b.x0 + m.nodeWidth; boxes.push(b); }
+    const col = cols.get(c)!, mine = widths[i]! * squeeze;
+    for (const b of col) { b.x0 = left + 1; b.x1 = b.x0 + m.nodeWidth; boxes.push(b); }
     const title = c === 0 ? input.titles?.hub ?? tree.root.label : (c < 0 ? input.titles?.in?.[-c - 1] : input.titles?.out?.[c - 1]) ?? "";
-    columns.push({ col: c, x: indent + i * step, width: step, title, total: sum(col, (b) => b.value), count: sum(col, (b) => b.fold?.count ?? 1) });
+    columns.push({ col: c, x: left, width: mine, title, total: sum(col, (b) => b.value), count: sum(col, (b) => b.fold?.count ?? 1) });
+    left += mine;
   });
 
   const on = new Set(boxes), flows: Flow[] = [];
@@ -578,11 +612,12 @@ export function placeLabels(layout: SankeyLayout, { format, measure = estimate, 
     const mine = layout.boxes.filter((b) => b.col === col).sort((a, b) => a.slot0 - b.slot0);
     mine.forEach((b, i) => own.set(b, [i ? (down(mine[i - 1]!) + up(b)) / 2 : 0, i < mine.length - 1 ? (down(b) + up(mine[i + 1]!)) / 2 : height]));
   }
+  const wide = new Map(layout.columns.map((c) => [c.col, c.width]));
   const order = [...layout.boxes].sort((a, b) => Number(!!a.fold) - Number(!!b.fold) || b.flow - a.flow);
   for (const b of order) {
     const y0 = Math.max(0, up(b)), y1 = Math.min(height, down(b));
     const x = b.x1 * sx + view.tx + inset, edge = width - x - 1;
-    const room = b.col === last ? edge : Math.min(layout.step * sx - (b.x1 - b.x0) * sx - inset * 2, edge);
+    const room = b.col === last ? edge : Math.min((wide.get(b.col) ?? layout.step) * sx - (b.x1 - b.x0) * sx - inset * 2, edge);
     if (y1 - y0 < Math.min(m.line * 0.4, (down(b) - up(b)) * 0.6) || x < 0 || room < m.line * 2) continue;
     const [o0, o1] = own.get(b)!, lo = Math.max(0, Math.min(o0, y0)), hi = Math.min(height, Math.max(o1, y1));
     const tall = Math.max(m.line, y1 - y0), space = Math.max(tall, hi - lo), text = format(b.value);

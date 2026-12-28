@@ -71,10 +71,10 @@
 .ub-table[data-sticky-head] thead th { position: sticky; top: var(--sticky-top, 0); z-index: var(--z-sticky); background: var(--table-bg, var(--color-surface)); }
 .ub-table-wrap[data-scroll="box"] > .ub-table[data-sticky-head] thead th { top: 0; }
 
-/* a bar beside the figure, drawn from --share. It keeps a strip of its own at the end of the cell, so the bars all start on one line */
+/* a bar beside the figure, drawn from --share. Neutral, because in a chart's table a colour would mean a series; --bar-fill changes it. It keeps a strip of its own at the end of the cell, so the bars all start on one line */
 .ub-table [data-bar] { position: relative; padding-right: calc(var(--bar-room) + var(--cell-x) * 2); }
 .ub-table .ub-bar { position: absolute; right: var(--cell-x); top: calc(var(--cell-y) + (1lh - var(--space-2)) / 2); width: var(--bar-room); height: var(--space-2); }
-.ub-table .ub-bar > span { display: block; height: 100%; width: var(--share); background: var(--color-accent); border-radius: var(--radius-bar); }
+.ub-table .ub-bar > span { display: block; height: 100%; width: var(--share); background: var(--bar-fill, var(--color-ink-muted)); border-radius: var(--radius-bar); }
 
 /* fixed columns: what each must have, plus its share of the room left. cqw is the wrapper's width */
 .ub-table-wrap[data-fixed] > .ub-table {

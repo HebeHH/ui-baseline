@@ -12,8 +12,8 @@ import QuerySwitch from "../components/QuerySwitch.astro";
 import { Concentration, SpendingMap, TopProgrammes } from "../islands/page-dashboard-charts";
 import { MINISTRIES, SECTORS } from "../islands/page-dashboard-choice";
 import Summary from "../islands/page-dashboard-summary";
-import { budget, ministries, revenueSources, revenueTotal, spendingTotal, surplus, transfersTotal } from "../data/budget-tree";
-import { ministryDetails, ministryRows, programmeRows, sectorColors, sectorNames } from "../data/dashboard";
+import { budget, ministries, revenueSources, revenueTotal, SECTOR_COLORS, SHORT, spendingTotal, surplus, transfersTotal } from "../data/budget-tree";
+import { ministryDetails, ministryRows, programmeRows, sectorNames, splitMinistries } from "../data/dashboard";
 import { site } from "../data/site-nav";
 
 const sgd = (v: number) => money(v, { symbol: "S$" });
@@ -49,22 +49,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   <div slot="controls" class="tools">
     <div class="tools-filter"><MultiSelect client:load label="Sectors" labelHidden noun="sectors" options={sectorNames} bind={SECTORS} persist="url" /></div>
-    <Legend items={sectorNames.map((s, i) => ({ id: s, color: fill(i) }))} />
+    <Legend items={sectorNames.map((s) => ({ id: s, color: fill(SECTOR_COLORS[s]!) }))} />
     <Summary client:load rows={slim} />
   </div>
 
   <Cell slot="lead" weight="lead" title="Five ministries take two thirds of the money" note="Each block is a ministry, sized by its budget">
-    <SpendingMap client:load rows={slim} colors={sectorColors} height={384} />
+    <SpendingMap client:load rows={slim} colors={SECTOR_COLORS} split={splitMinistries} short={SHORT} height={384} />
+    <p class="ub-small">{`${splitMinistries.toReversed().join(", and ")}, are split between sectors by programme: each of their blocks is a part.`}</p>
   </Cell>
   <Cell slot="side" title="Where the money comes from" note={`${sgd(revenueTotal)} in all`}>
     <BarList items={income} total={revenueTotal} format={S} label="Revenue by source, with each one's share" />
   </Cell>
   <Cell slot="tall" title="How much is one programme" note="One dot per ministry">
-    <Concentration client:visible rows={ministryRows} sectorOf={sectorOf} colors={sectorColors} height={300} />
-    <p class="ub-small">Manpower and Digital Development take the colour of their biggest part.</p>
+    <Concentration client:visible rows={ministryRows} sectorOf={sectorOf} colors={SECTOR_COLORS} height={300} />
+    <p class="ub-small">Whole ministries here, each in the colour of the sector that gets most of its money.</p>
   </Cell>
   <Cell slot="wide" title="Largest programmes" note="Follows the sectors and ministry you choose">
-    <TopProgrammes client:visible rows={slim} colors={sectorColors} count={5} />
+    <TopProgrammes client:visible rows={slim} colors={SECTOR_COLORS} count={5} />
   </Cell>
   <Cell slot="small" weight="quiet" title="Special transfers" note={sgd(transfersTotal)}>
     <BarList items={transfers} format={S} label="Special transfers and fund top-ups" />

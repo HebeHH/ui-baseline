@@ -58,7 +58,7 @@ describe("layout", () => {
       for (const line of l.lines) {
         const size = (r: string) => (r === "hub" ? METRICS.textHub : r === "lead" ? METRICS.textLead : METRICS.textLabel);
         const w = line.parts.reduce((a, p) => a + estimate(p.text, size(p.role), p.role), 0) + (line.parts.length - 1) * METRICS.textLabel * 0.45;
-        expect(l.x + w).toBeLessThanOrEqual(l.box.x0 + layout.step + 0.5);
+        expect(l.x + w).toBeLessThanOrEqual(l.box.x0 + layout.columns.find((c) => c.col === l.box.col)!.width + 0.5);
         expect(l.x + w).toBeLessThanOrEqual(layout.width + 0.5);
       }
     }
@@ -76,11 +76,20 @@ describe("layout", () => {
     expect(layoutSankey(tree, { width: 1400, height: 700, open: deep, mode: "zoom" }).boxes.some((b) => b.fold)).toBe(false);
   });
   it("wraps a long name into the space beside it before cutting it, and drops the figure first", () => {
-    const l = layoutSankey(tree, { width: 1000, height: 700, open: budgetOpen });
+    const l = layoutSankey(tree, { width: 900, height: 700, open: budgetOpen });
     const labels = placeLabels(l, { format: money, width: l.width, height: l.height });
     expect(labels.filter((x) => x.lines.some((n) => n.parts.some((p) => p.text.endsWith("…")))).map((x) => x.box.label)).toEqual([]);
     const text = (name: string) => labels.find((x) => x.box.label === name)!.lines.map((n) => n.parts.map((p) => p.text).join(" ")).join(" | ");
     expect(text("Digital Development and Information")).toMatch(/Digital Development.* \| /);
+  });
+  it("gives the width to the columns with the long names, so none is cut beside an open panel", () => {
+    const digital = "sp:h-K", l = layoutSankey(tree, { width: 1000, height: 660, open: openBranch(budgetOpen, digital), keep: digital });
+    const width = (c: number) => l.columns.find((x) => x.col === c)!.width;
+    expect(l.columns.reduce((a, c) => a + c.width, 0)).toBeCloseTo(1000, 0);
+    for (const quiet of [-1, 0]) for (const named of [1, 2, 3]) expect(width(quiet)).toBeLessThan(width(named) * 0.75);
+    const labels = placeLabels(l, { format: money, width: l.width, height: l.height });
+    expect(labels).toHaveLength(l.boxes.length);
+    expect(labels.filter((x) => x.lines.some((n) => n.parts.some((p) => p.text.endsWith("…")))).map((x) => x.box.label)).toEqual([]);
   });
   it("gives the last column the free width to its right", () => {
     const l = layoutSankey(tree, { width: 1100, height: 700, open: deep, mode: "zoom" }), tail = tailRoom(l, { format: money, width: 1100 });
@@ -218,6 +227,17 @@ describe("Sankey", () => {
     const leaf = [...tree.byId.values()].find((n) => n.depth === 3)!.id, source = [...tree.byId.values()].find((n) => n.side === "in" && n.depth === 2)!.id;
     expect(at(source)).toBeLessThan(40); expect(at(leaf)).toBeGreaterThan(700);
     unmount();
+  });
+  it("in zoom, letting go of a box far from the hub brings the hub back into view", () => {
+    const { container } = chart({ mode: "zoom", defaultOpen: deep });
+    const y = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!, hub = container.querySelector('[data-box="budget"] .ub-sankey-bar')!; return Number(ty) + Number(s) * (Number(hub.getAttribute("y")) + Number(hub.getAttribute("height")) / 2); };
+    fireEvent.click(box(/^Transfers to businesses/)); // the foot of the chart
+    const svg = container.querySelector("svg.ub-sankey")!;
+    fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 700, pointerType: "mouse", button: 0 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 400, clientY: -2600 }); fireEvent.pointerUp(svg, { pointerId: 1 });
+    expect(y()).toBeLessThan(0);
+    fireEvent.keyDown(box(/^Transfers to businesses/), { key: "Escape" });
+    expect(y()).toBeGreaterThan(0); expect(y()).toBeLessThan(760);
   });
   it("draws no fan beside a fold, whose count would read as a negative number", () => {
     const { container } = chart({ defaultOpen: deep });

@@ -6,22 +6,28 @@ import { kept, useChoice } from "./page-dashboard-choice";
 
 const S = { kind: "money", symbol: "S$" } as const;
 type Colors = Record<string, number>;
+const PART = / \(part\)$/;
+const partName = (name: string, split: string[]) => (split.includes(name) ? `${name} (part)` : name);
 interface Slim { programme: string; ministry: string; sector: string; amount: number }
 
-/** The lead: sectors, with their ministries inside. The filter takes sectors out; a click picks a ministry. */
-export function SpendingMap({ rows, colors, height }: { rows: Slim[]; colors: Colors; height: number }) {
+/**
+ * The lead: sectors, with their ministries inside. The filter takes sectors out; a click picks a ministry.
+ * A ministry in `split` has a tile in each of its sectors, so each tile says it is a part, and picking one picks them all.
+ */
+export function SpendingMap({ rows, colors, split, short, height }: { rows: Slim[]; colors: Colors; split: string[]; short: Record<string, string>; height: number }) {
   const { sectors, ministries, pick } = useChoice();
   const data = useMemo(() => {
-    const sums = new Map<string, { id: string; parent: string; label: string; sector: string; value: number }>();
+    const sums = new Map<string, { id: string; parent: string; label: string; short: string; sector: string; value: number }>();
     for (const r of rows) {
       if (!kept(sectors, r.sector)) continue;
       const id = `${r.ministry}@${r.sector}`, was = sums.get(id);
-      if (was) was.value += r.amount; else sums.set(id, { id, parent: r.sector, label: r.ministry, sector: r.sector, value: r.amount });
+      if (was) was.value += r.amount; else sums.set(id, { id, parent: r.sector, label: partName(r.ministry, split), short: partName(short[r.ministry] ?? r.ministry, split.includes(r.ministry) ? [short[r.ministry] ?? r.ministry] : []), sector: r.sector, value: r.amount });
     }
     const tiles = [...sums.values()];
     return [{ id: "all", parent: null, label: "Ministry spending", sector: null, value: null }, ...[...new Set(tiles.map((t) => t.sector))].map((s) => ({ id: s, parent: "all", label: s, sector: s, value: tiles.reduce((n, t) => n + (t.sector === s ? t.value : 0), 0) })), ...tiles];
-  }, [rows, sectors]);
-  return <Treemap data={data} colorBy="sector" colors={colors} levels={2} drill={false} legend="none" height={height} format={S} name="Ministry spending by sector and ministry" highlight={ministries} onHighlightChange={pick} />;
+  }, [rows, sectors, split, short]);
+  const picked = (v: string | string[] | null) => pick([v ?? []].flat().map((n) => n.replace(PART, "")));
+  return <Treemap data={data} colorBy="sector" colors={colors} levels={2} drill={false} legend="none" height={height} format={S} name="Ministry spending by sector and ministry" highlight={ministries.map((m) => partName(m, split))} onHighlightChange={picked} />;
 }
 
 /** Every ministry stays in place; the ones outside the choice go grey, so the scales never move. */

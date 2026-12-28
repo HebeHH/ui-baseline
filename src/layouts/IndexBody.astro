@@ -1,10 +1,12 @@
 ---
 // A front page or gallery without the page around it. The order you give is the ranking: one lead with its
 // picture or chart, up to three seconds of falling size, then the rest as lines under group headings.
-//   slots: visual (the lead's picture or chart)
+//   slots: visual (the lead's picture or chart), second-1, second-2, second-3 (a small picture for each second)
 import "ui-baseline/css/surface.css";
 import "ui-baseline/css/layout.css";
 import "ui-baseline/css/text.css";
+import Button from "../astro/Button.astro";
+import Hero from "../astro/Hero.astro";
 import { filled } from "./slots";
 export interface IndexItem {
   title: string;
@@ -13,19 +15,38 @@ export interface IndexItem {
   /** "Story", "Data", "Explorer" */
   kind?: string;
   date?: string;
+  /** The lead only: words for a button that opens it, "Open the budget". Without one its title is the link. */
+  action?: string;
 }
-export interface IndexGroup { title: string; items: IndexItem[] }
-interface Props { lead?: IndexItem; seconds?: IndexItem[]; groups?: IndexGroup[]; width?: "full" }
-const { lead, seconds = [], groups = [], width } = Astro.props;
-const { visual } = await filled(Astro.slots, "visual");
+export interface IndexGroup { title: string; /** A quiet line under the title. */ dek?: string; items: IndexItem[]; /** Several short items beside each other, instead of a line each. */ columns?: boolean }
+interface Props {
+  lead?: IndexItem;
+  seconds?: IndexItem[];
+  groups?: IndexGroup[];
+  width?: "full";
+  /** Where the lead's picture goes: "beside" its words in the hero's colour, or "under" them on the page's own ground, from edge to edge of the window. A chart wants "under": its colours are made for paper. */
+  picture?: "beside" | "under";
+  /** 1 when the lead's title is the page's own. */
+  level?: 1 | 2;
+}
+const { lead, seconds = [], groups = [], width, picture = "beside", level = 2 } = Astro.props;
+const H = `h${level}` as "h2";
+const { visual, ...small } = await filled(Astro.slots, "visual", "second-1", "second-2", "second-3");
+const pictures = [small["second-1"], small["second-2"], small["second-3"]];
 ---
 <div class="ub-index">
-  {lead && (
+  {lead && picture === "under" && (
+    <section class="ub-index-lead" data-picture="under">
+      <Hero title={lead.title} dek={lead.dek} level={level} width={width}><Button slot="actions" variant="primary" iconEnd="arrow-right" href={lead.href}>{lead.action ?? "Open"}</Button></Hero>
+      {visual && <div class="ub-index-visual"><Fragment set:html={visual} /></div>}
+    </section>
+  )}
+  {lead && picture === "beside" && (
     <section class="ub-index-lead ub-on-hero" data-visual={visual ? "" : undefined}>
       <div class="ub-wrap" data-width={width}>
         {visual && <div class="ub-index-visual"><Fragment set:html={visual} /></div>}
         <div class="ub-index-lead-copy">
-          <h2 class="ub-heading"><a class="ub-index-link" href={lead.href}>{lead.title}</a></h2>
+          <H class="ub-heading"><a class="ub-index-link" href={lead.href}>{lead.title}</a></H>
           {lead.dek && <p class="ub-dek">{lead.dek}</p>}
           {(lead.kind || lead.date) && <p class="ub-index-meta">{lead.kind && <span>{lead.kind}</span>}{lead.date && <span>{lead.date}</span>}</p>}
         </div>
@@ -34,9 +55,10 @@ const { visual } = await filled(Astro.slots, "visual");
   )}
   <div class="ub-wrap" data-width={width}>
     {seconds.length > 0 && (
-      <div class="ub-index-seconds" data-count={Math.min(3, seconds.length)}>
-        {seconds.slice(0, 3).map((s) => (
+      <div class="ub-index-seconds" data-count={Math.min(3, seconds.length)} data-pictures={pictures.some(Boolean) ? "" : undefined}>
+        {seconds.slice(0, 3).map((s, i) => (
           <article class="ub-index-item">
+            {pictures[i] && <div class="ub-index-picture" aria-hidden="true"><Fragment set:html={pictures[i]} /></div>}
             <h2 class="ub-heading" data-size="card"><a class="ub-index-link" href={s.href}>{s.title}</a></h2>
             {s.dek && <p>{s.dek}</p>}
             {(s.kind || s.date) && <p class="ub-index-meta">{s.kind && <span>{s.kind}</span>}{s.date && <span>{s.date}</span>}</p>}
@@ -48,8 +70,8 @@ const { visual } = await filled(Astro.slots, "visual");
       <div class="ub-index-groups">
         {groups.map((g) => (
           <section class="ub-index-group">
-            <h2 class="ub-heading" data-size="section">{g.title}</h2>
-            <ul>{g.items.map((i) => <li><a class="ub-index-link" href={i.href}>{i.title}</a><span>{i.dek}</span><span data-col="kind">{i.kind}</span><span data-col="date">{i.date}</span></li>)}</ul>
+            <div class="ub-index-group-head"><h2 class="ub-heading" data-size="section">{g.title}</h2>{g.dek && <p>{g.dek}</p>}</div>
+            <ul data-columns={g.columns ? "" : undefined}>{g.items.map((i) => <li><a class="ub-index-link" href={i.href}>{i.title}</a><span>{i.dek}</span>{!g.columns && <><span data-col="kind">{i.kind}</span><span data-col="date">{i.date}</span></>}</li>)}</ul>
           </section>
         ))}
       </div>

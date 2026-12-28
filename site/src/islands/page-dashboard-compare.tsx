@@ -6,7 +6,7 @@ import { count, money, number, share } from "ui-baseline/lib/format";
 import { useShared } from "ui-baseline/state";
 import { BarList } from "ui-baseline/ui/bars";
 import { PullFigure } from "ui-baseline/ui/figure";
-import { NativeSelect } from "ui-baseline/ui/select";
+import { NativeSelect } from "ui-baseline/ui/native-select";
 import type { MinistryDetail } from "../data/dashboard";
 
 const S = { kind: "money", symbol: "S$" } as const;
@@ -30,18 +30,26 @@ const bars = (m: MinistryDetail) => {
   return [...top.map(([label, value]) => ({ label, value })), ...(rest.length ? [{ label: count(rest.length, "smaller programme"), value: rest.reduce((n, p) => n + p[1], 0) }] : [])];
 };
 
-export function Half({ side, label, ...common }: Common & { side: Side; label: string }) {
+/** The heading of a half: which ministry, and what it gets. For the Split layout's head slots. */
+export function Pick({ side, label, ...common }: Common & { side: Side; label: string }) {
   const { a, b, setA, setB } = usePair(common);
   const me = side === "a" ? a : b, other = side === "a" ? b : a;
+  return (
+    <div className="compare-pick">
+      <NativeSelect label={label} labelHidden size="lg" value={me.name} onValueChange={side === "a" ? setA : setB}
+        options={common.ministries.map((m) => ({ value: m.name, label: m.name, disabled: m.name === other.name }))} />
+      <output className="ub-figure-num">{sgd(me.total)}</output>
+    </div>
+  );
+}
+
+export function Half({ side, ...common }: Common & { side: Side }) {
+  const { a, b } = usePair(common);
+  const me = side === "a" ? a : b;
   const all = common.ministries.reduce((n, m) => n + m.total, 0);
   const max = Math.max(...bars(a).map((r) => r.value), ...bars(b).map((r) => r.value));
   return (
     <div className="ub-stack" data-gap="md">
-      <div className="compare-pick">
-        <NativeSelect label={label} labelHidden size="lg" value={me.name} onValueChange={side === "a" ? setA : setB}
-          options={common.ministries.map((m) => ({ value: m.name, label: m.name, disabled: m.name === other.name }))} />
-        <output className="ub-figure-num">{sgd(me.total)}</output>
-      </div>
       <p className="ub-small">{share(me.total, all)} of ministry spending, in {count(me.programmes.length, "programme")}. {me.sectors.length > 1 ? "Sectors" : "Sector"}: {me.sectors.join(", ").toLowerCase()}.</p>
       <BarList label={`Programmes of ${me.name}`} items={bars(me).map((r) => ({ ...r, color: series(SLOT[side]) }))} max={max} total={me.total} format={S} />
     </div>
@@ -55,14 +63,12 @@ export function Difference(common: Common) {
   const { ministries } = common;
   const all = ministries.reduce((n, m) => n + m.total, 0);
   const [big, small] = a.total >= b.total ? [a, b] : [b, a];
-  const place = (m: MinistryDetail) => ministries.indexOf(m) + 1;
   const top = (m: MinistryDetail) => m.programmes[0]![1] / m.total;
   const points = (x: number) => `${number(Math.abs(x) * 100, 1)} points`;
   const gap = (x: number) => (x === 0 ? "None" : number(Math.abs(x)));
   const rows: [string, string, string, string][] = [
     ["Budget", sgd(a.total), sgd(b.total), sgd(Math.abs(a.total - b.total))],
     ["Share of ministry spending", share(a.total, all), share(b.total, all), points((a.total - b.total) / all)],
-    ["Place among 17, by size", number(place(a)), number(place(b)), gap(place(a) - place(b))],
     ["Programmes", number(a.programmes.length), number(b.programmes.length), gap(a.programmes.length - b.programmes.length)],
     ["Average programme", sgd(a.total / a.programmes.length), sgd(b.total / b.programmes.length), sgd(Math.abs(a.total / a.programmes.length - b.total / b.programmes.length))],
     ["Largest programme", sgd(a.programmes[0]![1]), sgd(b.programmes[0]![1]), sgd(Math.abs(a.programmes[0]![1] - b.programmes[0]![1]))],

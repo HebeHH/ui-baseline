@@ -6,6 +6,7 @@
  * closest to one more. The exact share is always printed beside the coins.
  */
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
+import { money } from "../../../src/lib/format.js";
 import type { CoinGroup, CoinStep } from "../islands/page-story-coins.js";
 import { budget, ministries, ministryParts, revenueSources, revenueTotal, sectors, SERIES, spendingTotal, surplus, transfersTotal, type Row } from "./budget-tree.js";
 
@@ -13,7 +14,8 @@ const sum = (vs: readonly number[]) => vs.reduce((a, b) => a + b, 0);
 /** This many S$bn, out of every S$100 of revenue. */
 export const per100 = (bn: number) => (bn / revenueTotal) * 100;
 export const dollars = (bn: number) => `S$${per100(bn).toFixed(2)}`;
-export const bn = (v: number) => `S$${v.toFixed(1)}bn`;
+/** An amount, written as every other page writes it. */
+export const sgd = (v: number) => money(v, { symbol: "S$" });
 
 /** Largest remainder: whole numbers in proportion to `values` that add up to `n`. */
 export function apportion(values: readonly number[], n: number): number[] {
@@ -60,7 +62,7 @@ const rowOf = (ministry: string) => { const i = large.findIndex((m) => m.id === 
 const parts = sectors.flatMap((s, col) => s.parts.map((p) => ({ ...p, col, row: rowOf(p.ministry), exact: per100(p.value) })));
 const partCoins = fit(parts, rowCoins.slice(0, -2), sectorCoins.slice(0, -2));
 
-// Coins are numbered in the order they are paid out: sector by sector, then the transfers, then what is left.
+// Coins are numbered by where they go: sector by sector, then the transfers, then what is left.
 interface Coin { sector: string; row: number; ministry?: string }
 const coins: Coin[] = [
   ...parts.flatMap((p, i) => Array.from({ length: partCoins[i]! }, () => ({ sector: p.sector, row: p.row, ministry: p.ministry }))),
@@ -115,15 +117,20 @@ export const sources = { returns: revenueSources.find((s) => s.id === RETURNS)!.
 export const sector = Object.fromEntries(places.map((p) => [p.id, p.value]));
 export const smallest = { names: small.map((m) => m.label), total: smallTotal };
 
+/** The groups a step is about; the others step back. */
+const lit = (...labels: string[]) => ({ lit: labels });
+const label = (id: string) => places.find((p) => p.id === id)!.label;
+// `figure` only where no row says the same number: the first row of most steps is the one its title is about
 export const coinSteps: CoinStep[] = [
-  { as: "block", figure: "S$100", caption: `stands for ${bn(revenueTotal)}`, note: `One coin is S$1 of every S$100, or S$${(revenueTotal / 100).toFixed(2)}bn`, groups: whole, slots: ALL.map(() => TAX) },
-  { as: "rows", figure: dollars(sources.corporate), caption: "comes from corporate income tax", key: [{ label: "Taxes, fees and charges", slot: TAX }, { label: "Investment returns", slot: INVESTED }], groups: sourceGroups, slots: ALL.map((i) => (invested.includes(i) ? INVESTED : TAX)) },
-  { as: "clusters", figure: dollars(sector.social!), caption: "goes to social development", note: "The same coins, sorted by where they go", groups: byPlace(["social", "security", "economic", "transfers", "govt", "surplus"]), slots: sectorSlots },
-  { as: "rows", figure: dollars(defence.value), caption: "goes to Defence, the biggest ministry", key: places.map((p) => ({ label: p.short!, slot: SERIES[p.id]! })), groups: ministryRows.map((r, i) => ({ label: r.label, short: r.short, value: dollars(r.value), coins: where((c) => c.row === i) })), slots: sectorSlots },
-  { as: "rows", figure: dollars(health.value), caption: `goes to Health, ${bn(health.value)} in all`, note: "The ministry's three programmes", groups: deal(healthCoins, healthParts.map((p) => named(p.label, p.value))), rest: rest(healthCoins, health.value), slots: only(healthCoins) },
-  { as: "rows", figure: dollars(transfersTotal), caption: `goes out as transfers and top-ups, ${bn(transfersTotal)} in all`, note: "A share too small for a coin shows only its figure", groups: deal(extraCoins, [...funds.map((f) => named(f.label, f.value)), { label: "Households", value: transferTo.house }, { label: "Businesses", value: transferTo.biz }]), rest: rest(extraCoins, transfersTotal), slots: only(extraCoins) },
-  { as: "bands", figure: dollars(surplus), caption: `is left over, ${bn(surplus)} in all`, note: "All 100 coins, in the order they were paid out", groups: byPlace(["social", "security", "economic", "govt", "transfers", "surplus"]), slots: sectorSlots },
+  { as: "block", figure: "S$100", caption: `stands for ${sgd(revenueTotal)}`, note: `One coin is S$1 of every S$100, or S$${(revenueTotal / 100).toFixed(2)}bn`, groups: whole, slots: ALL.map(() => TAX) },
+  { as: "rows", caption: "Where each S$100 comes from", ...lit(sourceRows[0]!.label), key: [{ label: "Taxes, fees and charges", slot: TAX }, { label: "Investment returns", slot: INVESTED }], groups: sourceGroups, slots: ALL.map((i) => (invested.includes(i) ? INVESTED : TAX)) },
+  { as: "clusters", caption: "The same S$100, by what it is for", ...lit(label("social")), note: "The same coins, sorted by where they go", groups: byPlace(["social", "security", "economic", "transfers", "govt", "surplus"]), slots: sectorSlots },
+  { as: "rows", caption: "The same S$100, by who gets it", ...lit(defence.label), key: places.map((p) => ({ label: p.short!, slot: SERIES[p.id]! })), groups: ministryRows.map((r, i) => ({ label: r.label, short: r.short, value: dollars(r.value), coins: where((c) => c.row === i) })), slots: sectorSlots },
+  { as: "rows", figure: dollars(health.value), caption: `goes to Health, ${sgd(health.value)} in all`, ...lit(named(healthParts[0]!.label, 0).label), note: "The ministry's three programmes", groups: deal(healthCoins, healthParts.map((p) => named(p.label, p.value))), rest: rest(healthCoins, health.value), slots: only(healthCoins) },
+  { as: "rows", figure: dollars(transfersTotal), caption: `goes out as transfers and top-ups, ${sgd(transfersTotal)} in all`, ...lit(...funds.map((f) => named(f.label, 0).label)), note: "A share too small for a coin shows only its figure", groups: deal(extraCoins, [...funds.map((f) => named(f.label, f.value)), { label: "Households", value: transferTo.house }, { label: "Businesses", value: transferTo.biz }]), rest: rest(extraCoins, transfersTotal), slots: only(extraCoins) },
+  { as: "bands", caption: "All S$100, and what is left of it", ...lit(label("surplus")), note: "All 100 coins, sorted by where they go", groups: byPlace(["social", "security", "economic", "govt", "transfers", "surplus"]), slots: sectorSlots },
 ];
+for (const s of coinSteps) for (const l of s.lit ?? []) if (!s.groups.some((g) => g.label === l)) throw new Error(`story: no row is called ${l}`);
 // every step must show every coin once
 for (const [i, s] of coinSteps.entries()) {
   const seen = [...s.groups, ...(s.rest ? [s.rest] : [])].flatMap((g) => g.coins).sort((a, b) => a - b);
@@ -146,7 +153,16 @@ export const tail = { count: TAIL, total: sum(programmes.slice(-TAIL).map((p) =>
 if (tail.total >= programmes[0]!.value) throw new Error("story: the smallest programmes are no longer under the biggest one");
 
 export interface Tile extends Leaf { x: number; y: number; w: number; h: number; /** The steps that pick it out, by id. */ on: string }
-/** Laid out for one typical window on each side of the breakpoint; the page stretches it to the real one. */
-export const tiles = (width: number, height: number): Tile[] =>
-  treemap<Leaf | { kids: Leaf[] }>().size([width, height]).tile(treemapSquarify.ratio(1.2))(hierarchy<Leaf | { kids: Leaf[] }>({ kids: programmes }, (d) => ("kids" in d ? d.kids : undefined)).sum((d) => ("value" in d ? d.value : 0)))
-    .leaves().map((n, i) => ({ ...(n.data as Leaf), x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0, on: [i < half && "half", (i === 0 || i >= programmes.length - TAIL) && "tail"].filter(Boolean).join(" ") }));
+interface Group { kids: (Group | Leaf)[] }
+/**
+ * Sector by sector, as on the dashboard, and biggest first in each, so a colour is one region. Laid out for one
+ * typical window on each side of the breakpoint; the page stretches it to the real one.
+ */
+export const tiles = (width: number, height: number): Tile[] => {
+  const bySector: Group = { kids: sectors.map((s) => ({ kids: programmes.filter((p) => p.sector === s.id) })) };
+  const root = hierarchy<Group | Leaf>(bySector, (d) => ("kids" in d ? d.kids : undefined)).sum((d) => ("value" in d ? d.value : 0)).sort((a, b) => b.value! - a.value!);
+  return treemap<Group | Leaf>().size([width, height]).tile(treemapSquarify.ratio(1.2))(root).leaves().map((n) => {
+    const leaf = n.data as Leaf, i = programmes.indexOf(leaf);
+    return { ...leaf, x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0, on: [i < half && "half", (i === 0 || i >= programmes.length - TAIL) && "tail"].filter(Boolean).join(" ") };
+  });
+};

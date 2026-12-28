@@ -1,20 +1,25 @@
 ---
 // A landing page or gallery. See IndexBody.astro for how things are ranked. `title` and `dek` say what the site
-// is, on one line above the lead; the lead is the biggest thing on the page.
-//   slots: visual, default (after the groups), head, ribbon
+// is, on one line above the lead; the lead is the biggest thing on the page. Leave out `dek` and there is no such
+// line: the lead's title is the page's heading, and `title` is for the browser's tab.
+//   slots: visual, second-1, second-2, second-3, default (after the groups), head, ribbon
 import Page from "./Page.astro";
 import PageHead from "./PageHead.astro";
 import IndexBody, { type IndexGroup, type IndexItem } from "./IndexBody.astro";
 import type { PageProps } from "./site";
-interface Props extends PageProps { dek?: string; lead?: IndexItem; seconds?: IndexItem[]; groups?: IndexGroup[]; updated?: string }
-const { dek, lead, seconds, groups, ...page } = Astro.props;
+interface Props extends PageProps { dek?: string; lead?: IndexItem; seconds?: IndexItem[]; groups?: IndexGroup[]; picture?: "beside" | "under"; updated?: string }
+const { dek, lead, seconds, groups, picture, ...page } = Astro.props;
+const alone = !dek && !!lead;
 ---
 <Page {...page} width="none">
   <slot name="head" slot="head" />
   <slot name="ribbon" slot="ribbon" />
-  <div class="ub-wrap"><PageHead title={page.title} dek={dek} /></div>
-  <IndexBody lead={lead} seconds={seconds} groups={groups}>
+  {!alone && <div class="ub-wrap"><PageHead title={page.title} dek={dek} /></div>}
+  <IndexBody lead={lead} seconds={seconds} groups={groups} picture={picture} level={alone ? 1 : 2}>
     <slot name="visual" slot="visual" />
+    <slot name="second-1" slot="second-1" />
+    <slot name="second-2" slot="second-2" />
+    <slot name="second-3" slot="second-3" />
     <slot />
   </IndexBody>
 </Page>

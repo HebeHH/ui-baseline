@@ -4,6 +4,8 @@ interface Props {
   id: string;
   title?: string;
   level?: 2 | 3 | 4;
+  /** In variant "over": put this one card on another side, off what it describes. */
+  "data-side"?: "left" | "right" | "center";
   class?: string;
   [attr: string]: unknown;
 }

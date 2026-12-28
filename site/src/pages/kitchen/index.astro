@@ -8,7 +8,7 @@ import { site } from "../../data/site-nav";
 
 const to = (path: string) => `${site.home}${path}`;
 const JS = { none: "None", script: "A few lines", maybe: "Only if hydrated", island: "Island" };
-/** name · the title of its demo ("" for the top of the page) · .astro file · React file · what it ships */
+/** name · the title of its demo, or of its section on the layouts page ("" for the top of the page) · .astro file · React file · what it ships */
 type Line = [name: string, demo: string, astro: string, react: string, js: keyof typeof JS];
 const areas: { area: string; title: string; lines: Line[] }[] = [
   { area: "actions", title: "Buttons", lines: [
@@ -23,7 +23,7 @@ const areas: { area: string; title: string; lines: Line[] }[] = [
     ["Stat", "Stat", "Stat", "card", "none"], ["Delta", "Stat", "Delta", "card", "none"], ["Stat row", "Stat row", "StatRow", "card", "none"], ["Card", "Card", "Card", "card", "none"], ["Meter", "Meter and bar list", "Meter", "bars", "none"], ["Bar list", "Meter and bar list", "BarList", "bars", "none"],
     ["Tag", "Tag, chip, swatch", "Tag", "tag", "none"], ["Chip", "Tag, chip, swatch", "Chip", "tag", "none"], ["Swatch", "Tag, chip, swatch", "Swatch", "tag", "none"], ["Alert", "Alert", "Alert", "alert", "none"], ["Callout", "Callout", "Callout", "alert", "none"], ["Item", "Item", "Item", "item", "none"], ["Item group", "Item", "ItemGroup", "item", "none"],
     ["Avatar", "Avatar", "Avatar", "avatar", "none"], ["Avatar group", "Avatar", "AvatarGroup", "avatar", "none"], ["Skeleton", "Waiting", "Skeleton", "feedback", "none"], ["Spinner", "Waiting", "Spinner", "feedback", "none"], ["Progress", "Waiting", "Progress", "feedback", "none"], ["Empty", "Empty", "Empty", "feedback", "none"],
-    ["Code block", "Code block", "CodeBlock", "code", "script"], ["Figure", "Figure, pull figure, aspect ratio", "Figure", "figure", "none"], ["Pull figure", "Figure, pull figure, aspect ratio", "PullFigure", "figure", "none"], ["Aspect ratio", "Figure, pull figure, aspect ratio", "AspectRatio", "figure", "none"], ["Icon", "", "Icon", "icon", "none"],
+    ["Code block", "Code block", "CodeBlock", "code", "script"], ["Figure", "Figure, pull figure, aspect ratio", "Figure", "figure", "none"], ["Pull figure", "Figure, pull figure, aspect ratio", "PullFigure", "figure", "none"], ["Aspect ratio", "Figure, pull figure, aspect ratio", "AspectRatio", "figure", "none"], ["Icon", "Item", "Icon", "icon", "none"],
   ] },
   { area: "forms", title: "Forms", lines: [
     ["Field", "Text fields", "Field", "field", "none"], ["Text input", "Text fields", "Input", "input", "none"], ["Text area", "Text fields", "", "input", "island"], ["Search input", "Text fields", "", "input", "island"], ["Input group", "Joined inputs", "", "input", "island"], ["Number field", "Number field", "", "number-field", "island"],
@@ -31,7 +31,7 @@ const areas: { area: string; title: string; lines: Line[] }[] = [
     ["Slider", "Slider", "", "slider", "island"], ["Step slider", "Step slider", "", "slider", "island"],
   ] },
   { area: "pickers", title: "Pickers", lines: [
-    ["Multiselect", "Multiselect", "", "multi-select", "island"], ["Combobox", "Find one", "", "combobox", "island"], ["Native select", "Select", "NativeSelect", "select", "none"], ["Select", "Select", "", "select", "island"], ["Date and time input", "Dates", "", "date-picker", "island"], ["Calendar", "Dates", "", "date-picker", "island"], ["Date picker", "Dates", "", "date-picker", "island"], ["Date range picker", "Dates", "", "date-picker", "island"], ["Command palette", "Command palette", "", "command", "island"],
+    ["Multiselect", "Multiselect", "", "multi-select", "island"], ["Combobox", "Find one", "", "combobox", "island"], ["Native select", "Select", "NativeSelect", "native-select", "none"], ["Select", "Select", "", "select", "island"], ["Date and time input", "Dates", "", "date-picker", "island"], ["Calendar", "Dates", "", "date-picker", "island"], ["Date picker", "Dates", "", "date-picker", "island"], ["Date range picker", "Dates", "", "date-picker", "island"], ["Command palette", "Command palette", "", "command", "island"],
   ] },
   { area: "overlays", title: "Overlays", lines: [
     ["Docked sheet", "Docked sheet", "", "sheet", "island"], ["Sheet", "Sheet", "", "sheet", "island"], ["Dialog", "Dialog", "Dialog", "dialog", "script"], ["Alert dialog", "Dialog", "", "dialog", "island"], ["Dropdown menu", "Menus", "", "dropdown-menu", "island"], ["Context menu", "Menus", "", "context-menu", "island"], ["Popover", "Popover", "Popover", "popover", "none"], ["Tooltip", "Tooltip and hover card", "Tooltip", "tooltip", "none"], ["Hover card", "Tooltip and hover card", "", "hover-card", "island"], ["Toast", "Toast", "", "toast", "island"],
@@ -47,9 +47,9 @@ const areas: { area: string; title: string; lines: Line[] }[] = [
   ] },
   { area: "sankey", title: "Sankey", lines: [["Sankey explorer", "", "", "charts/sankey-explorer", "island"], ["Sankey", "Sankey on its own", "", "charts/sankey", "island"]] },
   { area: "layout", title: "Layouts", lines: [
-    ["Masthead", "Masthead", "Masthead", "", "none"], ["Way home", "Way home, edition strip, colour mode", "EscapeHeader", "", "none"], ["Ribbon", "Way home, edition strip, colour mode", "Ribbon", "", "none"], ["Theme toggle", "Way home, edition strip, colour mode", "ThemeToggle", "", "script"], ["Site footer", "", "SiteFooter", "", "none"], ["Hero", "", "Hero", "", "none"], ["Print", "Print", "Print", "", "none"],
-    ["Grid", "Grid and cells", "Grid", "", "none"], ["Cell", "Grid and cells", "Cell", "", "none"], ["Stack", "", "Stack", "", "none"], ["Cluster", "", "Cluster", "", "none"], ["Key figures", "", "layouts/KeyFigures", "", "none"], ["Page head", "", "layouts/PageHead", "", "none"],
-    ["Base", "", "layouts/Base", "", "none"], ["Page", "", "layouts/Page", "", "none"], ["Index", "", "layouts/Index", "", "none"], ["Dashboard", "", "layouts/Dashboard", "", "none"], ["Article", "", "layouts/Article", "", "none"], ["Explorer", "", "layouts/Explorer", "", "script"], ["Stage", "", "layouts/Stage", "", "none"], ["Split", "", "layouts/Split", "", "none"], ["Embed", "", "layouts/Embed", "", "none"],
+    ["Masthead", "Masthead", "Masthead", "", "none"], ["Way home", "Way home, edition strip, colour mode", "EscapeHeader", "", "none"], ["Ribbon", "Way home, edition strip, colour mode", "Ribbon", "", "none"], ["Theme toggle", "Way home, edition strip, colour mode", "ThemeToggle", "", "script"], ["Site footer", "Footer", "SiteFooter", "", "none"], ["Hero", "Hero", "Hero", "", "none"], ["Print", "Print", "Print", "", "none"],
+    ["Grid", "Grid and cells", "Grid", "", "none"], ["Cell", "Grid and cells", "Cell", "", "none"], ["Stack", "Grid and cells", "Stack", "", "none"], ["Cluster", "Way home, edition strip, colour mode", "Cluster", "", "none"], ["Key figures", "Dashboard", "layouts/KeyFigures", "", "none"], ["Page head", "Dashboard", "layouts/PageHead", "", "none"],
+    ["Base", "", "layouts/Base", "", "none"], ["Page", "", "layouts/Page", "", "none"], ["Index", "Index", "layouts/Index", "", "none"], ["Dashboard", "Dashboard", "layouts/Dashboard", "", "none"], ["Article", "Article", "layouts/Article", "", "none"], ["Explorer", "Explorer", "layouts/Explorer", "", "script"], ["Stage", "Stage", "layouts/Stage", "", "none"], ["Split", "Split", "layouts/Split", "", "none"], ["Embed", "Embed", "layouts/Embed", "", "none"],
   ] },
   { area: "scrolly", title: "Scrollytelling", lines: [["Scrolly", "Beside the graphic", "scrolly/Scrolly", "", "script"], ["Scrolly step", "Beside the graphic", "scrolly/ScrollyStep", "", "none"], ["Scrolly progress", "Beside the graphic", "scrolly/ScrollyProgress", "", "none"]] },
 ];

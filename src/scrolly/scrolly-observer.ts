@@ -97,6 +97,11 @@ export function startScrolly(root: HTMLElement): () => void {
     link.focus({ preventScroll: true });
     steps.find((s) => s.id === link.dataset.scrollyLink)?.scrollIntoView({ block: "start" });
   };
+  /** Whether focus is being moved with keys: the ring on a step shows only then. The key goes down before focus arrives, so listen everywhere. */
+  const tabbing = (e: KeyboardEvent) => { if (e.key === "Tab") root.dataset.keys = ""; };
+  const pointing = () => { delete root.dataset.keys; };
+  document.addEventListener("keydown", tabbing, true);
+  document.addEventListener("pointerdown", pointing, true);
   root.addEventListener("focusin", focus);
   root.addEventListener("keydown", keys);
 
@@ -107,7 +112,10 @@ export function startScrolly(root: HTMLElement): () => void {
     window.removeEventListener("resize", resize);
     root.removeEventListener("focusin", focus);
     root.removeEventListener("keydown", keys);
+    document.removeEventListener("keydown", tabbing, true);
+    document.removeEventListener("pointerdown", pointing, true);
     delete root.dataset.live;
+    delete root.dataset.keys;
     running.delete(root);
   };
   running.set(root, stop);

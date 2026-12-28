@@ -2,7 +2,7 @@
 import "ui-baseline/css/layout.css";
 import Split from "ui-baseline/layouts/Split.astro";
 import QuerySwitch from "../components/QuerySwitch.astro";
-import { Difference, Half } from "../islands/page-dashboard-compare";
+import { Difference, Half, Pick } from "../islands/page-dashboard-compare";
 import { budget } from "../data/budget-tree";
 import { ministryDetails as ministries } from "../data/dashboard";
 import { site } from "../data/site-nav";
@@ -12,8 +12,10 @@ const start = { a: "Health", b: "Education" };
   dek="Budgets for April 2026 to March 2027, programme by programme. Choose a ministry on each side."
   a={{ title: "First ministry" }} b={{ title: "Second ministry" }}>
   <QuerySwitch slot="head" />
-  <Half slot="a" client:load side="a" label="First ministry" ministries={ministries} start={start} />
-  <Half slot="b" client:load side="b" label="Second ministry" ministries={ministries} start={start} />
+  <Pick slot="a-head" client:load side="a" label="First ministry" ministries={ministries} start={start} />
+  <Pick slot="b-head" client:load side="b" label="Second ministry" ministries={ministries} start={start} />
+  <Half slot="a" client:load side="a" ministries={ministries} start={start} />
+  <Half slot="b" client:load side="b" ministries={ministries} start={start} />
   <p slot="a-note">Bars on both sides use one scale: a bar twice as long is twice the money.</p>
   <p slot="b-note">The percentages are shares of each ministry’s own budget. Programmes after the eighth are added up.</p>
 
@@ -25,7 +27,7 @@ const start = { a: "Health", b: "Education" };
 </Split>
 
 <style is:global>
-  .compare-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-5); align-items: center; }
+  .compare-pick { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-5); align-items: center; }
   .compare-pick > output { font-size: var(--text-3xl); line-height: var(--leading-none); letter-spacing: var(--tracking-tight); }
   .compare-difference { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-6) var(--space-8); align-items: start; }
   .below { display: grid; gap: var(--space-4); padding-top: var(--space-6); }

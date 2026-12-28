@@ -455,10 +455,10 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
   const pan = useCallback((dx: number, dy: number) => { const v = live.current.view; set({ ...v, tx: v.tx + dx, ty: v.ty + dy }); }, [set]);
 
   // the chart changed under the view: hold the box that was pressed where it was, then make room for what it opened
-  const before = useRef<{ layout: SankeyLayout; active: boolean } | null>(null);
+  const before = useRef<{ layout: SankeyLayout; active: boolean; selected: string | null } | null>(null);
   useLayoutEffect(() => {
     const prev = before.current;
-    before.current = { layout, active };
+    before.current = { layout, active, selected };
     if (!active) return;
     const b = layout.boxes.find((x) => x.id === (anchor.current ?? selected)) ?? layout.boxes.find((x) => x.col === 0)!;
     anchor.current = null;
@@ -469,6 +469,11 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
       const s = first && first === last ? clamp((box.w - tail) / (steps * layout.step), 0.7, 1.5) : 1;
       set({ s, tx: -(layout.columns[first]?.x ?? 0) * s, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
       return;
+    }
+    // the panel has closed on a view far from the hub, whose own columns are blank there: go back to where they are
+    if (prev.selected && !selected) {
+      const { s, sx, tx, ty } = live.current.view, y = ((b.y0 + b.y1) / 2) * s + ty;
+      if (y < 0 || y > box.h || b.x0 * sx + tx < 0) return set({ s, tx: 0, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
     }
     const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = Math.max(v.s, across);
     let tx = v.tx + (was?.x0 ?? b.x0) * v.sx - b.x0 * sx;

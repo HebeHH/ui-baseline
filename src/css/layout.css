@@ -116,6 +116,15 @@
 .ub-index-seconds { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: var(--space-6); padding-top: var(--space-5); }
 .ub-index-seconds[data-count="2"] { grid-template-columns: 7fr 5fr; }
 .ub-index-seconds[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+/* with pictures: the first is tall with its picture on top, the other two share the space beside it, picture at the end */
+.ub-index-lead[data-picture="under"] { border-bottom: 0; }
+.ub-index-lead[data-picture="under"] > .ub-index-visual { display: block; min-height: 0; overflow: hidden; border-bottom: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-index-seconds[data-pictures] { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr; row-gap: var(--space-5); }
+.ub-index-seconds[data-pictures] > .ub-index-item:first-child { grid-row: span 2; }
+.ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--space-5); }
+.ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) > .ub-index-picture { grid-column: 2; grid-row: 1 / span 3; }
+.ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) > :not(.ub-index-picture) { grid-column: 1; }
+.ub-index-picture { margin-top: var(--space-1); }
 .ub-index-item { position: relative; display: grid; align-content: start; gap: var(--space-1-5); }
 .ub-index-seconds > .ub-index-item { border-top: var(--border-width-control) solid var(--color-rule-strong); padding-top: var(--space-2); }
 .ub-index-seconds > .ub-index-item:nth-child(1) .ub-heading { font-size: var(--text-xl); }
@@ -131,6 +140,7 @@
 
 .ub-index-groups { display: grid; gap: var(--space-6); padding-top: var(--space-8); }
 .ub-index-group { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-2) var(--space-6); border-top: var(--border-width-section) solid var(--color-rule-strong); padding-top: var(--space-2); }
+.ub-index-group-head > p { margin-top: var(--space-1); max-width: var(--measure-narrow); font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
 .ub-index-group > ul { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) calc(var(--space-16) * 1.1) calc(var(--space-16) * 1.5); column-gap: var(--space-5); list-style: none; } /* fixed ends, so every group's columns stand on the same lines */
 .ub-index-group > ul > li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding-block: var(--space-1-5); border-bottom: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
 .ub-index-group > ul > li:first-child { padding-top: 0; }
@@ -138,19 +148,26 @@
 .ub-index-group > ul > li > span { color: var(--color-ink-muted); }
 .ub-index-group > ul > li > span[data-col] { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
 .ub-index-group > ul > li > span[data-col="date"] { text-align: right; }
+.ub-index-group > ul[data-columns] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-6); }
+.ub-index-group > ul[data-columns] > li { grid-column: auto; grid-template-columns: minmax(0, 1fr); align-content: start; padding-block: 0 var(--space-1-5); margin-bottom: var(--space-1-5); }
+.ub-index-group > ul[data-columns] > li > span { font-size: var(--text-xs); }
 @container (max-width: 980px) {
   .ub-index-lead > .ub-wrap { grid-template-columns: minmax(0, 1fr); }
   .ub-index-visual { min-height: calc(var(--space-16) * 4); }
   .ub-index-lead-copy { padding: var(--space-3) 0 var(--space-4); }
-  .ub-index-seconds, .ub-index-seconds[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ub-index-seconds, .ub-index-seconds[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .ub-index-seconds[data-pictures] > .ub-index-item:first-child { grid-row: auto; }
+  .ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) > :is(.ub-index-picture, :not(.ub-index-picture)) { grid-column: 1; grid-row: auto; }
   .ub-index-seconds > .ub-index-item:first-child { grid-column: 1 / -1; }
   .ub-index-group { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 640px) {
   .ub-index-lead .ub-heading { font-size: var(--text-2xl); }
-  .ub-index-seconds, .ub-index-seconds[data-count="2"] { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .ub-index-group > ul { grid-template-columns: minmax(0, 1fr) max-content; }
-  .ub-index-group > ul > li > span:not([data-col]) { grid-column: 1 / -1; order: 1; }
+  .ub-index-seconds, .ub-index-seconds[data-count] { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .ub-index-group > ul[data-columns] { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+  .ub-index-group > ul:not([data-columns]) { grid-template-columns: minmax(0, 1fr) max-content; }
+  .ub-index-group > ul:not([data-columns]) > li > span:not([data-col]) { grid-column: 1 / -1; order: 1; }
   .ub-index-group > ul > li > span[data-col="kind"] { display: none; }
 }
 
@@ -181,6 +198,13 @@
 .ub-article-main > *, .ub-article-main > astro-island > * { grid-column: body; }
 .ub-article-main > * + astro-island > * { margin-top: var(--space-4); }
 .ub-article-main > [data-width="wide"] { grid-column: wide; margin-block: var(--space-6) var(--space-2); }
+/* a chart in the text column gets the space a paragraph would, and a little more; its own margin is 0 */
+.ub-article-main > :is(.ub-chart-frame, .ub-chart-bare):not([data-width]) { margin-block: var(--space-6) var(--space-2); }
+/* its figure stands on the text's edge; the padding of the band hangs outside */
+.ub-article-main > .ub-pull-figure { margin-inline: calc(var(--space-3) * -1); }
+/* lists that are controls, like the path over a treemap, aren't the article's lists */
+.ub-article-main .ub-chart-path ol:not([class]) { padding-left: 0; }
+.ub-article-main .ub-chart-path ol:not([class]) > li + li { margin-top: 0; }
 .ub-article-main > [data-width="full"] { grid-column: full; position: relative; z-index: 1; background: var(--color-ground); margin-block: var(--space-6) var(--space-2); }
 .ub-article-main > [data-width="full"]:not(.ub-scrolly) > figcaption { width: 100%; max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
 .ub-article-main > [data-note], .ub-article-notes { font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }

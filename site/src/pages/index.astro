@@ -1,55 +1,69 @@
 ---
-// The front door. The Index layout does the ranking: one lead with a picture, three seconds of falling size, then lines.
+// The front door. The budget leads: its heading, then a real Sankey from edge to edge. Every picture here is drawn on
+// the server from the budget file (islands/page-home-pictures.tsx, no client directive), so the page ships no script for them.
 import Index from "ui-baseline/layouts/Index.astro";
-import { Treemap } from "ui-baseline/charts/treemap";
+import { money } from "ui-baseline/lib/format";
 import QuerySwitch from "../components/QuerySwitch.astro";
+import { Blocks, BudgetFlow, Coins, Pair } from "../islands/page-home-pictures";
 import { site } from "../data/site-nav";
-import { budgetFormat, ministries, ministryParts, sectors, SERIES, spendingTotal } from "../data/budget-tree";
+import { ministries, revenueTotal } from "../data/budget-tree";
 
 const to = (path: string) => `${site.home}${path}`;
-// the picture is the library's own treemap with no client directive, so it is a finished SVG and ships no script
-const blocks = ministries.map((m) => {
-  const main = [...ministryParts.filter((p) => p.ministry === m.id)].sort((a, b) => b.value - a.value)[0]!;
-  return { id: m.id, parent: null, label: m.label, value: m.value, sector: sectors.find((s) => s.id === main.sector)!.label };
-});
-const colors = Object.fromEntries(sectors.map((s) => [s.label, SERIES[s.id]!]));
+const sgd = (v: number) => money(v, { symbol: "S$" });
+const title = `Where Singapore’s ${sgd(revenueTotal)} goes`;
 const area = (name: string, title: string, dek: string) => ({ title, dek, href: to(`kitchen/${name}/`) });
 ---
-<Index site={site} title="Components, charts and layouts for Astro" description="Test pages for ui-baseline, a UI library for Astro sites with React islands."
-  dek="ui-baseline is one set of parts in two looks, light and dark. Most of it is plain HTML and CSS; what moves is a React island, and islands share state by name."
-  lead={{ title: "A whole national budget on one screen", href: to("budget/"), dek: `Singapore plans to spend S$${spendingTotal.toFixed(0)}bn through its ministries this year. Follow it from each tax to each programme: find one, filter by ministry, zoom in, and link to what you see.`, kind: "Stage layout, Sankey explorer" }}
+<Index site={site} title={title} picture="under" description="Singapore's budget for 2026/27: every tax, ministry and programme, as a flow chart, a story, a dashboard, an article and a comparison."
+  lead={{ title, href: to("budget/"), dek: `The budget for April 2026 to March 2027, from each tax to each of ${ministries.length} ministries and what they spend it on.`, action: "Open the whole budget" }}
   seconds={[
-    { title: "Follow S$100 through the budget", href: to("story/"), dek: "A hundred coins sort themselves by tax, by sector and by ministry as you scroll.", kind: "Scrollytelling" },
-    { title: "The budget as a dashboard", href: to("dashboard/"), dek: "Charts, filters and a table that answer to each other.", kind: "Dashboard layout" },
-    { title: "An article with figures", href: to("article/"), dek: "Long text, margin notes and charts that break out of the column.", kind: "Article layout" },
+    { title: "Follow S$100 through the budget", href: to("story/"), dek: "A hundred coins sort themselves by tax, by sector and by ministry as you scroll." },
+    { title: "The budget as a dashboard", href: to("dashboard/"), dek: "Filter by sector, click a ministry, and every chart and the table follow." },
+    { title: "Compare two ministries", href: to("compare/"), dek: "Any two side by side, programme by programme, on one scale." },
   ]}
   groups={[
     { title: "More pages", items: [
-      { title: "Compare", dek: "Two things side by side, on one scale", href: to("compare/") },
+      { title: "Where Singapore’s budget goes", dek: "The same figures as an article, with margin notes and charts", href: to("article/") },
       { title: "Every component", dek: "One table, with import paths and what JavaScript each ships", href: to("kitchen/") },
     ] },
-    { title: "Kitchen sink", items: [
-      area("charts", "Charts", "Bars, lines, areas, treemap, scatter, dot plot, small multiples"),
-      area("sankey", "Sankey", "The explorer, the chart alone, and its phone version"),
-      area("tables", "Tables", "Sorts and filters by itself, or a plain one to read"),
-      area("pickers", "Pickers", "Multiselect, combobox, select, dates, command palette"),
-      area("forms", "Forms", "Fields, numbers, checkboxes, switches, sliders"),
-      area("overlays", "Overlays", "Sheets, dialogs, menus, popovers, toasts"),
-      area("navigation", "Navigation", "Tabs, accordion, carousel, sidebar, contents list"),
-      area("display", "Display", "Stats, cards, bar lists, tags, alerts, avatars"),
-      area("text", "Text", "Headings, prose, lists, facts, section labels"),
-      area("actions", "Buttons", "Four kinds, three sizes, icons and groups"),
-      area("layout", "Layouts", "Masthead, hero, grid, and seven whole-page layouts"),
-      area("scrolly", "Scrollytelling", "Text beside a graphic, or over it"),
+    { title: "Kitchen sink", columns: true, dek: "These pages are made with ui-baseline, a library of components, charts and layouts for Astro sites with React islands. Each part has a test page.", items: [
+      area("charts", "Charts", "Bars, lines, treemap, scatter"),
+      area("sankey", "Sankey", "The explorer and the chart alone"),
+      area("tables", "Tables", "Sorted, filtered or plain"),
+      area("pickers", "Pickers", "Multiselect, combobox, dates"),
+      area("forms", "Forms", "Fields, numbers, switches"),
+      area("overlays", "Overlays", "Sheets, dialogs, menus"),
+      area("navigation", "Navigation", "Tabs, accordion, sidebar"),
+      area("display", "Display", "Stats, cards, tags, alerts"),
+      area("text", "Text", "Headings, prose, lists, facts"),
+      area("actions", "Buttons", "Four kinds, icons, groups"),
+      area("layout", "Layouts", "Masthead, hero, whole pages"),
+      area("scrolly", "Scrollytelling", "Beside a graphic, or over it"),
     ] },
   ]}>
   <QuerySwitch slot="head" />
-  <div slot="visual" class="front-picture"><Treemap data={blocks} colorBy="sector" colors={colors} format={budgetFormat} drill={false} height={352} name="Ministry spending, 2026/27" legend="none" /></div>
+  <a slot="visual" class="front-picture" href={to("budget/")} tabindex="-1" aria-hidden="true"><div class="ub-wrap"><BudgetFlow /></div></a>
+  <Coins slot="second-1" />
+  <Blocks slot="second-2" />
+  <Pair slot="second-3" a="Health" b="Education" />
   <div class="front-end"></div>
 </Index>
 
-<style>
-  .front-picture { padding: var(--space-4) var(--space-4) var(--space-4) 0; }
+<style is:global>
+  .front-picture { --color-chart-halo: var(--color-ground); display: block; padding-block: var(--space-4) var(--space-3); color: var(--color-ink); text-decoration: none; }
+  .front-flow-chart { display: block; width: 100%; overflow: visible; }
+  .front-flow[data-kind="narrow"] { display: none; }
+  /* where it runs off the edge it is one thing already divided, not a new flow: a step quieter */
+  .front-flow-on > .ub-sankey-link { fill: color-mix(in srgb, var(--flow, var(--color-ink)) calc(var(--chart-flow-mix) * 0.5), transparent); }
+  .front-flow .ub-sankey-bar[data-hub] { fill: var(--color-ink); }
+  .front-picture:hover .ub-sankey-link:not([data-tone]) { fill: color-mix(in srgb, var(--flow, var(--color-ink)) var(--chart-flow-mix), transparent); }
+  .front-picture :is(.ub-sankey-link, .ub-sankey-label) { cursor: inherit; }
+  .ub-index-picture > svg { display: block; width: 100%; }
+  .front-mark { stroke: var(--color-chart-node-edge); stroke-width: var(--border-width-hair); vector-effect: non-scaling-stroke; }
+  .front-pair text { font: var(--font-weight-semibold) var(--text-xs) var(--font-ui); fill: var(--color-ink); }
+  .front-pair line { stroke: var(--color-chart-axis); stroke-width: var(--border-width-control); }
   .front-end { height: var(--space-12); }
-  @media (max-width: 980px) { .front-picture { padding: var(--space-3) 0 0; } }
+  @media (max-width: 980px) {
+    .front-flow[data-kind="wide"] { display: none; }
+    .front-flow[data-kind="narrow"] { display: block; }
+  }
 </style>
