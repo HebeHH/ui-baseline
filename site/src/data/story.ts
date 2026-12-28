@@ -195,7 +195,7 @@ export const maps = [
 ].map(({ kind, w, h, windows }) => ({
   kind, w, h,
   tiles: tiles(w, h).map((t) => {
-    const names = Object.entries(windows).map(([at, [mw, mh]]) => ({ in: at, ...nameTile(t, (t.w * mw!) / w, (t.h * mh!) / h) })).filter((n): n is TileName => "text" in n);
+    const names = Object.entries(windows).map(([at, [mw, mh]]) => ({ in: at, ...nameTile(t, (t.w * mw!) / w, (t.h * mh!) / h) })).filter((n) => "text" in n) as TileName[];
     const [a, b] = names, same = a && b && a.text === b.text && a.size === b.size && a.value === b.value;
     return { ...t, names: same ? [{ ...a, in: undefined }] : names };
   }),

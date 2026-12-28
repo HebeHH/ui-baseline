@@ -437,8 +437,10 @@ function useType(ref: RefObject<HTMLElement | null>): { metrics: SankeyMetrics; 
 // ---------- zoom and pan ----------
 interface Frame { layout: SankeyLayout; box: Size; min: number; across: number; tail: number }
 /** The nearest view to the one asked for that leaves no empty side: what fits is centred, the rest stops at its edges. */
+/** Zoom across for a zoom. Normally never smaller than what fits the width; when the columns need more room than that even fully zoomed out (a panel is open), the width is fitted on its own, so the height still fills. */
+const zoomAcross = (s: number, across: number, min: number) => (across < min ? across * (s / min) : Math.max(s, across));
 function settle(v: Omit<View, "sx">, { layout: l, box: b, min, across, tail }: Frame): View {
-  const s = clamp(v.s, min, ZOOM_MAX), sx = Math.max(s, across);
+  const s = clamp(v.s, min, ZOOM_MAX), sx = zoomAcross(s, across, min);
   const w = (l.columns.at(-1)?.x ?? 0) * sx + tail + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
   return { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
 }
@@ -451,7 +453,7 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
   const lastX = layout.columns.at(-1)?.x ?? 0;
   /** The zoom at which every column, and the last one's labels, just fit across. */
   const across = lastX > 0 ? Math.min(1, Math.max(0.1, (box.w - tail) / lastX)) : 1;
-  const min = Math.min(1, across, box.h / layout.height);
+  const min = Math.min(1, box.h / layout.height);
   const frame: Frame = { layout, box, min, across, tail }, now = state ?? settle(ALL, frame);
   const live = useRef({ ...frame, view: now, active });
   live.current = { ...live.current, ...frame, active };
@@ -463,7 +465,7 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
   }, []);
   const to = useCallback((s: number, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
     const v = live.current.view, next = clamp(s, live.current.min, ZOOM_MAX);
-    set({ s: next, tx: x - (x - v.tx) * (Math.max(next, live.current.across) / v.sx), ty: y - (y - v.ty) * (next / v.s) });
+    set({ s: next, tx: x - (x - v.tx) * (zoomAcross(next, live.current.across, live.current.min) / v.sx), ty: y - (y - v.ty) * (next / v.s) });
   }, [set]);
   const pan = useCallback((dx: number, dy: number) => { const v = live.current.view; set({ ...v, tx: v.tx + dx, ty: v.ty + dy }); }, [set]);
 
@@ -482,7 +484,7 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
       const { s, sx, tx, ty } = live.current.view, y = ((b.y0 + b.y1) / 2) * s + ty;
       if (y < 0 || y > box.h || b.x0 * sx + tx < 0) return set({ s, tx: 0, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
     }
-    const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = Math.max(v.s, across);
+    const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = zoomAcross(v.s, across, min);
     let tx = v.tx + (was?.x0 ?? b.x0) * v.sx - b.x0 * sx;
     const ty = v.ty + ((was ? was.y0 + was.y1 : b.y0 + b.y1) - (b.y0 + b.y1)) * 0.5 * v.s;
     if (prev.layout !== layout && b.opened && b.col !== 0) {
