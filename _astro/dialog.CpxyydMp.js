@@ -1,0 +1,1 @@
+export{t as AlertDialog,n as Dialog,r as DialogClose,i as DialogContent,a as DialogDescription,o as DialogRoot,s as DialogTitle,c as DialogTrigger,l as OverlayBody,u as OverlayFoot,d as OverlayHead,f as OverlayPath,p as Scoped,m as applyShared,h as closeButton,g as closers,_ as kindLine,v as triggerElement,y as useOpen}from"./dialog.CZOg0iEd.js";
