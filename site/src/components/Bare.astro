@@ -1,0 +1,45 @@
+---
+// The plainest possible page around test content: head, look/mode/density switches, slot.
+import Button from "ui-baseline/astro/Button.astro";
+import "ui-baseline/css/layout.css";
+import "ui-baseline/css/text.css";
+import "../styles/site.css";
+interface Props { title: string; wide?: boolean }
+const { title, wide } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<!doctype html>
+<html lang="en" data-look="linocut" data-look-switch>
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · ui-baseline</title>
+    <script is:inline>{`(()=>{const q=new URLSearchParams(location.search),d=document.documentElement;if(q.get("look"))d.dataset.look=q.get("look");if(q.get("mode"))d.dataset.mode=q.get("mode");if(q.get("density"))d.dataset.density=q.get("density")})()`}</script>
+    <slot name="head" />
+  </head>
+  <body class="ub-page">
+    <div class="site-switch" data-density="compact">
+      <a href={`${base}/`}>ui-baseline</a>
+      <Button size="sm" variant="ghost" data-switch="look">Look</Button>
+      <Button size="sm" variant="ghost" data-switch="mode">Mode</Button>
+      <Button size="sm" variant="ghost" data-switch="density">Density</Button>
+    </div>
+    <main class:list={[!wide && "ub-wrap"]}><slot /></main>
+    <script>
+      import { getLook, setLook, isDark, setMode } from "ui-baseline/lib/theme";
+      const d = document.documentElement;
+      const label = () => document.querySelectorAll<HTMLElement>("[data-switch]").forEach((b) => {
+        const k = b.dataset.switch;
+        b.textContent = k === "look" ? (getLook() === "linocut" ? "Linocut" : "Halftone") : k === "mode" ? (isDark() ? "Dark" : "Light") : d.dataset.density === "compact" ? "Compact" : "Roomy";
+      });
+      document.addEventListener("click", (e) => {
+        const k = (e.target as HTMLElement).closest<HTMLElement>("[data-switch]")?.dataset.switch;
+        if (!k) return;
+        if (k === "look") setLook(getLook() === "linocut" ? "halftone" : "linocut");
+        if (k === "mode") setMode(isDark() ? "light" : "dark");
+        if (k === "density") { if (d.dataset.density === "compact") delete d.dataset.density; else d.dataset.density = "compact"; }
+        label();
+      });
+      label();
+    </script>
+  </body>
+</html>

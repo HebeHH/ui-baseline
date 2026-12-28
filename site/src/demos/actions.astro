@@ -1,0 +1,13 @@
+---
+export const title = "Buttons";
+import Demo from "../components/Demo.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import { IconButton, ButtonGroup, Button as B } from "ui-baseline/ui/button";
+---
+<Demo title="Button" from="astro/Button.astro · ui/button"><Fragment slot="note">One primary per view. Secondary is big but not main; default is everyday; ghost is for toolbars.</Fragment>
+  <div class="demo-row"><Button variant="primary" iconEnd="arrow-right">Explore the budget</Button><Button variant="secondary">How it works</Button><Button>Reset filters</Button><Button variant="ghost" icon="arrow-left">Back</Button><Button variant="link" href="#button">Sources and method</Button></div>
+  <div class="demo-row"><Button size="sm">Small</Button><Button>Medium</Button><Button size="lg" variant="primary">Large</Button><Button disabled>Disabled</Button><Button aria-busy="true">Saving</Button><Button aria-pressed="true">Pressed</Button></div>
+</Demo>
+<Demo title="Icon button and groups" from="ui/button"><Fragment slot="note">The label is required, because an icon alone doesn't say what it does.</Fragment>
+  <div class="demo-row"><IconButton icon="share" label="Share this view" /><IconButton icon="download" label="Download CSV" variant="default" /><IconButton icon="close" label="Close" size="sm" /><ButtonGroup joined label="Zoom"><IconButton icon="minus" label="Zoom out" variant="default" /><IconButton icon="zoom-fit" label="Fit to view" variant="default" /><IconButton icon="plus" label="Zoom in" variant="default" /></ButtonGroup></div>
+</Demo>

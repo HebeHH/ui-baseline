@@ -1,0 +1,9 @@
+---
+import Bare from "../../components/Bare.astro";
+export function getStaticPaths() {
+  const mods = import.meta.glob("../../demos/*.astro", { eager: true }) as Record<string, { default: any; title?: string }>;
+  return Object.entries(mods).map(([path, mod]) => ({ params: { area: path.split("/").pop()!.replace(".astro", "") }, props: { Demo: mod.default, title: mod.title } }));
+}
+const { Demo, title } = Astro.props;
+---
+<Bare title={title ?? Astro.params.area!}><h1 class="ub-heading" data-size="page" style="padding-block: var(--space-5) var(--space-3)">{title ?? Astro.params.area}</h1><Demo /></Bare>

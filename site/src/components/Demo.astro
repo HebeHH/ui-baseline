@@ -1,0 +1,9 @@
+---
+// One row of the kitchen sink: what it is and when to use it on the left, the real thing on the right.
+interface Props { title: string; from?: string; id?: string }
+const { title, from, id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") } = Astro.props;
+---
+<section class="demo" id={id}>
+  <div class="demo-label"><h3>{title}</h3>{from && <code>{from}</code>}<p><slot name="note" /></p></div>
+  <div class="demo-body"><slot /></div>
+</section>
