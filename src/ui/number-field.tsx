@@ -1,7 +1,7 @@
 import "ui-baseline/css/form.css";
 import { NumberField as Base } from "@base-ui/react/number-field";
-import { useValue, type ValueProps } from "../state/index.js";
-import { useControl, type ControlProps } from "./field.js";
+import type { ValueProps } from "../state/index.js";
+import { useControl, useFormValue, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
 export interface NumberFieldProps extends ControlProps, ValueProps<number | null> {
@@ -24,8 +24,8 @@ export interface NumberFieldProps extends ControlProps, ValueProps<number | null
 /** A typed number that can also be nudged: arrows step it, commas are understood, and it is tidied when you leave. */
 export function NumberField(props: NumberFieldProps) {
   const { min, max, step = 1, largeStep = step * 10, prefix, suffix, format, locale = "en-NZ", steppers = true, placeholder, required, disabled, name } = props;
-  const [value, set] = useValue<number | null>(props, null);
   const c = useControl(props);
+  const [value, set] = useFormValue<number | null>(c.id, props, null);
   return c.frame(
     <Base.Root {...c.root("ub-number")} id={c.id} value={value} onValueChange={(v) => set(v)} min={min} max={max} step={step} largeStep={largeStep} format={format} locale={locale} disabled={disabled} required={required} name={name}>
       {prefix && <span className="ub-input-addon">{prefix}</span>}

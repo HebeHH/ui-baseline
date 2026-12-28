@@ -5,8 +5,8 @@
  * Manpower and Digital Development are split across sectors by programme, so each
  * has one row per sector: "sp:h-S@economic" is Manpower's economic part.
  */
-// types only, straight from the source: the package path needs a build first, and the tests use this file too
-import type { FormatSpec } from "../../../src/lib/format.js";
+// straight from the source: the package path needs a build first, and the tests use this file too
+import { money, type FormatSpec } from "../../../src/lib/format.js";
 import type { SankeyFilter } from "../../../src/charts/sankey-explorer.js";
 import type { SankeyNode } from "../../../src/charts/sankey-layout.js";
 import raw from "./sg-budget.json" with { type: "json" };
@@ -22,11 +22,25 @@ interface BudgetFile {
 export const budget = raw as unknown as BudgetFile;
 export const budgetFormat: FormatSpec = { kind: "money", symbol: "S$", unit: "bn" };
 
+/** One way to write an amount, so no two lists round it differently. */
+const sgd = (v: number) => money(v, { symbol: "S$" });
 const value = (rows: Row[], id: string) => rows.find((r) => r[0] === id)![3];
 const under = (rows: Row[], id: string) => rows.filter((r) => r[1] === id && r[3] > 0).sort((a, b) => b[3] - a[3]);
 const total = (rows: Row[]) => rows.reduce((a, r) => a + r[3], 0);
-/** Series slot by destination, the same in every chart of this budget. */
-export const SERIES: Record<string, number> = { social: 0, security: 1, economic: 2, govt: 3, transfers: 4, surplus: 5 };
+/** Series slot by destination and by kind of income: the one map every chart of this budget uses. */
+export const SERIES: Record<string, number> = { social: 0, security: 1, economic: 2, govt: 3, transfers: 4, surplus: 5, taxes: 6, returns: 7 };
+/** The same by the sector's name, for charts that colour by it. */
+export const SECTOR_COLORS: Record<string, number> = Object.fromEntries(budget.sectors.map((s) => [s.label, SERIES[s.id]!]));
+/**
+ * For charts with a colour per ministry. The biggest ministry of a sector has the sector's own colour; the others
+ * take slots no sector uses while there are any, so a line rarely looks like it belongs to another sector.
+ */
+export const MINISTRY_COLORS: Record<string, number> = { Health: 0, Defence: 1, Transport: 2, "Trade and Industry": 3, "Social and Family Development": 4, Manpower: 5, Education: 6, "Home Affairs": 7 };
+/** Names for places too small for the whole one. */
+export const SHORT: Record<string, string> = {
+  "Social and Family Development": "Social and Family", "Sustainability and the Environment": "Environment", "Digital Development and Information": "Digital",
+  "Culture, Community and Youth": "Culture", "Trade and Industry": "Trade", "Prime Minister’s Office": "PMO",
+};
 /** The Budget book ends every programme with the word; the column says it once. */
 const short = (label: string) => label.replace(/ Programme$/, "");
 
@@ -64,7 +78,7 @@ export function budgetNodes(): SankeyNode[] {
     for (const m of s.parts) {
       const office = m.id === "sp:organs", whole = ministries.find((x) => x.id === m.ministry)!;
       out.push({ id: m.id, parent: sector, label: m.label, value: m.value, kind: office ? "Group of offices" : "Ministry", nouns: office ? ["office", "offices"] : ["programme", "programmes"],
-        description: m.split ? `Split across sectors by programme. This is its ${s.label.toLowerCase()} part, out of S$${whole.value.toFixed(1)}bn in all.` : undefined });
+        description: m.split ? `Split across sectors by programme. This is its ${s.label.toLowerCase()} part, out of ${sgd(whole.value)} in all.` : undefined });
       for (const [id, , label, v] of m.programmes) out.push({ id, parent: m.id, label: short(label), value: v, kind: office ? "Office" : "Programme" });
     }
   }
@@ -77,10 +91,10 @@ export function budgetNodes(): SankeyNode[] {
   return out;
 }
 
-export const budgetTitles = { in: ["Revenue", "Where it comes from"], hub: "The budget", out: ["Sectors and transfers", "Ministries", "Programmes"] };
+export const budgetTitles = { in: ["Revenue", "Where it comes from"], hub: "The budget", out: ["Sectors and transfers", "Ministries and top-ups", "Programmes and funds"] };
 /** Open to ministries: the first view that says something. */
 export const budgetOpen = ["rv:operating", ...sectors.map((s) => `sec:${s.id}`), "tr:t"];
 export const ministryFilter: SankeyFilter = {
   label: "Ministries", noun: "ministries",
-  options: [...ministries].sort((a, b) => a.label.localeCompare(b.label)).map((m) => ({ value: m.id, label: m.label, ids: m.parts.map((p) => p.id), hint: `S$${m.value.toFixed(1)}bn` })),
+  options: [...ministries].sort((a, b) => a.label.localeCompare(b.label)).map((m) => ({ value: m.id, label: m.label, ids: m.parts.map((p) => p.id), hint: sgd(m.value) })),
 };

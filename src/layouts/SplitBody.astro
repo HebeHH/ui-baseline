@@ -1,18 +1,21 @@
 ---
 // Two halves to compare: two years, two countries, before and after. Titles, figures and notes sit on shared
-// rows, so the figures line up; draw both to the same scale. Slots: a, b, a-note, b-note.
+// rows, so the figures line up; draw both to the same scale. Slots: a, b, a-note, b-note, and
+// a-head, b-head: in place of title, value and dek, for an island whose title and number change (a picker).
 import "ui-baseline/css/surface.css";
 import "ui-baseline/css/layout.css";
 import "ui-baseline/css/text.css";
-export interface Half { title: string; dek?: string; /** The number the comparison turns on, already formatted. */ value?: string }
+import { filled } from "./slots";
+export interface Half { /** With a head slot it only names the half for screen readers. */ title: string; dek?: string; /** The number the comparison turns on, already formatted. */ value?: string }
 interface Props { a: Half; b: Half; /** "lead": the first half is the bigger one. */ ratio?: "even" | "lead" }
 const { a, b, ratio = "even" } = Astro.props;
-const Halves = [{ half: a, tone: undefined }, { half: b, tone: "ub-on-panel" }];
+const s = await filled(Astro.slots, "a-head", "b-head");
+const Halves = [{ half: a, tone: undefined, head: s["a-head"] }, { half: b, tone: "ub-on-panel", head: s["b-head"] }];
 ---
 <div class="ub-split" data-ratio={ratio}>
-  {Halves.map(({ half, tone }, i) => (
-    <section class:list={["ub-split-half", tone]}>
-      <header><h2 class="ub-heading" data-size="section">{half.title}</h2>{half.value && <b>{half.value}</b>}{half.dek && <p>{half.dek}</p>}</header>
+  {Halves.map(({ half, tone, head }, i) => (
+    <section class:list={["ub-split-half", tone]} aria-label={head ? half.title : undefined}>
+      <header>{head ? <Fragment set:html={head} /> : <><h2 class="ub-heading" data-size="section">{half.title}</h2>{half.value && <b>{half.value}</b>}{half.dek && <p>{half.dek}</p>}</>}</header>
       <div class="ub-split-figure">{i === 0 ? <slot name="a" /> : <slot name="b" />}</div>
       <div class="ub-split-note">{i === 0 ? <slot name="a-note" /> : <slot name="b-note" />}</div>
     </section>

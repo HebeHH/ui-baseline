@@ -62,7 +62,7 @@
 .ub-key-figures > div { flex: 1 1 calc(var(--space-16) * 2.1); display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-3); margin: calc(var(--border-width-hair) * -1) 0 0 calc(var(--border-width-hair) * -1); border: solid var(--color-rule); border-width: var(--border-width-hair) 0 0 var(--border-width-hair); }
 .ub-key-figures dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-key-figures dt > small { display: block; font-size: inherit; }
-.ub-key-figures dd { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); }
+.ub-key-figures dd { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); }
 .ub-key-figures > div:first-child { flex: 1.7 1 calc(var(--space-16) * 3.6); background: var(--color-feature-figure); padding-inline: var(--space-4); }
 .ub-key-figures > div:first-child dd { font-size: var(--text-3xl); color: var(--color-on-feature-figure); }
 .ub-key-figures > div:first-child dt { color: var(--color-on-feature-figure); }
@@ -77,12 +77,12 @@
 
   Dashboard.astro works out --areas from the slots that are filled, so nothing leaves a hole.
 */
-.ub-page-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: last baseline; gap: var(--space-2) var(--space-6); padding-block: var(--space-4) var(--space-3); }
-.ub-page-head > .ub-title-block:only-child { grid-column: 1 / -1; }
+.ub-page-head { display: flex; flex-wrap: wrap; align-items: last baseline; justify-content: space-between; gap: var(--space-2) var(--space-6); padding-block: var(--space-4) var(--space-3); }
+/* the standfirst under the title, the actions at the end of the line; they wrap below when they don't fit */
+.ub-page-head > .ub-title-block { flex: 1 1 calc(var(--space-16) * 6); gap: var(--space-1); }
 .ub-page-head .ub-heading { max-width: none; }
-.ub-page-head .ub-dek { font-size: var(--text-base); }
-.ub-page-head-end { display: grid; gap: var(--space-2); justify-items: start; }
-@media (max-width: 980px) { .ub-page-head { grid-template-columns: minmax(0, 1fr); } }
+.ub-page-head .ub-dek { font-size: var(--text-base); max-width: calc(var(--measure) * 1.5); }
+.ub-page-head > .ub-cluster { flex: none; max-width: 100%; }
 
 .ub-dash { container-type: inline-size; }
 .ub-dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--areas); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-5) var(--space-6); padding-top: var(--space-4); }
@@ -131,7 +131,7 @@
 
 .ub-index-groups { display: grid; gap: var(--space-6); padding-top: var(--space-8); }
 .ub-index-group { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--space-2) var(--space-6); border-top: var(--border-width-section) solid var(--color-rule-strong); padding-top: var(--space-2); }
-.ub-index-group > ul { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) max-content max-content; column-gap: var(--space-5); list-style: none; }
+.ub-index-group > ul { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) calc(var(--space-16) * 1.1) calc(var(--space-16) * 1.5); column-gap: var(--space-5); list-style: none; } /* fixed ends, so every group's columns stand on the same lines */
 .ub-index-group > ul > li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding-block: var(--space-1-5); border-bottom: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
 .ub-index-group > ul > li:first-child { padding-top: 0; }
 .ub-index-group > ul > li > a { font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
@@ -206,7 +206,7 @@
 
 /* ---------- Explorer: filters, one figure, its table ---------- */
 .ub-explorer { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: start; padding-top: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); }
-.ub-explorer-rail { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-6)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--space-0-5) var(--space-3) var(--space-0-5) var(--space-0-5); border-right: var(--border-width-hair) solid var(--color-rule); }
+.ub-explorer-rail { position: sticky; top: calc(var(--sticky-top, 0px) + var(--space-3)); max-height: calc(100dvh - var(--sticky-top, 0px) - var(--space-6)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--space-0-5) var(--space-3) var(--space-0-5) var(--space-0-5); border-right: var(--border-width-hair) solid var(--color-rule); }
 .ub-explorer-filters { display: grid; gap: var(--space-4); }
 .ub-explorer-rail > .ub-explorer-toggle { display: none; }
 .ub-explorer-main { display: grid; gap: var(--space-5); align-content: start; }
@@ -242,7 +242,9 @@
 .ub-stage-figure { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; padding: var(--space-2) var(--layout-gutter); }
 .ub-stage-panel { min-height: 0; }
 /* a figure and its panel from one island: the panel still reaches the edge of the screen */
-.ub-stage-figure:has(> .ub-docked, > astro-island > .ub-docked) { padding: 0 0 0 var(--layout-gutter); }
+.ub-stage-figure:has(.ub-docked) { padding: 0 0 0 var(--layout-gutter); }
+:where(.ub-stage-figure:has(.ub-docked)) .ub-toolbar { padding-right: var(--layout-gutter); }
+:where(.ub-stage-figure) .ub-docked > :not(.ub-sheet, astro-island), :where(.ub-stage-figure) .ub-docked > astro-island > :not(.ub-sheet) { padding: 0 var(--layout-gutter) var(--space-2) 0; }
 .ub-stage-main .ub-chart-frame { min-height: 0; }
 .ub-stage-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-0-5) var(--space-4); padding-block: var(--space-1-5); border-top: var(--border-width-hair) solid var(--color-rule); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-stage-foot a { color: var(--color-link); }
@@ -262,8 +264,9 @@
 .ub-split-half { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--space-3); padding-block: var(--space-4); }
 .ub-split-half:first-child { padding-inline: max(var(--layout-gutter), calc(100% * var(--left) - var(--layout-max) / 2 + var(--layout-gutter))) var(--space-6); }
 .ub-split-half:last-child { padding-inline: var(--space-6) max(var(--layout-gutter), calc(100% * var(--right) - var(--layout-max) / 2 + var(--layout-gutter))); }
+/* slot a-head or b-head: a heading that changes with what is chosen */
 .ub-split-half > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
-.ub-split-half > header > b { font: var(--font-weight-figure) var(--text-2xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-split-half > header > b { font: var(--font-weight-figure) var(--text-2xl) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); }
 .ub-split-half > header > p { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-ink-muted); max-width: var(--measure-narrow); }
 .ub-split-figure { display: grid; min-height: 0; }
 .ub-split-note { font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); max-width: var(--measure-narrow); }

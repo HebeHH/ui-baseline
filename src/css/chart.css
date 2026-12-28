@@ -18,6 +18,7 @@
 .ub-chart-title { display: grid; gap: var(--space-0-5); flex: 1 1 calc(var(--space-16) * 2.5); }
 .ub-chart-title > :is(strong, h2, h3, h4) { font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-display); }
 .ub-chart-title > span { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-chart-expand-wait { visibility: hidden; } /* holds its place until the script runs */
 .ub-chart-tools { display: flex; flex: none; gap: var(--space-1); align-items: center; min-height: var(--size-control-sm); }
 .ub-chart-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .ub-chart-frame[data-legend="side"] .ub-chart-body { grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-16) * 2.2), max-content); align-items: start; }
@@ -34,7 +35,7 @@
 /* chart and table: two radio buttons and :has(), so it works with no JavaScript */
 .ub-chart-frame [data-view-panel="table"], .ub-chart-frame:has(.ub-chart-switch [value="table"]:checked) [data-view-panel="chart"], .ub-chart-frame[data-view="table"] [data-view-panel="chart"] { display: none; }
 .ub-chart-frame:has(.ub-chart-switch [value="table"]:checked) [data-view-panel="table"], .ub-chart-frame[data-view="table"] [data-view-panel="table"] { display: block; }
-.ub-chart-table { max-height: calc(var(--space-16) * 6); overflow: auto; }
+.ub-chart-table { --sticky-top: 0px; max-height: calc(var(--space-16) * 6); overflow: auto; }
 .ub-chart-switch { display: inline-flex; }
 .ub-chart-switch > .ub-btn { position: relative; border-radius: 0; }
 .ub-chart-switch > .ub-btn + .ub-btn { margin-left: calc(var(--border-width-control) * -1); }
@@ -44,7 +45,11 @@
 .ub-chart-switch > .ub-btn:has(:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); z-index: 1; }
 
 /* ---------- the drawing: see src/charts/geometry.ts for the method ---------- */
-.ub-chart { container-type: inline-size; }
+/* never on an <svg>: size containment would drop its height to the browser's default 150px */
+.ub-chart:not(svg) { container-type: inline-size; }
+/* a chart that takes its parent's height: out of the flow, so what it draws can't push the parent open */
+.ub-chart-room { position: relative; height: 100%; min-height: calc(var(--space-16) * 3); }
+.ub-chart-room > .ub-chart { position: absolute; inset: 0; }
 /* its hover card may reach past its own box, over the next panel */
 .ub-chart:has(.ub-datatip[data-show]) { position: relative; z-index: var(--z-overlay); }
 .ub-chart-bare { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
@@ -68,6 +73,7 @@
 .ub-chart text[data-on-fill], .ub-chart text[data-on-fill] tspan { fill: var(--color-on-fill); }
 .ub-chart text[data-halo] { paint-order: stroke; stroke: var(--color-chart-halo); stroke-width: var(--chart-halo); stroke-linejoin: round; }
 .ub-chart .ub-tile-head { font-weight: var(--font-weight-semibold); }
+.ub-chart .ub-tile-small, .ub-chart .ub-tile-small .ub-value { font-size: var(--text-2xs); }
 
 .ub-gridline line { stroke: var(--color-chart-grid); stroke-width: var(--border-width-hair); }
 .ub-chart .ub-axis line, .ub-baseline { stroke: var(--color-chart-axis); stroke-width: var(--border-width-hair); }
@@ -101,15 +107,22 @@
 @keyframes ub-chart-in { from { opacity: 0.3; } }
 
 /* the way back out of an opened treemap block */
-.ub-chart-path { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control-sm); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
+.ub-chart-path { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-control-sm); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
 .ub-chart-path ol { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.ub-chart-path li { display: flex; align-items: center; min-height: var(--space-6); }
 .ub-chart-path li + li::before { content: "/"; margin-inline: var(--space-1-5); color: var(--color-ink-faint); }
-.ub-chart-path button { display: inline; min-height: var(--space-6); padding: 0; border: 0; background: transparent; font: inherit; color: var(--color-link); text-decoration: underline; text-underline-offset: var(--space-0-5); }
+.ub-chart-path button { min-height: var(--space-6); padding: 0; border: 0; background: transparent; font: inherit; color: var(--color-link); text-decoration: underline; text-underline-offset: var(--space-0-5); }
 .ub-chart-path [aria-current] { font-weight: var(--font-weight-semibold); }
 .ub-chart-path > .ub-value { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); white-space: nowrap; }
 
-/* small multiples: as many panels across as fit, each at least readable */
-.ub-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-16) * 2.75)), 1fr)); gap: var(--space-4) var(--space-5); }
+/* small multiples: as many panels across as fit, less where that would leave one alone in the last row.
+   --across-N comes from small-multiples.tsx, worked out for the width each line below starts at */
+.ub-multiples-box { container-type: inline-size; }
+.ub-multiples { display: grid; grid-template-columns: repeat(var(--across-0, 1), minmax(0, 1fr)); gap: var(--space-4) var(--space-5); }
+@container (width >= 480px) { .ub-multiples { grid-template-columns: repeat(var(--across-1, 2), minmax(0, 1fr)); } } /* check-tokens: ok ACROSS in charts/small-multiples.tsx */
+@container (width >= 640px) { .ub-multiples { grid-template-columns: repeat(var(--across-2, 3), minmax(0, 1fr)); } } /* check-tokens: ok ACROSS */
+@container (width >= 980px) { .ub-multiples { grid-template-columns: repeat(var(--across-3, 5), minmax(0, 1fr)); } } /* check-tokens: ok ACROSS */
+@container (width >= 1240px) { .ub-multiples { grid-template-columns: repeat(var(--across-4, 6), minmax(0, 1fr)); } } /* check-tokens: ok ACROSS */
 .ub-multiple { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); align-content: end; }
 .ub-multiple > strong { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); }
 

@@ -166,6 +166,8 @@ export interface Box {
   x0: number; x1: number; y0: number; y1: number;
   /** The room it has, never less than a line of text. */
   slot0: number; slot1: number;
+  /** Lines of text it is given room for: two when its name needs them and the column can spare them. */
+  lines: number;
 }
 export interface Flow {
   id: string;
@@ -203,6 +205,8 @@ export interface LayoutInput {
   start?: number | null;
   titles?: { in?: string[]; hub?: string; out?: string[] };
   metrics?: SankeyMetrics;
+  /** Real letter widths, once there are any. */
+  measure?: Measure;
 }
 export interface SankeyLayout {
   boxes: Box[];
@@ -229,7 +233,7 @@ const foldLabel = (parent: Box, f: FoldInfo) => {
 function boxOf(n: TreeNode, up: Box | null, open: Set<string>, hub: boolean): Box {
   return {
     id: n.id, label: n.label, value: n.value, flow: n.flow, side: n.side, col: n.side === "in" ? -n.depth : n.depth, color: n.color, node: n, fold: null, up, kids: [],
-    openable: !hub && n.kids.length > 0, opened: hub || (n.kids.length > 0 && open.has(n.id)), x0: 0, x1: 0, y0: 0, y1: 0, slot0: 0, slot1: 0,
+    openable: !hub && n.kids.length > 0, opened: hub || (n.kids.length > 0 && open.has(n.id)), x0: 0, x1: 0, y0: 0, y1: 0, slot0: 0, slot1: 0, lines: 1,
   };
 }
 /** Puts some of a parent's boxes into its one fold box (made on first use, always last). */
@@ -251,7 +255,7 @@ function foldInto(parent: Box, away: Box[], reason: FoldInfo["reason"]) {
 const padFor = (n: number, height: number, m: SankeyMetrics) => (n < 2 ? 0 : Math.min(m.gap, (height * 0.12) / (n - 1)));
 /** Between neighbours; cousins stand a little further apart than siblings, so families read as groups. */
 const gapAfter = (col: Box[], i: number, pad: number) => (i >= col.length - 1 ? 0 : col[i]!.up === col[i + 1]!.up ? pad : pad * 1.8);
-const slotOf = (b: Box, k: number, m: SankeyMetrics) => Math.max(b.flow * k, m.slot);
+const slotOf = (b: Box, k: number, m: SankeyMetrics) => Math.max(b.flow * k, m.slot + (b.lines - 1) * m.line);
 const need = (col: Box[], k: number, height: number, m: SankeyMetrics) => {
   const pad = padFor(col.length, height, m);
   return sum(col, (b) => slotOf(b, k, m)) + sum(col.map((_, i) => gapAfter(col, i, pad)), (x) => x);
@@ -335,7 +339,7 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   // which columns the width can hold
   let cols = colsNow();
   const present = [...cols.keys()].sort((a, b) => a - b);
-  const room = mode === "zoom" ? present.length : Math.max(2, Math.floor(input.width / (m.colMin * 0.8)));
+  const room = mode === "zoom" ? present.length : Math.max(2, Math.floor(input.width / (m.colMin * 0.9)));
   let first = 0;
   if (present.length > room) {
     const last = present.length - room;
@@ -363,6 +367,17 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   } else {
     // zoom folds nothing: the canvas is as tall as the fullest column needs at a comfortable scale
     for (let i = 0; i < 12; i++) for (const c of shown) height = Math.max(height, need(cols.get(c)!, top * 0.8, height, m));
+  }
+  // a name wider than its column gets a second line, unless that would shrink the bars much
+  {
+    const each = (mode === "zoom" ? Math.max(input.width, shown.length * m.pitch) : input.width) / shown.length - m.nodeWidth * 2.2 - 2, measure = input.measure ?? estimate;
+    const most = (col: Box[]) => { let lo = 0, hi = top; for (let i = 0; i < 24; i++) { const at = (lo + hi) / 2; if (need(col, at, height, m) <= height) lo = at; else hi = at; } return lo; };
+    const best = Math.min(...shown.map((c) => most(cols.get(c)!)));
+    for (const c of shown) {
+      const col = cols.get(c)!, long = col.filter((b) => c !== 0 && b.flow * best < m.slot + m.line && measure(b.label, m.textLabel, "name") > each);
+      for (const b of long) b.lines = 2;
+      if (long.length && most(col) < best * 0.7) for (const b of long) b.lines = 1;
+    }
   }
   const fits = (k: number) => shown.every((c) => need(cols.get(c)!, k, height, m) <= height + 1e-6);
   let scale = height > input.height ? top * 0.8 : top;
@@ -410,7 +425,7 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   // across: an even grid, each column as wide as the next, labels inside it
   const width = mode === "zoom" ? Math.max(input.width, shown.length * m.pitch) : input.width;
   // a closed box on the left edge needs room there for its fan
-  const indent = cols.get(shown[0]!)!.some((b) => b.side === "in" && b.openable && !b.opened) ? m.nodeWidth * FAN : 0;
+  const indent = cols.get(shown[0]!)!.some((b) => b.side === "in" && !b.fold && b.openable && !b.opened) ? m.nodeWidth * FAN : 0;
   const step = (width - indent) / shown.length;
   const boxes: Box[] = [], columns: Column[] = [];
   shown.forEach((c, i) => {
@@ -529,42 +544,75 @@ function wrap(text: string, room: number, lines: number, width: (t: string) => n
 export interface LabelInput {
   format: (v: number) => string;
   measure?: Measure;
-  /** Where the layout is on screen: zoom, and how far it is moved. */
-  view?: { s: number; tx: number; ty: number };
+  /** Where the layout is on screen: zoom, zoom across where that differs, and how far it is moved. */
+  view?: { s: number; sx?: number; tx: number; ty: number };
   /** What can be seen, in screen px. */
   width: number; height: number;
-  /** Set the biggest boxes' figures large. A plain list of rows doesn't want it. */
+  /** Set the biggest boxes' figures large, and let a name push its figure out. A plain list of rows wants neither. */
   leads?: boolean;
+}
+/** The text broken into at most `lines` lines, or null when that means cutting it. */
+function whole(text: string, room: number, lines: number, width: (t: string) => number): string[] | null {
+  const out: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = out.at(-1);
+    if (last !== undefined && width(`${last} ${word}`) <= room) out[out.length - 1] = `${last} ${word}`;
+    else if (width(word) > room || out.push(word) > lines) return null;
+  }
+  return out;
+}
+/** Room the last column's labels want beside it, in px. The other columns have the next column to stop at; this one has the edge of the chart. */
+export function tailRoom(layout: SankeyLayout, { format, measure = estimate, width }: Pick<LabelInput, "format" | "measure" | "width">): number {
+  const m = layout.metrics, last = layout.columns.at(-1)?.col;
+  const want = Math.max(0, ...layout.boxes.filter((b) => b.col === last).map((b) => measure(b.label, m.textLabel, "name") + m.textLabel * 0.45 + measure(format(b.value), m.textLabel, "value")));
+  return Math.ceil(m.nodeWidth * 1.6 + Math.min(Math.max(want, m.line * 6), width * 0.3) + 2);
 }
 /** Text for the boxes in view, at a constant size whatever the zoom. Biggest first; none ever covers another. */
 export function placeLabels(layout: SankeyLayout, { format, measure = estimate, view = { s: 1, tx: 0, ty: 0 }, width, height, leads = true }: LabelInput): Label[] {
   const m = layout.metrics, taken = new Map<number, [number, number][]>(), out: Label[] = [];
-  const inset = m.nodeWidth * 0.6, first = layout.columns[0]?.col;
+  const inset = m.nodeWidth * 0.6, first = layout.columns[0]?.col, last = layout.columns.at(-1)?.col, sx = view.sx ?? view.s;
+  const up = (b: Box) => b.slot0 * view.s + view.ty, down = (b: Box) => b.slot1 * view.s + view.ty;
+  // the blank space around a box is its label's too: up to halfway to the next box, or to the end of the column
+  const own = new Map<Box, [number, number]>();
+  for (const col of new Set(layout.boxes.map((b) => b.col))) {
+    const mine = layout.boxes.filter((b) => b.col === col).sort((a, b) => a.slot0 - b.slot0);
+    mine.forEach((b, i) => own.set(b, [i ? (down(mine[i - 1]!) + up(b)) / 2 : 0, i < mine.length - 1 ? (down(b) + up(mine[i + 1]!)) / 2 : height]));
+  }
   const order = [...layout.boxes].sort((a, b) => Number(!!a.fold) - Number(!!b.fold) || b.flow - a.flow);
   for (const b of order) {
-    const y0 = Math.max(0, b.slot0 * view.s + view.ty), y1 = Math.min(height, b.slot1 * view.s + view.ty);
-    const x = b.x1 * view.s + view.tx + inset, room = Math.min(layout.step * view.s - (b.x1 - b.x0) * view.s - inset * 2, width - x - 1);
-    if (y1 - y0 < m.line * 0.4 || x < 0 || room < m.line * 2) continue;
-    const tall = Math.max(m.line, y1 - y0), text = format(b.value);
+    const y0 = Math.max(0, up(b)), y1 = Math.min(height, down(b));
+    const x = b.x1 * sx + view.tx + inset, edge = width - x - 1;
+    const room = b.col === last ? edge : Math.min(layout.step * sx - (b.x1 - b.x0) * sx - inset * 2, edge);
+    if (y1 - y0 < Math.min(m.line * 0.4, (down(b) - up(b)) * 0.6) || x < 0 || room < m.line * 2) continue;
+    const [o0, o1] = own.get(b)!, lo = Math.max(0, Math.min(o0, y0)), hi = Math.min(height, Math.max(o1, y1));
+    const tall = Math.max(m.line, y1 - y0), space = Math.max(tall, hi - lo), text = format(b.value);
     const w = (role: LabelRole) => (t: string) => measure(t, role === "hub" ? m.textHub : role === "lead" ? m.textLead : m.textLabel, role);
-    const name = w("name"), space = m.textLabel * 0.45;
+    const name = w("name"), figure = m.textLabel * 0.45 + w("value")(text);
     const lead: LabelRole | null = !leads ? null : b.col === 0 && tall > m.textHub * 1.2 + m.line ? "hub" : (Math.abs(b.col) === 1 || b.col === first) && !b.fold && tall >= m.textLead * 1.15 + m.line ? "lead" : null;
+    const line = (t: string, value?: boolean) => ({ h: m.line, parts: [...(t ? [{ text: t, role: "name" as const }] : []), ...(value ? [{ text, role: "value" as const }] : [])] });
     let rows: { h: number; parts: LabelPart[] }[] = [];
     if (lead && w(lead)(text) <= room) {
       const h = (lead === "hub" ? m.textHub : m.textLead) * 1.12;
-      const names = wrap(b.label, room, Math.min(2, Math.floor((tall - h) / m.line)), name);
-      rows = [{ h, parts: [{ text, role: lead }] }, ...names.map((t) => ({ h: m.line, parts: [{ text: t, role: "name" as const }] }))];
-    } else if (name(b.label) + space + w("value")(text) <= room) rows = [{ h: m.line, parts: [{ text: b.label, role: "name" }, { text, role: "value" }] }];
-    else if (tall >= m.line * 2) {
-      const names = wrap(b.label, room, Math.min(2, Math.floor(tall / m.line) - 1), name);
-      rows = [...names.map((t) => ({ h: m.line, parts: [{ text: t, role: "name" as const }] })), ...(w("value")(text) <= room ? [{ h: m.line, parts: [{ text, role: "value" as const }] }] : [])];
+      rows = [{ h, parts: [{ text, role: lead }] }, ...wrap(b.label, room, clamp(Math.floor((space - h) / m.line), 1, 2), name).map((t) => line(t))];
     } else {
-      const short = cut(b.label, room - space - w("value")(text), name);
-      rows = short.length > 6 ? [{ h: m.line, parts: [{ text: short, role: "name" }, { text, role: "value" }] }] : [{ h: m.line, parts: [{ text: cut(b.label, room, name), role: "name" }] }];
+      // the name on as few lines as hold it, with its figure at the end or on a line of its own
+      const most = clamp(Math.floor((space + 0.5) / m.line), 1, 3);
+      for (let n = 1; n <= most && !rows.length; n++) {
+        const names = whole(b.label, room, n, name);
+        if (!names) continue;
+        if (name(names.at(-1)!) + figure <= room) rows = names.map((t, i) => line(t, i === names.length - 1));
+        else if (names.length < most && figure <= room) rows = [...names.map((t) => line(t)), line("", true)];
+      }
+      // no room for both: the figure goes before the name is cut. In a list of rows the figure is the point, so there it stays
+      if (!rows.length && leads) rows = (whole(b.label, room, most, name) ?? wrap(b.label, room, most, name)).map((t) => line(t));
+      if (!rows.length) {
+        const names = most > 1 ? wrap(b.label, room, most - 1, name) : [cut(b.label, room - figure, name)];
+        rows = most > 1 ? [...names.map((t) => line(t)), line("", true)] : [line(names[0]!, true)];
+      }
     }
     rows = rows.filter((r) => r.parts.every((p) => p.text));
     if (!rows.length) continue;
-    const h = sum(rows, (r) => r.h), c = clamp((y0 + y1) / 2, h / 2, height - h / 2), t0 = c - h / 2, t1 = c + h / 2;
+    const h = sum(rows, (r) => r.h), mid = (y0 + y1) / 2, c = hi - lo < h ? clamp(mid, h / 2, height - h / 2) : clamp(mid, lo + h / 2, hi - h / 2), t0 = c - h / 2, t1 = c + h / 2;
     const list = taken.get(b.col) ?? [];
     if (t0 < -0.5 || list.some(([a, z]) => t0 < z - 0.5 && t1 > a + 0.5)) continue;
     taken.set(b.col, [...list, [t0, t1]]);

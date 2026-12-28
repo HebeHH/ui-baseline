@@ -12,7 +12,8 @@ import { IconButton, ButtonGroup } from "ui-baseline/ui/button";
 import { Fieldset, FieldGroup } from "ui-baseline/ui/field";
 import { Input, InputGroup, SearchInput, Textarea } from "ui-baseline/ui/input";
 import { NumberField } from "ui-baseline/ui/number-field";
-import { NativeSelect, Select } from "ui-baseline/ui/select";
+import { NativeSelect } from "ui-baseline/ui/native-select";
+import { Select } from "ui-baseline/ui/select";
 import { Checkbox, CheckboxGroup } from "ui-baseline/ui/checkbox";
 import { RadioGroup } from "ui-baseline/ui/radio-group";
 import { Switch } from "ui-baseline/ui/switch";
@@ -28,7 +29,7 @@ const years = ["2026/27", "2025/26", "2024/25", "2023/24"].map((y) => ({ value: 
 const codes = [["NZ", "New Zealand", "+64"], ["SG", "Singapore", "+65"], ["AU", "Australia", "+61"], ["NL", "Netherlands", "+31"], ["GB", "United Kingdom", "+44"]].map(([value, name, code]) => ({ value, label: `${name} ${code}`, short: code }));
 const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", "NZ$"], ["USD", "US dollar", "US$"], ["EUR", "Euro", "€"]].map(([value, name, sign]) => ({ value, label: `${name} (${sign})`, short: sign }));
 ---
-<Demo title="Three big controls" from="ui/select · ui/date-picker · ui/input"><Fragment slot="note">size="lg" for the one question a page opens with. Everything else on the page stays at the normal size.</Fragment>
+<Demo title="Three big controls" from="ui/native-select · ui/date-picker · ui/input"><Fragment slot="note">size="lg" for the one question a page opens with. Everything else on the page stays at the normal size.</Fragment>
   <FieldGroup>
     <NativeSelect client:visible label="Whose budget" size="lg" options={["Singapore", "New Zealand", "Netherlands", "United Kingdom"]} />
     <DateRangePicker client:visible label="Which year" size="lg" defaultValue={["2026-04-01", "2027-03-31"]} presets={[{ label: "FY2025/26", from: "2025-04-01", to: "2026-03-31" }, { label: "FY2026/27", from: "2026-04-01", to: "2027-03-31" }]} />
@@ -45,7 +46,7 @@ const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", 
     <div class="ub-toolbar-group"><ToggleGroup client:visible label="View" labelHidden options={[{ value: "flow", label: "Flow", icon: "flow" }, { value: "chart", label: "Bars", icon: "chart" }, { value: "table", label: "Table", icon: "table" }]} iconOnly /></div>
     <div class="ub-toolbar-group"><ToggleGroup client:visible label="Per" labelHidden options={["Total", "Per person"]} /></div>
     <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 1.75)"><NumberField client:visible label="Smallest to show, in millions" labelHidden defaultValue={50} min={0} step={10} suffix="m" /></div>
-    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 3)"><Slider client:visible label="Rows to show" labelHidden min={5} max={50} step={5} defaultValue={20} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 3.5)"><Slider client:visible label="Rows" inline min={5} max={50} step={5} defaultValue={20} /></div>
     <div class="ub-toolbar-group"><Switch client:visible label="Labels" defaultValue /></div>
     <div class="ub-toolbar-end"><Toggle client:visible label="Only changes" /><ButtonGroup joined label="Zoom"><IconButton icon="minus" label="Zoom out" variant="default" /><IconButton icon="plus" label="Zoom in" variant="default" /></ButtonGroup><Button icon="download" variant="default">CSV</Button></div>
   </div>
@@ -87,7 +88,7 @@ const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", 
 <Demo title="Toggle and toggle group" from="ui/toggle"><Fragment slot="note">Two to five short words. One of them, or with multiple any of them.</Fragment>
   <div class="demo-row"><ToggleGroup client:visible label="View" labelHidden options={[{ value: "flow", label: "Flow", icon: "flow" }, { value: "tree", label: "Treemap", icon: "treemap" }, { value: "table", label: "Table", icon: "table" }]} /><ToggleGroup client:visible label="Show" labelHidden multiple options={["Labels", "Grid", "Totals"]} defaultValue={["Labels"]} /><ToggleGroup client:visible label="Size" labelHidden size="sm" options={["Total", "Per person", "Share"]} /><Toggle client:visible label="Only changes" icon="filter" variant="default" defaultValue /></div>
 </Demo>
-<Demo title="Slider" from="ui/slider"><Fragment slot="note">For when roughly right will do. The readout keeps its width, so the track doesn't move as you drag.</Fragment>
+<Demo title="Slider" from="ui/slider"><Fragment slot="note">For when roughly right will do. The readout sits by the label, so the track has the full width. In a toolbar, inline puts all three on one line.</Fragment>
   <FieldGroup>
     <Slider client:visible label="Raise GST to" min={7} max={15} step={0.5} defaultValue={9} format={{ kind: "percent", digits: 1 }} scale={[7, 9, 11, 13, 15]} />
     <Slider client:visible label="Years" range min={2015} max={2026} defaultValue={[2018, 2024]} format={{ kind: "year" }} scale />
@@ -101,12 +102,13 @@ const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", 
   </div>
 </Demo>
 <Demo title="Plain form, no JavaScript" from="astro/Field · Input · NativeSelect · Checkbox"><Fragment slot="note">The same look in .astro components, for forms that only need to post.</Fragment>
-  <form class="ub-field-group" action="#plain-form-no-javascript">
+  <form action="#plain-form-no-javascript" style="display: grid; gap: var(--space-4)">
+    <div class="ub-field-group">
     <StaticInput label="Name" name="who" autocomplete="name" note="Optional" />
     <StaticInput label="Donation" name="gift" prefix="S$" numeric inputmode="numeric" value="25" />
     <StaticSelect label="Send me" name="freq" options={["Every budget", "Once a year", "Corrections only"]} hint="You can stop at any time" />
     <Field label="Budget day" id="budget-day"><input class="ub-input" type="date" id="budget-day" name="day" value="2026-02-12" /></Field>
-    <div class="ub-check-list"><StaticCheckbox label="Also send the data file" name="csv" checked /><StaticCheckbox type="switch" label="Plain text only" name="plain" /></div>
-    <div style="align-self: end"><Button variant="primary" type="submit">Sign up</Button></div>
+    </div>
+    <div class="demo-row" style="column-gap: var(--space-5)"><Button variant="primary" type="submit">Sign up</Button><StaticCheckbox label="Also send the data file" name="csv" checked /><StaticCheckbox type="switch" label="Plain text only" name="plain" /></div>
   </form>
 </Demo>

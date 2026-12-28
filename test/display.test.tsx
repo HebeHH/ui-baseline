@@ -1,4 +1,5 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Alert } from "../src/ui/alert.js";
@@ -9,7 +10,7 @@ import { CodeBlock } from "../src/ui/code.js";
 import { Empty, Progress, Skeleton, Spinner } from "../src/ui/feedback.js";
 import { Item, ItemGroup } from "../src/ui/item.js";
 import { Chip, Tag } from "../src/ui/tag.js";
-import { Facts, Heading, Kbd, List, TitleBlock } from "../src/ui/text.js";
+import { Facts, Heading, InlineList, Kbd, List, TitleBlock } from "../src/ui/text.js";
 
 afterEach(cleanup);
 const S = { kind: "money", symbol: "S$" } as const;
@@ -30,6 +31,14 @@ describe("text", () => {
     expect(screen.getByRole("list").getAttribute("role")).toBe("list");
     expect(screen.getByRole("term").textContent).toBe("Year");
     expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual(["2026/27", "April to March"]);
+  });
+  it("keeps an inline list inside its paragraph", () => {
+    // as the browser reads the page's markup, not as React builds it: a <ul> would end the <p>
+    document.body.innerHTML = renderToString(<p>The largest are <InlineList items={["Defence", "Health"]} />.</p>);
+    expect(document.querySelectorAll("p")).toHaveLength(1);
+    expect(document.querySelector("p")!.textContent).toBe("The largest are DefenceHealth.");
+    expect(screen.getAllByRole("listitem").map((n) => n.textContent)).toEqual(["Defence", "Health"]);
+    document.body.innerHTML = "";
   });
   it("nests keys pressed together", () => {
     const { container } = render(<Kbd keys={["Ctrl", "K"]} />);
@@ -90,6 +99,20 @@ describe("alert, tag, avatar, item", () => {
     render(<><Avatar name="Ada Lovelace" src="a.png" /><Avatar name="Law" src="b.png" shape="emblem" /></>);
     expect(screen.getByRole("img", { name: "Ada Lovelace" }).textContent).toBe("AL");
     expect(screen.getByRole("img", { name: "Law" }).textContent).toBe("");
+  });
+  it("hides a picture that fails, before or after React is listening, and shows it again if it arrives", async () => {
+    const { container, rerender } = render(<Avatar name="Ada Lovelace" src="a.png" />);
+    const img = () => container.querySelector("img")!;
+    expect(img().hasAttribute("data-failed")).toBe(false);
+    fireEvent.error(img());
+    expect(img().hasAttribute("data-failed")).toBe(true);
+    fireEvent.load(img());
+    expect(img().hasAttribute("data-failed")).toBe(false);
+    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    rerender(<Avatar name="Law" src="b.png" shape="emblem" />);
+    await waitFor(() => expect(img().hasAttribute("data-failed")).toBe(true));
+    expect(screen.getByRole("img", { name: "Law" }).dataset.initials).toBe("L");
+    complete.mockRestore();
   });
   it("counts the people it doesn't show", () => {
     render(<AvatarGroup label="Team" max={2} people={["A", "B", "C"].map((name) => ({ name }))} />);

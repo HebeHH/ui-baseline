@@ -142,6 +142,8 @@ export interface Nav {
   at: (i: number) => { f: number; y: number; tip: TipContent };
   /** The point under the pointer, if any. */
   locate: (f: number, y: number, width: number) => number | null;
+  /** Points stand on a crosshair: the card keeps to one side of that line, so it never covers the dots it is about. */
+  crosshair?: boolean;
   /** Click (with where, in px down) or Enter. */
   select?: (i: number, y?: number) => void;
 }
@@ -209,7 +211,7 @@ export function Canvas({ name, summary, height, ml, mr, nav, children }: CanvasP
         <PlotContext.Provider value={{ width, tiers: box.tiers, ml, mr, height }}>{children(active)}</PlotContext.Provider>
       </svg>
       <p id={id} className="ub-sr-only">{summary}{live && " Use the arrow keys to read each point."}</p>
-      {live && <Datatip content={active === null ? null : nav.at(active).tip} x={hit?.x ?? 0} y={hit?.y ?? 0} />}
+      {live && <Datatip content={active === null ? null : nav.at(active).tip} x={active !== null && nav.crosshair ? ml + nav.at(active).f * width! : hit?.x ?? 0} y={hit?.y ?? 0} beside={nav.crosshair} />}
       {live && <span className="ub-sr-only" role="status">{said}</span>}
     </div>
   );
@@ -239,7 +241,7 @@ export interface FrameParts {
   onHidden?: (ids: string[]) => void;
 }
 /** Wraps a plot in a ChartFrame when it has a title; otherwise hands it back with only its legend. */
-export function Framed({ props, parts, children }: { props: ChartProps; parts: FrameParts; children: ReactNode }) {
+export function Framed({ props, parts, children }: { props: ChartProps & { fill?: boolean }; parts: FrameParts; children: ReactNode }) {
   const { legend = "auto", title, subtitle, source, note, table = true, expand, bare, state, format, className } = props;
   const where = legend === "auto" ? (parts.needed ? "row" : "none") : legend;
   const key = where === "none" || !parts.items.length ? null : (
@@ -248,7 +250,7 @@ export function Framed({ props, parts, children }: { props: ChartProps; parts: F
   );
   if (!title) return key ? <div className="ub-chart-bare">{key}{children}</div> : <>{children}</>;
   return (
-    <ChartFrame title={title} subtitle={subtitle} source={source} note={note} bare={bare} state={state} expand={expand} className={className}
+    <ChartFrame title={title} subtitle={subtitle} source={source} note={note} bare={bare} state={state} expand={expand} fill={props.fill} className={className}
       table={table ? parts.table : undefined} legend={key} legendPlacement={where === "side" || where === "overlay" ? where : "row"}>
       {children}
     </ChartFrame>

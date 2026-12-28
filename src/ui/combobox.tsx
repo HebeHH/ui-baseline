@@ -3,8 +3,8 @@ import "ui-baseline/css/combobox.css";
 import "ui-baseline/css/scroll.css";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { markParts, norm, search, type Option } from "../lib/match.js";
-import { useValue, type ValueProps } from "../state/index.js";
-import { asOptions, useControl, type ControlProps } from "./field.js";
+import type { ValueProps } from "../state/index.js";
+import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
 /* ---------- shared with MultiSelect and the command palette ---------- */
@@ -13,6 +13,14 @@ import { Icon } from "./icon.js";
 export function Marked({ text, query }: { text: string; query: string }) {
   const [before, hit, after] = markParts(text, query);
   return hit ? <>{before}<mark>{hit}</mark>{after}</> : <>{text}</>;
+}
+
+const MARGIN = 8; // between a dropdown and the edge of the screen
+/** Left edges in line; right edges in line when that runs off the screen; the middle ground when neither fits. */
+export function dropX(control: { left: number; right: number }, width: number, screen: number): number {
+  if (control.left + width <= screen - MARGIN) return control.left;
+  if (control.right - width >= MARGIN) return control.right - width;
+  return Math.max(MARGIN, screen - MARGIN - width);
 }
 
 /**
@@ -38,7 +46,7 @@ export function useAnchored(open: boolean, control: RefObject<HTMLElement | null
       el.style.setProperty("--anchor-width", `${r.width}px`);
       el.style.setProperty("--available-height", `${side === "top" ? above : below}px`);
       el.style.setProperty("--drop-y", `${side === "top" ? height - r.top : r.bottom}px`);
-      el.style.setProperty("--drop-x", `${Math.max(0, Math.min(r.left, width - el.offsetWidth))}px`);
+      el.style.setProperty("--drop-x", `${dropX(r, el.offsetWidth, width)}px`);
     };
     const move = (e?: Event) => { if (!(e?.target instanceof Node && el.contains(e.target))) place(false); };
     const resize = () => place(true);
@@ -121,8 +129,8 @@ export function Combobox(props: ComboboxProps) {
   const { label, mode = "choose", limit = 40, shortcut, href, placeholder, disabled, name, onSelect } = props;
   const jump = mode === "jump";
   const options = useMemo(() => asOptions<ComboboxOption>(props.options), [props.options]);
-  const [value, set] = useValue(props, "");
   const c = useControl(props);
+  const [value, set] = useFormValue(c.id, props, "");
   const uid = useId();
   const [query, setQuery] = useState<string | null>(null); // null: not typing, so the box shows what is chosen
   const [open, setOpen] = useState(false);
@@ -174,7 +182,7 @@ export function Combobox(props: ComboboxProps) {
       {name && <input type="hidden" name={name} value={value} />}
       {shown && (
         <div ref={drop} className="ub-drop" data-anchored="" popover="manual" onMouseDown={(e) => e.preventDefault()}>
-          <div ref={list} className="ub-list ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-label={label}>
+          <div ref={list} className="ub-listbox ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-label={label}>
             {rows.map((o, i) => (
               <div key={o.value} id={`${uid}-${i}`} data-i={i} role="option" className="ub-option" aria-selected={jump ? i === active : o.value === value} data-active={i === active ? "" : undefined} aria-disabled={o.disabled || undefined}
                 onMouseMove={(e) => { if (moved(e) && i !== active) setActive(i); }} onClick={() => pick(o)}>
@@ -183,7 +191,7 @@ export function Combobox(props: ComboboxProps) {
                 {!jump && <Icon name="check" className="ub-option-tick" />}
               </div>
             ))}
-            {!rows.length && <div className="ub-list-empty">Nothing matches “{typed}”</div>}
+            {!rows.length && <div className="ub-listbox-empty">Nothing matches “{typed}”</div>}
           </div>
           {rows.length > 0 && <div className="ub-drop-foot"><span>{found.length > limit ? `First ${limit} of ${found.length}. Keep typing to narrow it.` : `${found.length} ${found.length === 1 ? "match" : "matches"}`}</span><span><kbd className="ub-kbd">Enter</kbd> to {jump ? "go" : "choose"}</span></div>}
         </div>

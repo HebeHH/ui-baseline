@@ -12,7 +12,8 @@ import { DotPlot } from "ui-baseline/charts/dot-plot";
 import { SmallMultiples } from "ui-baseline/charts/small-multiples";
 import { Legend } from "ui-baseline/charts/legend";
 import { fill, series } from "ui-baseline/lib/chart-theme";
-import budget from "../data/sg-budget.json";
+import { money as write } from "ui-baseline/lib/format";
+import { budget, MINISTRY_COLORS, ministries as budgetMinistries, SECTOR_COLORS, SERIES, SHORT, type Row } from "../data/budget-tree";
 
 const money = { kind: "money", symbol: "S$" } as const;
 const whole = { kind: "percent", digits: 0 } as const;
@@ -20,16 +21,17 @@ const MOF = "MOF Singapore, FY2026 Revenue and Expenditure Estimates";
 const SAMPLE = "made-up sample data, to show the chart";
 
 // real figures, FY2026/27
-type Raw = [string, string | null, string, number];
-const spending = budget.spending as Raw[], revenue = budget.revenue as Raw[];
+const spending: Row[] = budget.spending, revenue: Row[] = budget.revenue;
 const sectors: Record<string, string> = Object.fromEntries(budget.sectors.map((s) => [s.id, s.label]));
-const sectorOf = (id: string) => sectors[(budget.ministrySector as Record<string, string>)[id] ?? ""] ?? "Split across sectors";
+// two ministries spend in two sectors; they take the colour of their biggest part
+const sectorOf = (id: string) => sectors[[...budgetMinistries.find((m) => m.id === id)!.parts].sort((a, b) => b.value - a.value)[0]!.sector]!;
+const BIGGEST = "Manpower and Digital Development take the colour of their biggest part.";
 const short = (s: string) => s.replace(/ Programme$/, "");
 const ministries = spending.filter((r) => r[1] === "sp:s").map(([id, , ministry, amount]) => {
   const parts = spending.filter((r) => r[1] === id).map((r) => r[3]);
   return { ministry, amount, sector: sectorOf(id), programmes: parts.length, largest: (Math.max(...parts) / amount) * 100 };
 });
-const tree = spending.map(([id, parent, label, value]) => ({ id, parent, label: short(label), value, sector: parent === "sp:s" ? sectorOf(id) : null }));
+const tree = spending.map(([id, parent, label, value]) => ({ id, parent, label: short(label), short: SHORT[label], value, sector: parent === "sp:s" ? sectorOf(id) : null }));
 const taxes = revenue.filter((r) => r[1] === "rv:operating").map(([, , source, amount]) => ({ source, amount }));
 const sources = [{ source: "Investment returns (NIRC)", amount: 28.482, kind: "Investment returns" }, ...taxes.map((t) => ({ ...t, kind: "Taxes and fees" }))].sort((a, b) => b.amount - a.amount).slice(0, 6).sort((a) => (a.kind === "Investment returns" ? -1 : 1));
 const split = ["sp:h-O", "sp:h-K", "sp:h-W", "sp:h-P", "sp:h-V", "sp:h-T"].flatMap((id) => {
@@ -48,11 +50,13 @@ const shapes: Record<string, number[]> = {
 };
 const trend = Object.entries(shapes).flatMap(([ministry, vs]) => vs.map((amount, i) => ({ year: 2016 + i, ministry, amount })));
 const change = [["Company tax", 2.4], ["GST", 1.6], ["Personal income tax", 0.9], ["Betting taxes", 0.1], ["Stamp duties", -0.8], ["Vehicle quota premiums", -1.9]].map(([source, amount]) => ({ source, amount }));
+// a colour per ministry, the same in every chart that has one
+const lines: Record<string, number> = { ...MINISTRY_COLORS, "Social and family": MINISTRY_COLORS["Social and Family Development"]! };
 const beforeAfter = Object.entries(shapes).map(([ministry, v]) => ({ ministry, before: v[4]!, after: v[10]! }));
 const plan = [["Q1", 5.1, 4.6], ["Q2", 5.4, 5.6], ["Q3", 5.6, 5.9], ["Q4", 6.2, 7.0]].flatMap(([quarter, a, b]) => [{ quarter, kind: "Planned", amount: a }, { quarter, kind: "Spent", amount: b }]);
 ---
 <Demo title="Bar chart" from="charts/bar-chart"><Fragment slot="note">Amounts by name, always from zero. Names sit above the bars on a phone and beside them elsewhere. Colour here is the sector; press one in the key to hide it.</Fragment>
-  <BarChart client:visible title="Who spends what" subtitle="Ministry spending by sector, S$ billion, 2026/27" source={MOF} expand data={ministries} label="ministry" value="amount" colorBy="sector" format={money} />
+  <BarChart client:visible title="Who spends what" subtitle="Ministry spending by sector, S$ billion, 2026/27" source={MOF} note={BIGGEST} expand data={ministries} label="ministry" value="amount" colorBy="sector" colors={SECTOR_COLORS} format={money} />
 </Demo>
 
 <Demo title="Bars that don't need JavaScript" from="charts/bar-chart, no client directive"><Fragment slot="note">The same component with no client directive: a finished SVG and no script. The chart and table switch still works.</Fragment>
@@ -60,36 +64,36 @@ const plan = [["Q1", 5.1, 4.6], ["Q2", 5.4, 5.6], ["Q3", 5.6, 5.9], ["Q4", 6.2, 
 </Demo>
 
 <Demo title="Stacked, grouped and negative bars" from="charts/bar-chart"><Fragment slot="note">Parts get their figure where it fits; hover or the table has the rest.</Fragment>
-  <BarChart client:visible title="How concentrated each budget is" subtitle="Programmes in six ministries, S$ billion, 2026/27" source={MOF} data={split} label="ministry" value="amount" series="part" values="inside" format={money} />
-  <BarChart client:visible title="Planned and spent" subtitle="S$ billion by quarter" note={`Figures: ${SAMPLE}`} data={plan} label="quarter" value="amount" series="kind" layout="grouped" orientation="vertical" height={240} format={money} />
-  <BarChart client:visible title="Change on the year before" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={change} label="source" value="amount" format={money} />
+  <BarChart client:visible title="How concentrated each budget is" subtitle="Programmes in six ministries, S$ billion, 2026/27" source={MOF} data={split} label="ministry" value="amount" series="part" colors={{ "Largest programme": 6, "Second largest": 7, "All the rest": 5 }} values="inside" format={money} />
+  <BarChart client:visible title="Planned and spent" subtitle="S$ billion by quarter" note={`Figures: ${SAMPLE}`} data={plan} label="quarter" value="amount" series="kind" colors={{ Planned: 6, Spent: 7 }} layout="grouped" orientation="vertical" height={240} format={money} />
+  <BarChart client:visible title="Change on the year before" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={change} label="source" value="amount" signed format={money} />
 </Demo>
 
 <Demo title="Line chart" from="charts/line-chart"><Fragment slot="note">Each line is named at its end, so there is no key to match. Click a line to pick it out.</Fragment>
-  <LineChart client:visible title="Six ministries over ten years" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} expand data={trend} x="year" y="amount" series="ministry" format={money} height={320} selectable />
-  <LineChart client:visible title="Health passed Education in 2020" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" format={money} highlight="Health" references={[{ y: 20, label: "Ceiling, S$20bn" }]} annotations={[{ x: 2021, series: "Health", text: "First peak, S$18.9bn" }]} />
+  <LineChart client:visible title="Six ministries over ten years" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} expand data={trend} x="year" y="amount" series="ministry" colors={lines} format={money} height={320} selectable />
+  <LineChart client:visible title="Health passed Education in 2020" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" colors={lines} format={money} highlight={["Health", "Education"]} references={[{ y: 20, label: "Ceiling, S$20bn" }]} annotations={[{ x: 2021, series: "Health", text: "First peak, S$18.9bn" }]} />
 </Demo>
 
 <Demo title="Charts that share a choice" from='charts/legend · bind="demo.ministry"'><Fragment slot="note">Three islands and one name. Click a key, a line or a bar and the others follow. A MultiSelect or a scrollytelling step can write to the same name.</Fragment>
-  <Legend client:visible title="Pick a ministry" action="highlight" bind="demo.ministry" items={Object.keys(shapes).map((id, i) => ({ id, color: series(i), shape: "line" as const }))} />
+  <Legend client:visible title="Pick a ministry" action="highlight" bind="demo.ministry" items={Object.keys(shapes).map((id) => ({ id, color: series(lines[id]!), shape: "line" as const }))} />
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 5)), 1fr)); gap: var(--space-4)">
-    <LineChart client:visible title="Over time" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" format={money} bind="demo.ministry" />
-    <BarChart client:visible title="Latest year" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend.filter((r) => r.year === 2026)} label="ministry" value="amount" format={money} bind="demo.ministry" />
+    <LineChart client:visible title="Over time" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" colors={lines} format={money} bind="demo.ministry" />
+    <BarChart client:visible title="Latest year" subtitle="S$ billion" note={`Figures: ${SAMPLE}`} data={trend.filter((r) => r.year === 2026)} label="ministry" value="amount" colorBy="ministry" colors={lines} legend="none" format={money} bind="demo.ministry" />
   </div>
 </Demo>
 
 <Demo title="Area chart" from="charts/area-chart"><Fragment slot="note">Stacked for amounts that add up, share for the mix. The first series sits on the baseline, where change is easiest to read.</Fragment>
-  <AreaChart client:visible title="The total and its parts" subtitle="Six ministries, S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" format={money} />
-  <AreaChart client:visible title="The mix" subtitle="Share of six ministries' spending" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" mode="share" format={money} />
+  <AreaChart client:visible title="The total and its parts" subtitle="Six ministries, S$ billion" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" colors={lines} format={money} />
+  <AreaChart client:visible title="The mix" subtitle="Share of six ministries' spending" note={`Figures: ${SAMPLE}`} data={trend} x="year" y="amount" series="ministry" colors={lines} mode="share" format={money} />
 </Demo>
 
-<Demo title="Treemap" from="charts/treemap"><Fragment slot="note">Parts of a whole. Click a block to open it; the path above goes back. A name shows only where it fits whole.</Fragment>
-  <Treemap client:visible title="All ministry spending" subtitle="S$ billion, 2026/27, coloured by sector" source={MOF} expand data={tree} colorBy="sector" rootName="All ministries" format={money} height={420} />
-  <Treemap client:visible title="Ministries and their programmes" subtitle="Two levels at once, S$ billion, 2026/27" source={MOF} data={tree} colorBy="sector" levels={2} minShare={0.006} format={money} height={520} />
+<Demo title="Treemap" from="charts/treemap"><Fragment slot="note">Parts of a whole. Click a block to open it; the path above goes back. A name that doesn't fit gives way to its short form, then is cut; hover or the table has it whole.</Fragment>
+  <Treemap client:visible title="All ministry spending" subtitle="S$ billion, 2026/27, coloured by sector" source={MOF} note={BIGGEST} expand data={tree} colorBy="sector" colors={SECTOR_COLORS} rootName="All ministries" format={money} height={420} />
+  <Treemap client:visible title="Ministries and their programmes" subtitle="Two levels at once, S$ billion, 2026/27" source={MOF} data={tree} colorBy="sector" colors={SECTOR_COLORS} levels={2} minShare={0.006} format={money} height={520} />
 </Demo>
 
 <Demo title="Scatter chart" from="charts/scatter-chart"><Fragment slot="note">Two measures against each other. Names go where they cover nothing; the rest are one hover or arrow key away.</Fragment>
-  <ScatterChart client:visible title="How much of each budget is one programme" subtitle="Each dot is a ministry, sized by its number of programmes, 2026/27" source={MOF} data={ministries} x="amount" y="largest" label="ministry" size="programmes" series="sector" xScale="log" xFormat={money} format={whole} xLabel="Budget, S$ (log scale)" yLabel="Share taken by the largest programme" sizeLabel="Programmes" trend height={400} />
+  <ScatterChart client:visible title="How much of each budget is one programme" subtitle="Each dot is a ministry, sized by its number of programmes, 2026/27" source={MOF} data={ministries} x="amount" y="largest" label="ministry" size="programmes" series="sector" colors={SECTOR_COLORS} xScale="log" xFormat={money} format={whole} xLabel="Budget, S$ (log scale)" yLabel="Share taken by the largest programme" sizeLabel="Programmes" trend height={400} />
 </Demo>
 
 <Demo title="Dot plot" from="charts/dot-plot"><Fragment slot="note">Before and after, or low and high. The hollow dot is the start.</Fragment>
@@ -102,13 +106,13 @@ const plan = [["Q1", 5.1, 4.6], ["Q2", 5.4, 5.6], ["Q3", 5.6, 5.9], ["Q4", 6.2, 
 
 <Demo title="Sparkline" from="astro/Sparkline.astro · charts/sparkline"><Fragment slot="note">The shape of a trend beside its figure. No axes and never any script.</Fragment>
   <table class="ub-table" data-density="compact"><thead><tr><th scope="col">Ministry (made-up sample data)</th><th scope="col">2016 to 2026</th><th scope="col" data-num>Latest</th></tr></thead>
-    <tbody>{Object.entries(shapes).map(([name, v], i) => <tr><td>{name}</td><td><Sparkline values={v} label={`${name}, 2016 to 2026`} format={money} color={i} /></td><td data-num>S${v.at(-1)!.toFixed(1)}bn</td></tr>)}</tbody></table>
+    <tbody>{Object.entries(shapes).map(([name, v]) => <tr><td>{name}</td><td><Sparkline values={v} label={`${name}, 2016 to 2026`} format={money} color={lines[name]} /></td><td data-num>{write(v.at(-1)!, money)}</td></tr>)}</tbody></table>
 </Demo>
 
 <Demo title="Chart frame" from="astro/ChartFrame.astro · charts/frame"><Fragment slot="note">Charts with a title bring their own frame. Use this one around anything else. Order is always title, key, plot, source.</Fragment>
   <ChartFrame title="The six largest sources of revenue" subtitle="S$ billion, 2026/27" source={MOF} legendPlacement="side" table={{ columns: [{ key: "source", label: "Source" }, { key: "kind", label: "Kind" }, { key: "amount", label: "Amount", format: money }], rows: sources }}>
-    <BarChart name="The six largest sources of revenue" data={sources} label="source" value="amount" colorBy="kind" legend="none" format={money} />
-    <Legend slot="legend" layout="list" format={money} items={[{ id: "Taxes and fees", color: fill(1), value: 134.754 }, { id: "Investment returns", color: fill(0), value: 28.482 }]} />
+    <BarChart name="The six largest sources of revenue" data={sources} label="source" value="amount" colorBy="kind" colors={{ "Taxes and fees": SERIES.taxes!, "Investment returns": SERIES.returns! }} legend="none" format={money} />
+    <Legend slot="legend" layout="list" format={money} items={[{ id: "Taxes and fees", color: fill(SERIES.taxes!), value: 134.754 }, { id: "Investment returns", color: fill(SERIES.returns!), value: 28.482 }]} />
   </ChartFrame>
   <ChartFrame title="Nothing matches" subtitle="The empty state" state="empty" emptyText="No programmes match “submarine”. Clear the search to see all of them." />
 </Demo>

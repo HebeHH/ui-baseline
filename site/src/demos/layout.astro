@@ -3,8 +3,6 @@ export const title = "Layouts";
 import Demo from "../components/Demo.astro";
 import "ui-baseline/css/table.css";
 import "ui-baseline/css/figure.css";
-import "ui-baseline/css/form.css";
-import "ui-baseline/css/card.css";
 import Masthead from "ui-baseline/astro/Masthead.astro";
 import EscapeHeader from "ui-baseline/astro/EscapeHeader.astro";
 import Ribbon from "ui-baseline/astro/Ribbon.astro";
@@ -17,6 +15,10 @@ import Cell from "ui-baseline/astro/Cell.astro";
 import Stack from "ui-baseline/astro/Stack.astro";
 import Cluster from "ui-baseline/astro/Cluster.astro";
 import Button from "ui-baseline/astro/Button.astro";
+import Checkbox from "ui-baseline/astro/Checkbox.astro";
+import Input from "ui-baseline/astro/Input.astro";
+import { BarChart } from "ui-baseline/charts/bar-chart";
+import { Treemap } from "ui-baseline/charts/treemap";
 import PageHead from "ui-baseline/layouts/PageHead.astro";
 import KeyFigures from "ui-baseline/layouts/KeyFigures.astro";
 import DashboardGrid from "ui-baseline/layouts/DashboardGrid.astro";
@@ -26,15 +28,18 @@ import ExplorerBody from "ui-baseline/layouts/ExplorerBody.astro";
 import StageBody from "ui-baseline/layouts/StageBody.astro";
 import SplitBody from "ui-baseline/layouts/SplitBody.astro";
 import { money, share } from "ui-baseline/lib/format";
-import { Bars, Waffle, type Row } from "../islands/scrolly-figures";
-import budget from "../data/sg-budget.json";
+import { budget, ministries as whole, SECTOR_COLORS, SHORT, type Row as Raw } from "../data/budget-tree";
 
-type Raw = [string, string | null, string, number];
-const under = (list: unknown, parent: string): Row[] => (list as Raw[]).filter((r) => r[1] === parent).map((r) => ({ label: r[2], value: r[3] })).sort((a, b) => b.value - a.value);
+type Row = { label: string; value: number };
+const S = { kind: "money", symbol: "S$" } as const;
+const under = (list: Raw[], parent: string): Row[] => list.filter((r) => r[1] === parent).map((r) => ({ label: r[2], value: r[3] })).sort((a, b) => b.value - a.value);
 const ministries = under(budget.spending, "sp:s");
 const income = under(budget.revenue, "rv:operating");
 const health = under(budget.spending, "sp:h-O");
 const funds = under(budget.transfers, "tr:t");
+// one block per ministry, in the colour of the sector that gets most of its money
+const sectorName = (id: string) => budget.sectors.find((s) => s.id === id)!.label;
+const blocks = whole.map((m) => ({ id: m.id, label: m.label, short: SHORT[m.label], value: m.value, sector: sectorName([...m.parts].sort((a, b) => b.value - a.value)[0]!.sector) }));
 const total = ministries.reduce((s, r) => s + r.value, 0);
 const sgd = (v: number) => money(v, { symbol: "S$" });
 const nav = [{ label: "Budget", href: "#budget" }, { label: "Ministries", href: "#ministries" }, { label: "Stories", href: "#stories" }, { label: "Data", href: "#data" }, { label: "Method", href: "#method" }];
@@ -77,8 +82,8 @@ const here = Astro.url.pathname;
 
 <Demo title="Grid and cells" from="astro/Grid.astro · Cell.astro"><Fragment slot="note">Cells take columns and rows. Titles in one row share a baseline whatever their size.</Fragment>
   <Grid>
-    <Cell span={7} rows={2} title="Ministries by budget" note="S$bn, 2026/27" weight="lead"><Bars rows={ministries.slice(0, 8)} label="The eight biggest ministry budgets" width={560} /></Cell>
-    <Cell span={5} title="Health" note="three programmes"><Bars rows={health} label="Health's programmes" width={420} labelWidth={210} /></Cell>
+    <Cell span={7} rows={2} title="Ministries by budget" note="S$bn, 2026/27" weight="lead"><BarChart name="The eight biggest ministry budgets" data={ministries.slice(0, 8)} label="label" value="value" format={S} /></Cell>
+    <Cell span={5} title="Health" note="three programmes"><BarChart name="Health's programmes" data={health} label="label" value="value" format={S} /></Cell>
     <Cell span={3} title="Funds" weight="quiet"><Stack gap="sm">{funds.map((f) => <span>{f.label}: {sgd(f.value)}</span>)}</Stack></Cell>
     <Cell span={2} title="Share" weight="quiet"><span class="ub-figure-num">{share(health[0]!.value, total)}</span></Cell>
   </Grid>
@@ -89,11 +94,11 @@ const here = Astro.url.pathname;
   <PageHead title="Singapore's budget, 2026/27" dek="Planned spending by ministry, and where the money comes from."><Fragment slot="actions"><Button size="sm" icon="download">Download CSV</Button></Fragment></PageHead>
   <KeyFigures figures={figures} />
   <DashboardGrid>
-    <Cell slot="lead" title="Five ministries take two thirds of the spending" note="S$bn, by ministry" weight="lead"><Bars rows={ministries} highlight={ministries.slice(0, 5).map((m) => m.label)} label="Spending by ministry" width={860} rowHeight={25} labelWidth={240} /></Cell>
-    <Cell slot="side" title="Funds and transfers" note="S$21.7bn"><Bars rows={funds} label="Special transfers by kind" width={400} labelWidth={220} /></Cell>
-    <Cell slot="tall" title="Where it comes from" note="operating revenue"><Bars rows={income} highlight={income.slice(0, 3).map((i) => i.label)} label="Operating revenue by source" width={400} rowHeight={27} labelWidth={220} /></Cell>
+    <Cell slot="lead" title="Five ministries take two thirds of the spending" note="S$bn, by ministry" weight="lead"><BarChart name="Spending by ministry" data={ministries} label="label" value="value" format={S} highlight={ministries.slice(0, 5).map((m) => m.label)} /></Cell>
+    <Cell slot="side" title="Funds and transfers" note="S$21.7bn"><BarChart name="Special transfers by kind" data={funds} label="label" value="value" format={S} /></Cell>
+    <Cell slot="tall" title="Where it comes from" note="operating revenue"><BarChart name="Operating revenue by source" data={income} label="label" value="value" format={S} highlight={income.slice(0, 3).map((i) => i.label)} /></Cell>
     <Cell slot="small" title="Health's share" weight="quiet"><p class="ub-figure-num lay-big">{share(ministries[1]!.value, total)}</p><p class="ub-small">of ministry spending, second to Defence</p></Cell>
-    <Cell slot="wide" title="Inside Health" note="S$22.5bn"><Bars rows={health} label="Health's programmes" width={540} labelWidth={270} /></Cell>
+    <Cell slot="wide" title="Inside Health" note="S$22.5bn"><BarChart name="Health's programmes" data={health} label="label" value="value" format={S} /></Cell>
   </DashboardGrid>
 </div>
 
@@ -123,7 +128,7 @@ const here = Astro.url.pathname;
     <p>That second part is S$28.5bn. It is bigger than GST and bigger than personal income tax. Only corporate income tax raises more.</p>
     <h2 id="a-rule">How much may be spent</h2>
     <p>The constitution sets the limit. A government may spend up to half of the long-term return it expects on its net assets, and the rest stays in the reserves.</p>
-    <figure class="ub-figure" data-width="wide"><Bars rows={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 9)]} highlight={["Investment returns"]} label="Investment returns beside the nine biggest taxes and charges" width={860} labelWidth={230} /><figcaption>Investment returns beside the nine biggest taxes and charges, 2026/27. Source: Ministry of Finance.</figcaption></figure>
+    <figure class="ub-figure" data-width="wide"><BarChart name="Investment returns beside the nine biggest taxes and charges" data={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 9)]} label="label" value="value" format={S} highlight="Investment returns" /><figcaption>Investment returns beside the nine biggest taxes and charges, 2026/27. Source: Ministry of Finance.</figcaption></figure>
     <h2 id="a-size">How big it is</h2>
     <p>Of every S$100 the government takes in, about S$17 comes from investment returns. Corporate income tax gives S$23, and GST about S$14.</p>
     <figure class="ub-figure" data-width="full"><div class="ub-wrap"><KeyFigures figures={figures.slice(0, 4)} /></div><figcaption>A full-width figure runs to both edges and passes over the contents list.</figcaption></figure>
@@ -136,11 +141,11 @@ const here = Astro.url.pathname;
 <div class="lay-frame lay-pad">
   <ExplorerBody>
     <Fragment slot="filters">
-      <label class="ub-field"><span class="ub-label">Find a programme</span><input class="ub-input" type="search" placeholder="Polyclinics" /></label>
-      <fieldset class="lay-fieldset"><legend>Sector</legend>{(budget.sectors as Array<{ id: string; label: string }>).map((s) => <label><input type="checkbox" checked /> {s.label}</label>)}</fieldset>
+      <Input label="Find a programme" name="find" type="search" icon="search" placeholder="Polyclinics" />
+      <fieldset class="ub-field"><legend class="ub-field-label">Sector</legend><div class="ub-check-list">{budget.sectors.map((s) => <Checkbox label={s.label} name="sector" value={s.id} checked />)}</div></fieldset>
     </Fragment>
     <Fragment slot="summary"><span><b>17 ministries</b>, {sgd(total)}</span><Button size="sm" icon="download">Download CSV</Button></Fragment>
-    <Waffle slot="figure" rows={ministries} steps={[{ show: ministries.slice(0, 5).map((m) => m.label), caption: "The five biggest ministries" }]} />
+    <Treemap slot="figure" client:visible name="Ministry spending by sector" data={blocks} colorBy="sector" colors={SECTOR_COLORS} legend="row" format={S} height={320} />
     <div slot="table" class="ub-table-wrap"><table class="ub-table" data-density="compact"><thead><tr><th>Ministry</th><th data-num>Budget</th><th data-num>Share</th></tr></thead><tbody>{ministries.slice(0, 8).map((m) => <tr><td>{m.label}</td><td data-num>{sgd(m.value)}</td><td data-num>{share(m.value, total)}</td></tr>)}</tbody></table></div>
   </ExplorerBody>
 </div>
@@ -148,10 +153,10 @@ const here = Astro.url.pathname;
 <h2 class="ub-heading lay-title" data-size="section">Stage</h2>
 <div class="lay-frame"><div class="ub-layout-stage lay-stage">
   <EscapeHeader name="Public purse" home="#" parent={{ label: "Budget", href: "#" }}><ThemeToggle slot="tools" /></EscapeHeader>
-  <StageBody level={2} title="S$137bn, a square for each billion" dek="Ministry spending, 2026/27">
+  <StageBody level={2} title="Where S$137bn goes" dek="Ministry spending, 2026/27">
     <Cluster slot="tools" data-density="compact"><Button size="sm" aria-pressed="true">Biggest five</Button><Button size="sm">All ministries</Button><Button size="sm" variant="ghost" icon="undo">Reset</Button></Cluster>
-    <Waffle rows={ministries} steps={[{ show: ministries.slice(0, 5).map((m) => m.label), caption: "The five biggest ministries" }]} />
-    <aside slot="panel" class="ub-on-panel lay-panel" data-docked aria-label="Health"><div class="ub-title-block"><h3 class="ub-heading" data-size="sub">Health</h3><p class="ub-small">{sgd(ministries[1]!.value)}, second to Defence</p></div><Bars rows={health} label="Health's programmes" width={330} labelWidth={190} rowHeight={28} /></aside>
+    <Treemap client:visible fill name="Ministry spending" data={blocks} colorBy="sector" colors={SECTOR_COLORS} legend="none" highlight={ministries.slice(0, 5).map((m) => m.label)} format={S} />
+    <aside slot="panel" class="ub-on-panel lay-panel" data-docked aria-label="Health"><div class="ub-title-block"><h3 class="ub-heading" data-size="sub">Health</h3><p class="ub-small">{sgd(ministries[1]!.value)}, second to Defence</p></div><BarChart name="Health's programmes" data={health} label="label" value="value" format={S} /></aside>
     <Fragment slot="source"><span>Source: Ministry of Finance, revenue and expenditure estimates</span><span>Original estimates, 2026/27</span></Fragment>
   </StageBody>
 </div></div>
@@ -159,15 +164,15 @@ const here = Astro.url.pathname;
 <h2 class="ub-heading lay-title" data-size="section">Split</h2>
 <div class="lay-frame">
   <SplitBody a={{ title: "Money in", value: "S$163.2bn", dek: "Taxes, fees and investment returns" }} b={{ title: "Money out", value: "S$159.1bn", dek: "Ministries and special transfers" }}>
-    <Bars slot="a" rows={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 7)]} label="The biggest sources of income" max={income[0]!.value} width={520} labelWidth={210} />
-    <Bars slot="b" rows={ministries.slice(0, 8)} label="The biggest ministry budgets" max={income[0]!.value} width={520} labelWidth={210} />
+    <BarChart slot="a" name="The biggest sources of income" data={[{ label: "Investment returns", value: 28.482 }, ...income.slice(0, 7)]} label="label" value="value" domain={[0, income[0]!.value]} labelWidth={170} format={S} />
+    <BarChart slot="b" name="The biggest ministry budgets" data={ministries.slice(0, 8)} label="label" value="value" domain={[0, income[0]!.value]} labelWidth={170} format={S} />
     <span slot="a-note">Corporate income tax alone would pay for Defence and Trade and Industry.</span>
     <span slot="b-note">Special transfers of S$21.7bn are not drawn here. Most go into funds.</span>
   </SplitBody>
 </div>
 
 <h2 class="ub-heading lay-title" data-size="section">Embed</h2>
-<div class="lay-frame lay-embed"><div class="ub-embed lay-embed-box"><div class="ub-embed-figure"><Bars rows={ministries.slice(0, 6)} label="The six biggest ministry budgets" width={520} /></div><EscapeHeader name="Public purse" home="#" parent={{ label: "See the whole budget", href: "#" }} tone="plain" as="footer" /></div></div>
+<div class="lay-frame lay-embed"><div class="ub-embed lay-embed-box"><div class="ub-embed-figure"><BarChart name="The six biggest ministry budgets" data={ministries.slice(0, 6)} label="label" value="value" format={S} /></div><EscapeHeader name="Public purse" home="#" parent={{ label: "See the whole budget", href: "#" }} tone="plain" as="footer" /></div></div>
 
 <h2 class="ub-heading lay-title" data-size="section">Footer</h2>
 <SiteFooter name="Public purse" about={about} links={[...nav, { label: "Corrections", href: "#corrections" }]} updated="18 December 2026" width="full" />
@@ -180,21 +185,13 @@ const here = Astro.url.pathname;
   .lay-pad > .ub-explorer { margin-top: var(--space-4); }
   .lay-end { height: var(--space-6); }
   .lay-big { font-size: var(--text-4xl); line-height: var(--leading-none); }
-  .lay-fieldset { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; font-size: var(--text-sm); }
-  .lay-fieldset > legend { padding: 0 0 var(--space-1); font-weight: var(--font-weight-semibold); }
   .lay-frame > .lay-stage { height: calc(var(--space-16) * 10); min-height: 0; }
   .lay-panel { width: var(--sheet-width); max-width: 100%; height: 100%; display: grid; align-content: start; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-left: var(--border-width-panel) solid var(--color-panel-edge); }
   @media (max-width: 980px) {
     .lay-frame > .lay-stage { height: auto; }
     .lay-stage .ub-stage-panel { height: auto; }
-    .lay-stage .demo-waffle { height: calc(var(--space-16) * 6); }
+    .lay-stage .ub-chart-room { height: calc(var(--space-16) * 6); }
     .lay-panel { border-left: 0; border-top: var(--border-width-panel) solid var(--color-panel-edge); }
   }
   .lay-frame .lay-embed-box { min-height: 0; max-width: calc(var(--space-16) * 9); }
-  .ub-explorer-figure > .demo-waffle { height: calc(var(--space-16) * 5); }
-  .demo-waffle { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); height: 100%; margin: 0; }
-  .demo-waffle > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font: var(--text-sm) var(--font-ui); color: var(--color-ink-muted); }
-  .demo-waffle > figcaption > strong { font: var(--font-weight-figure) var(--text-xl) / var(--leading-tight) var(--font-data); color: var(--color-ink); }
-  .demo-waffle > svg { width: 100%; height: 100%; min-height: 0; }
-  .demo-waffle rect { stroke: var(--color-chart-node-edge); stroke-width: var(--chart-node-edge); vector-effect: non-scaling-stroke; }
 </style>

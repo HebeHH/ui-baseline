@@ -15,6 +15,7 @@
   --font-body: "IBM Plex Serif", Georgia, serif;
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, monospace;
+  --font-figure: var(--font-display);      /* figures set large: totals, stats, chart headlines */
   --font-code: var(--font-data);                /* code blocks */
   --font-label: var(--font-data);
   --font-weight-display: var(--font-weight-semibold);
@@ -107,11 +108,11 @@
   --shadow-raised: none;
 
   /* prose signatures */
-  --dropcap-float: left;
-  --dropcap-size: 2.9em;
-  --dropcap-font: var(--font-display);
-  --dropcap-weight: var(--font-weight-semibold);
-  --dropcap-color: var(--color-accent-2);
+  --dropcap-float: none;
+  --dropcap-size: 1em;
+  --dropcap-font: var(--font-body);
+  --dropcap-weight: var(--font-weight-regular);
+  --dropcap-color: var(--color-ink);
   --color-hero-kicker: var(--color-accent-2);
   --list-marker: var(--color-accent-2);
 

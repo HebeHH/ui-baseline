@@ -29,18 +29,18 @@ const columns = [
 ];
 const top = budget.revenue.filter((r) => r[1] === "rv:operating").map((r) => ({ source: r[2] as string, amount: r[3] as number })).sort((a, b) => b.amount - a.amount).slice(0, 8);
 ---
-<Demo title="Data table" from="ui/data-table"><Fragment slot="note">The filters choose themselves: ministries and sectors repeat, so each gets a multiselect; programme names don't, so they get a search; numbers sort. The header stays as you scroll.</Fragment>
+<Demo title="Data table" from="ui/data-table"><Fragment slot="note">The filters choose themselves: ministries and sectors repeat, so each gets a multiselect; programme names don't, so they get a search; numbers sort. The columns keep their widths whatever you filter; on a narrow screen the quieter ones fold under the first.</Fragment>
   <DataTable client:visible caption="Every programme in the FY2026/27 budget" noun="programmes" columns={columns} rows={programmes} sort={{ key: "amount", dir: "desc" }} pageSize={15} />
 </Demo>
-<Demo title="A table other islands can read" from="bindRows · column.bind"><Fragment slot="note">Three islands. The picker and the table's sector column share tables.sectors; the total reads the rows the table shares.</Fragment>
+<Demo title="A table other islands can read" from="bindRows · column.bind"><Fragment slot="note">Three islands. The picker sets tables.sectors and the table's sector column follows it, with no filter of its own; the total reads the rows the table shares.</Fragment>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 4)), 1fr)); gap: var(--space-4); align-items: end">
     <MultiSelect client:visible label="Sectors" noun="sectors" bind="tables.sectors" options={[...sectorName.values()]} />
     <FormsTotal client:visible bindRows="tables.rows" amounts={amounts} whole={whole} />
   </div>
-  <DataTable client:visible caption="Programmes by sector" noun="programmes" density="compact" scroll="box" pageSize={0} bindRows="tables.rows" sort={{ key: "amount", dir: "desc" }} rows={programmes} columns={[{ key: "programme", label: "Programme", filter: false }, { key: "ministry", label: "Ministry", filter: false }, { key: "sector", label: "Sector", bind: "tables.sectors", noun: "sectors" }, { key: "amount", label: "FY2026/27", format: S }, { key: "share", label: "Share", format: { kind: "percent", digits: 1 } }]} />
+  <DataTable client:visible caption="Programmes by sector" noun="programmes" density="compact" scroll="box" pageSize={0} bindRows="tables.rows" sort={{ key: "amount", dir: "desc" }} rows={programmes} columns={[{ key: "programme", label: "Programme", filter: false }, { key: "ministry", label: "Ministry", filter: false }, { key: "sector", label: "Sector", bind: "tables.sectors", filter: false }, { key: "amount", label: "FY2026/27", format: S }, { key: "share", label: "Share", format: { kind: "percent", digits: 1 } }]} />
 </Demo>
 <Demo title="Table" from="astro/Table.astro"><Fragment slot="note">For reading only: no JavaScript. It takes the same columns and rows as the data table.</Fragment>
-  <Table caption="Largest sources of operating revenue, FY2026/27" captionShown columns={[{ key: "source", label: "Source" }, { key: "amount", label: "Amount", format: S, bar: true, total: true }]} rows={top} />
+  <Table caption="Largest sources of operating revenue, FY2026/27" captionShown totalLabel="Total of these 8" columns={[{ key: "source", label: "Source" }, { key: "amount", label: "Amount", format: S, bar: true, total: true }]} rows={top} />
   <Table caption="Ministries, compact" density="compact" columns={[{ key: "label", label: "Ministry" }, { key: "sector", label: "Sector" }, { key: "programmes", label: "Programmes" }, { key: "amount", label: "FY2026/27", format: S, total: true }, { key: "share", label: "Share", format: { kind: "percent", digits: 1 } }]} rows={byMinistry} />
 </Demo>
 <Demo title="Empty table" from="ui/data-table"><Fragment slot="note">It says what is missing, in the rows' own name.</Fragment>

@@ -20,8 +20,8 @@
 .ub-alert a:not([class]) { color: inherit; text-underline-offset: 0.18em; }
 .ub-alert-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex: none; }
 
-/* callout: an aside in reading text. A thin rule above and a step in, so the text around it stays first. */
-.ub-callout { display: grid; gap: var(--space-0-5); padding: var(--space-2) 0 var(--space-2) var(--space-6); border-block: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+/* callout: an aside in reading text. Hairlines above and below and smaller, quieter words, on the same left edge as the text. */
+.ub-callout { display: grid; gap: var(--space-0-5); padding: var(--space-2) 0; border-block: var(--border-width-hair) solid var(--color-rule); font: var(--text-sm) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
 .ub-callout :is(.ub-callout-title, strong:first-child) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
 .ub-callout[data-tone="warn"] .ub-callout-title { color: var(--color-warn); }
 .ub-callout[data-boxed], .ub-callout[data-tone="boxed"] { padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-card); background: var(--color-surface-sunk); }

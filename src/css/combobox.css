@@ -16,8 +16,9 @@
   max-width: calc(100vw - var(--space-4));
   margin: 0; padding: 0;
   overflow: hidden;
-  color: var(--color-ink); background: var(--color-surface);
-  border: var(--border-width-control) solid var(--color-rule-strong);
+  --scroll-bg: var(--color-overlay);
+  color: var(--color-ink); background: var(--color-overlay);
+  border: var(--border-width-control) solid var(--color-control-edge);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-overlay);
   font: var(--text-control) / var(--leading-snug) var(--font-ui);
@@ -30,10 +31,10 @@
 .ub-drop[data-anchored] { position: fixed; inset: auto; z-index: var(--z-toast); left: var(--drop-x, 0); top: var(--drop-y, 0); margin-block: var(--space-1); }
 .ub-drop[data-anchored][data-side="top"] { top: auto; bottom: var(--drop-y, 0); }
 
-.ub-list { max-height: min(var(--listbox-max-height), max(calc(var(--size-control) * 4), calc(var(--available-height, 100vh) - var(--space-16)))); overflow-y: auto; overflow-anchor: none; padding-block: var(--space-1); margin: 0; outline: none; }
+.ub-listbox { max-height: min(var(--listbox-max-height), max(calc(var(--size-control) * 4), calc(var(--available-height, 100vh) - var(--space-16)))); overflow-y: auto; overflow-anchor: none; padding-block: var(--space-1); margin: 0; outline: none; }
 
 .ub-option { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: max(var(--size-control-sm), var(--space-6)); padding: var(--space-0-5) var(--space-3); color: inherit; text-decoration: none; cursor: pointer; scroll-margin-block: var(--space-1); outline: none; user-select: none; }
-.ub-option:is([data-active], [data-highlighted]) { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
+.ub-option:is([data-active], [data-highlighted]) { background: color-mix(in srgb, var(--color-ink) 9%, transparent); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
 .ub-option:is([data-disabled], [aria-disabled="true"]) { color: var(--color-ink-faint); cursor: not-allowed; }
 .ub-option-text { flex: 1 1 auto; display: grid; overflow-wrap: anywhere; }
 .ub-option-desc { font-size: var(--text-xs); color: var(--color-ink-muted); }
@@ -45,11 +46,11 @@
 .ub-option .ub-option-desc { font-weight: var(--font-weight-regular); }
 .ub-option > .ub-icon { flex: none; color: var(--color-ink-muted); }
 
-.ub-list-head { padding: var(--space-2) var(--space-3) var(--space-1); font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-list-group + .ub-list-group { margin-top: var(--space-1); border-top: var(--border-width-hair) solid var(--color-rule); }
-.ub-list-empty { padding: var(--space-2) var(--space-3) var(--space-3); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.ub-listbox-head { padding: var(--space-2) var(--space-3) var(--space-1); font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-listbox-group + .ub-listbox-group { margin-top: var(--space-1); border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-listbox-empty { padding: var(--space-2) var(--space-3) var(--space-3); color: var(--color-ink-muted); overflow-wrap: anywhere; }
 .ub-drop-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
-.ub-kbd { font: var(--text-2xs) / var(--leading-snug) var(--font-data); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-bar); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-kbd { font: var(--text-2xs) / var(--leading-snug) var(--font-data); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-control-edge); border-radius: var(--radius-bar); color: var(--color-ink-muted); white-space: nowrap; }
 
 /* ---------- find one ---------- */
 .ub-cb { position: relative; display: block; width: 100%; }

@@ -3,7 +3,8 @@ export const title = "Pickers";
 import Demo from "../components/Demo.astro";
 import budget from "../data/sg-budget.json";
 import { FieldGroup } from "ui-baseline/ui/field";
-import { NativeSelect, Select } from "ui-baseline/ui/select";
+import { NativeSelect } from "ui-baseline/ui/native-select";
+import { Select } from "ui-baseline/ui/select";
 import { MultiSelect } from "ui-baseline/ui/multi-select";
 import { CheckboxGroup } from "ui-baseline/ui/checkbox";
 import { Combobox } from "ui-baseline/ui/combobox";
@@ -48,7 +49,7 @@ const commands = [
     <Combobox client:visible label="Jump to a programme" mode="jump" shortcut="/" options={programmes} hint={`Searches ${programmes.length} programmes and their ministries`} />
   </FieldGroup>
 </Demo>
-<Demo title="Select" from="ui/select"><Fragment slot="note">Native first: it needs no JavaScript and opens the phone's own picker. The rich one is for options with a colour, an icon, a figure or a second line.</Fragment>
+<Demo title="Select" from="ui/native-select · ui/select"><Fragment slot="note">Native first: it needs no JavaScript and opens the phone's own picker. The rich one is for options with a colour, an icon, a figure or a second line.</Fragment>
   <FieldGroup>
     <NativeSelect client:visible label="Ministry" options={ministries.map((m) => ({ ...m, hint: undefined, group: budget.sectors.find((s) => s.id === sectorOf[m.id])?.label }))} />
     <Select client:visible label="Sector" options={sectors} placeholder="Any sector" />

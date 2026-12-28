@@ -20,12 +20,14 @@ interface Props {
   /** Margins to the edge of the screen, for full-width pages. */
   width?: "full";
   themeToggle?: boolean;
+  /** Stays at the top while the page scrolls. Sets --sticky-top, so table heads and rails stop below it. */
+  sticky?: boolean;
 }
-const { name, home = "/", nav = [], search, current = Astro.url.pathname, variant = "full", title, width, themeToggle = true } = Astro.props;
+const { name, home = "/", nav = [], search, current = Astro.url.pathname, variant = "full", title, width, themeToggle = true, sticky } = Astro.props;
 const menu = nav.length > 0 || search;
 const searchLabel = search?.label ?? "Search this site";
 ---
-<header class="ub-masthead ub-on-masthead" data-variant={variant}>
+<header class="ub-masthead ub-on-masthead" data-variant={variant} data-sticky={sticky ? "" : undefined}>
   <div class="ub-wrap ub-masthead-row" data-width={width}>
     <a class="ub-brand" href={home}><slot name="mark"><span class="ub-brand-mark" aria-hidden="true"></span></slot>{name}</a>
     {title && <span class="ub-masthead-title">{title}</span>}

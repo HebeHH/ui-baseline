@@ -13,7 +13,10 @@
         <span class="ub-bar-list-label">Health</span><span class="ub-bar-list-value">S$22.5bn</span><span class="ub-bar-list-share">16%</span>
       </a></li>
     </ol>
-    Rows are links, buttons (choose one) or plain spans.
+    Rows are links, buttons (choose one) or plain spans. Words and bars start on the same line as whatever
+    is above the list; the tint and outline of a row you can press reach a little past it.
+    Wide (640 and up, measured on the list), each row is one line with its bar on the right, so a value
+    is never far from its name. Give it a width in a box that shrinks to fit, because it can't supply one.
 */
 .ub-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: baseline; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-meter > b { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink); }
@@ -21,15 +24,17 @@
 .ub-meter::after { content: ""; grid-column: 1 / -1; height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--meter-fill, var(--color-ink)) var(--value, 0%), color-mix(in srgb, var(--color-ink) 16%, transparent) var(--value, 0%)); }
 .ub-meter[data-tone="accent"] { --meter-fill: var(--color-accent); }
 
-.ub-bar-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ub-bar-list { --row-pad: var(--space-1); --row-under: var(--space-1); container-type: inline-size; list-style: none; width: 100%; margin: 0; padding: 0; display: grid; }
+[data-density="compact"] .ub-bar-list, .ub-bar-list[data-density="compact"] { --row-pad: var(--space-0-5); --row-under: var(--space-0-5); }
 .ub-bar-list > li > :is(button, a, span) {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-0-5) var(--space-3); align-items: baseline;
-  width: 100%; padding: var(--space-1) var(--space-1) calc(var(--space-1-5) + var(--size-track)); border: 0; border-radius: var(--radius-control);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: baseline;
+  width: 100%; min-height: var(--space-6); padding: var(--row-pad) 0 calc(var(--row-under) + var(--space-0-5) + var(--size-track)); border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--color-ink); text-align: left; text-decoration: none;
   font: var(--text-control) / var(--leading-snug) var(--font-ui);
 }
+.ub-bar-list > li > :is(button, a) { --row-out: var(--space-1-5); width: calc(100% + var(--row-out) * 2); margin-inline: calc(var(--row-out) * -1); padding-inline: var(--row-out); }
 .ub-bar-list[data-shares] > li > :is(button, a, span) { grid-template-columns: minmax(0, 1fr) auto var(--space-10); }
-.ub-bar-list > li > :is(button, a, span)::after { content: ""; position: absolute; left: var(--space-1); right: var(--space-1); bottom: var(--space-1); height: var(--size-track); border-radius: var(--radius-bar); background: var(--swatch, var(--color-ink-muted)); clip-path: inset(0 calc(100% - var(--share, 100%)) 0 0); }
+.ub-bar-list > li > :is(button, a, span)::after { content: ""; position: absolute; inset-inline: var(--row-out, 0); bottom: var(--row-under); height: var(--size-track); border-radius: var(--radius-bar); background: var(--swatch, var(--color-ink-muted)); clip-path: inset(0 calc(100% - var(--share, 100%)) 0 0); }
 .ub-bar-list > li > :is(button, a):hover { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .ub-bar-list > li > :is(button, a):focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
 .ub-bar-list-label { overflow-wrap: anywhere; }
@@ -37,6 +42,11 @@
 .ub-bar-list-share { color: var(--color-ink-muted); font-size: var(--text-xs); }
 .ub-bar-list > li > :is([aria-current="true"], [aria-pressed="true"]) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); box-shadow: inset 0 0 0 var(--border-width-hair) var(--color-rule-strong); }
 .ub-bar-list > li > :is([aria-current="true"], [aria-pressed="true"]) .ub-bar-list-label { font-weight: var(--font-weight-semibold); }
+@container (min-width: 640px) {
+  .ub-bar-list > li > :is(button, a, span) { grid-template-columns: minmax(0, 3fr) calc(var(--space-16) * 1.25) minmax(0, 5fr); padding-block: var(--row-pad); }
+  .ub-bar-list[data-shares] > li > :is(button, a, span) { grid-template-columns: minmax(0, 3fr) calc(var(--space-16) * 1.25) var(--space-10) minmax(0, 5fr); }
+  .ub-bar-list > li > :is(button, a, span)::after { position: static; align-self: center; height: calc(var(--size-track) * 2); }
+}
 /* once one is chosen, the others step back but stay readable */
 .ub-bar-list:has([aria-pressed="true"]) > li > [aria-pressed="false"]::after { opacity: 0.45; }
 }

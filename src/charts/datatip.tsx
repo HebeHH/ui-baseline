@@ -14,6 +14,8 @@ export interface DatatipProps {
   /** The pointer, or the focused mark, in the positioned parent's own pixels. */
   x: number;
   y: number;
+  /** Level with the point, to its right or left, instead of below it. */
+  beside?: boolean;
   className?: string;
 }
 
@@ -24,12 +26,12 @@ const swatch = (color: string) => ({ "--swatch": color }) as CSSProperties;
  * below right of the point and flips to stay in that box. It is a picture of what the
  * keyboard's announcement already says, so it is hidden from screen readers.
  */
-export function Datatip({ content, x, y, className }: DatatipProps) {
+export function Datatip({ content, x, y, beside, className }: DatatipProps) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current, box = el?.offsetParent as HTMLElement | null | undefined;
     if (!el || !box || !content) return;
-    const [left, top] = placeTip(x, y, el.offsetWidth, el.offsetHeight, box.clientWidth, box.clientHeight);
+    const [left, top] = placeTip(x, y, el.offsetWidth, el.offsetHeight, box.clientWidth, box.clientHeight, { beside });
     el.style.translate = `${left}px ${top}px`;
   });
   return (

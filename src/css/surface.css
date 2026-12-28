@@ -10,11 +10,14 @@
   tokens say which.
 
   Every band remaps the same set of roles. If one is left out, the component keeps
-  the page's value and can end up ink on ink.
+  the page's value and can end up ink on ink. Popups are the exception: see below.
 */
 .ub-page { min-height: 100vh; min-height: 100dvh; background: var(--color-ground); color: var(--color-ink); font: var(--text-base) / var(--leading-normal) var(--font-ui); -webkit-font-smoothing: antialiased; }
 .ub-wrap { width: 100%; max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
 .ub-wrap[data-width="full"] { max-width: none; }
+
+/* any link in a page that nothing else has styled. No specificity, so every component's own colour wins */
+:where(.ub-page a:any-link) { color: var(--color-link); text-underline-offset: 0.18em; }
 
 /* the first Tab stop on every page */
 .ub-skip { position: absolute; z-index: var(--z-toast); inset: var(--space-1) auto auto var(--space-1); translate: 0 -200%; padding: var(--space-2) var(--space-3); background: var(--color-ink); color: var(--color-ground); font: var(--font-weight-semibold) var(--text-sm) / var(--leading-none) var(--font-ui); text-decoration: none; }
@@ -29,6 +32,7 @@
   --color-link: var(--color-ink);
   --color-focus: var(--color-ink);
   --color-selected: var(--color-ink);
+  --color-control-edge: var(--color-rule-strong);
   color: var(--color-ink);
 }
 .ub-on-masthead {
@@ -59,6 +63,12 @@
   --color-surface: var(--color-feature);
   --color-rule-strong: var(--color-on-feature);
   background: var(--color-feature);
+}
+/* what opens over the page from inside a band (a list, a menu, a hint) lies on the page's own ground, so it takes
+   the page's roles back; :where, so a popup that sets its own still does */
+.ub-page { --page-ink: var(--color-ink); --page-ink-muted: var(--color-ink-muted); --page-ink-faint: var(--color-ink-faint); --page-rule: var(--color-rule); --page-rule-strong: var(--color-rule-strong); --page-control-edge: var(--color-control-edge); --page-surface: var(--color-surface); --page-surface-sunk: var(--color-surface-sunk); --page-link: var(--color-link); --page-focus: var(--color-focus); --page-selected: var(--color-selected); --page-on-selected: var(--color-on-selected); --page-accent: var(--color-accent); --page-on-accent: var(--color-on-accent); --page-accent-2: var(--color-accent-2); }
+:where(.ub-on-masthead, .ub-on-hero, .ub-on-feature) :where([popover]:not(.ub-main-nav), dialog, [role="tooltip"]) {
+  --color-ink: var(--page-ink); --color-ink-muted: var(--page-ink-muted); --color-ink-faint: var(--page-ink-faint); --color-rule: var(--page-rule); --color-rule-strong: var(--page-rule-strong); --color-control-edge: var(--page-control-edge); --color-surface: var(--page-surface); --color-surface-sunk: var(--page-surface-sunk); --color-link: var(--page-link); --color-focus: var(--page-focus); --color-selected: var(--page-selected); --color-on-selected: var(--page-on-selected); --color-accent: var(--page-accent); --color-on-accent: var(--page-on-accent); --color-accent-2: var(--page-accent-2);
 }
 /* a tone apart from the page: a docked panel, or the second half of a comparison */
 .ub-on-panel {

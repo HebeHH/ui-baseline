@@ -1,7 +1,7 @@
 ---
-// A run of items inside a sentence: "a, b and c". The commas are drawn in CSS.
+// A run of items inside a sentence: "a, b and c". The commas are drawn in CSS. Spans, because a <ul> would end the paragraph it is in.
 import "ui-baseline/css/text.css";
 interface Props { items: string[]; class?: string }
 const { items, class: cls } = Astro.props;
 ---
-<ul class:list={["ub-inline-list", cls]} role="list">{items.map((it) => <li>{it}</li>)}</ul>
+<span class:list={["ub-inline-list", cls]} role="list">{items.map((it) => <span role="listitem">{it}</span>)}</span>

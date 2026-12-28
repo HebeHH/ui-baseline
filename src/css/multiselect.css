@@ -16,7 +16,9 @@
 .ub-ms-chips { flex: 0 1 auto; display: flex; align-items: center; gap: var(--space-1); }
 .ub-ms-chip { flex: none; display: inline-flex; align-items: center; min-height: calc(var(--size-control) - var(--space-1) * 2 - var(--border-width-control) * 2); padding-left: var(--space-1-5); border-radius: var(--radius-chip); background: var(--color-selected); color: var(--color-on-selected); font-weight: var(--font-weight-medium); white-space: nowrap; }
 .ub-ms-chip:last-child { flex: 0 1 auto; }
-.ub-ms-chip > span { overflow: hidden; text-overflow: ellipsis; }
+.ub-ms-chip-text { overflow: hidden; text-overflow: ellipsis; }
+.ub-ms-chip > .ub-swatch { margin-right: var(--space-1-5); outline: var(--border-width-hair) solid var(--color-on-selected); }
+.ub-ms-count > .ub-swatch { margin-right: var(--space-1-5); }
 .ub-ms-chip:not(:has(> button)) { padding-right: var(--space-1-5); }
 /* folded chips and an unused "+N" stay in the page, out of sight, so their widths can be read */
 .ub-ms-chip[data-folded], .ub-ms-more[data-folded] { position: absolute; visibility: hidden; }
@@ -35,14 +37,15 @@
 .ub-ms[data-open] .ub-ms-caret .ub-icon { rotate: 180deg; }
 
 /* in the dropdown: a line that says what is in force, then selected rows, then the rest */
-.ub-ms-status { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule-strong); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-ms-status { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ub-ms-status[data-some] > span { font-weight: var(--font-weight-semibold); color: var(--color-ink); }
 .ub-ms-status > button { min-height: var(--space-6); padding: 0 var(--space-1); margin-right: calc(var(--space-1) * -1); border: 0; background: transparent; font: var(--font-weight-semibold) var(--text-xs) / var(--leading-none) var(--font-ui); color: var(--color-link); text-decoration: underline; text-underline-offset: 0.2em; }
 .ub-ms-picked:not(:empty) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .ub-ms-list { padding-top: 0; }
+.ub-ms[data-empty] .ub-ms-list { padding-top: var(--space-1); }
 .ub-ms-option[aria-selected="true"] .ub-option-text { font-weight: var(--font-weight-semibold); }
-.ub-ms-option[aria-selected="true"]:is([data-active]) { background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
-.ub-ms-tick { flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-bar); background: var(--color-surface); color: transparent; }
+.ub-ms-option[aria-selected="true"]:is([data-active]) { background: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+.ub-ms-tick { flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-bar); background: var(--color-surface); color: transparent; }
 .ub-ms-tick .ub-icon { width: 100%; height: 100%; stroke-width: calc(var(--icon-stroke) * 1.6); }
 .ub-ms-option[aria-selected="true"] .ub-ms-tick { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-on-selected); }
 }

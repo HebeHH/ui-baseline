@@ -81,7 +81,7 @@ export function LineChart(props: LineChartProps) {
 
   const summary = props.summary ?? describe(all, shown, grid, fmt) + (annotations?.length ? ` Notes: ${annotations.map((a) => `${a.x}, ${a.text}`).join("; ")}.` : "");
   const nav = {
-    count: shown.length ? xs.length : 0,
+    crosshair: true, count: shown.length ? xs.length : 0,
     at: (i: number) => {
       const rows = shown.flatMap((s) => { const v = grid.get(s, i); return v === null ? [] : [{ s, v }]; }).sort((a, b) => b.v - a.v);
       const top = rows.length ? Math.min(...rows.map((r) => yOf(r.v))) : TOP;

@@ -109,12 +109,12 @@ export function CommandPalette(props: CommandPaletteProps) {
               value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); if (list.current) list.current.scrollTop = 0; }} onKeyDown={onKeyDown} />
             <Dialog.Close render={<IconButton icon="close" label="Close" size="sm" />} />
           </div>
-          <div ref={list} className="ub-list ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-label={label} onMouseDown={(e) => e.preventDefault()}>
+          <div ref={list} className="ub-listbox ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-label={label} onMouseDown={(e) => e.preventDefault()}>
             {groups.map((g, k) => {
               const before = groups.slice(0, k).reduce((n, x) => n + x.options.length, 0);
               return (
-                <div key={g.group ?? k} className="ub-list-group" role="group" aria-label={g.group}>
-                  {g.group && <div className="ub-list-head" aria-hidden="true">{g.group}</div>}
+                <div key={g.group ?? k} className="ub-listbox-group" role="group" aria-label={g.group}>
+                  {g.group && <div className="ub-listbox-head" aria-hidden="true">{g.group}</div>}
                   {g.options.map((o, j) => {
                     const i = before + j;
                     return (
@@ -129,7 +129,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                 </div>
               );
             })}
-            {!rows.length && <div className="ub-list-empty">Nothing matches “{query}”</div>}
+            {!rows.length && <div className="ub-listbox-empty">Nothing matches “{query}”</div>}
           </div>
           <div className="ub-drop-foot"><span aria-live="polite">{found.length > rows.length ? `First ${rows.length} of ${found.length}. Keep typing to narrow it.` : `${found.length} ${found.length === 1 ? "result" : "results"}`}</span><span><kbd className="ub-kbd">↑</kbd> <kbd className="ub-kbd">↓</kbd> to move, <kbd className="ub-kbd">Enter</kbd> to go</span></div>
         </Dialog.Popup>

@@ -63,7 +63,7 @@ export const closers = (close: () => void) => ({
 
 const SAME: Record<string, string> = { expenditure: "spending", spend: "spending", outlays: "spending", income: "revenue", programmes: "programme", ministries: "ministry" };
 const words = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => SAME[w] ?? w);
-/** The quiet line under a title, or nothing when it would only say the title again ("Development spending" under "Development expenditure"). */
+/** The quiet words beside a title, or nothing when it would only say the title again ("Development spending" under "Development expenditure"). */
 export function kindLine(kind: string | undefined, title: string): string | undefined {
   if (!kind) return undefined;
   const has = new Set(words(title));
@@ -95,11 +95,13 @@ export interface HeadProps {
   as?: { Title?: ElementType; Description?: ElementType };
   titleId?: string;
   titleRef?: Ref<HTMLHeadingElement>;
+  /** Small icon buttons beside the close button: download, open in full. */
+  actions?: ReactNode;
   /** The close button. */
   close?: ReactNode;
 }
-/** Path, title, quiet line, close: the same order everywhere, with one title. */
-export function OverlayHead({ title, kind, description, path, onStep, as = {}, titleId, titleRef, close }: HeadProps) {
+/** Path, title with its kind beside it, description; actions and close at the top right. The same order everywhere, with one title. */
+export function OverlayHead({ title, kind, description, path, onStep, as = {}, titleId, titleRef, actions, close }: HeadProps) {
   const Title = as.Title ?? "h2", Description = as.Description ?? "p", quiet = kindLine(kind, title);
   return (
     <header className="ub-overlay-head">
@@ -109,12 +111,15 @@ export function OverlayHead({ title, kind, description, path, onStep, as = {}, t
         {quiet && <p className="ub-overlay-sub">{quiet}</p>}
         {description != null && <Description className="ub-overlay-desc">{description}</Description>}
       </div>
-      {close}
+      {(actions || close) && <div className="ub-overlay-tools">{actions}{close}</div>}
     </header>
   );
 }
 
-/** The part that scrolls, with a cue at the edge that hides more. Reachable by keyboard when nothing in it is. */
+/**
+ * The part that scrolls, with a cue at the edge that hides more. Reachable by keyboard when nothing in it is.
+ * Its children are spaced evenly; a sentence with links or bold words in it goes in a <p>.
+ */
 export function OverlayBody({ children, className, ref, ...rest }: ComponentPropsWithRef<"div">) {
   const own = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -127,12 +132,12 @@ export function OverlayBody({ children, className, ref, ...rest }: ComponentProp
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return <div {...rest} className={cx("ub-overlay-body ub-scroll-cue", className)} ref={(el) => { own.current = el; if (typeof ref === "function") ref(el); else if (ref) ref.current = el; }}>{children}</div>;
+  return <div {...rest} className={cx("ub-overlay-body ub-scroll-cue", className)} ref={(el) => { own.current = el; if (typeof ref === "function") ref(el); else if (ref) ref.current = el; }}><div className="ub-overlay-stack">{children}</div></div>;
 }
 export const OverlayFoot = ({ children, className }: { children: ReactNode; className?: string }) => <footer className={cx("ub-overlay-foot", className)}>{children}</footer>;
 
 /** The × at the top right. Pass the Close part of the overlay it belongs to. */
-export const closeButton = (Close: ElementType, label = "Close") => <Close className="ub-overlay-close" render={<IconButton icon="close" label={label} size="sm" />} />;
+export const closeButton = (Close: ElementType, label = "Close") => <Close render={<IconButton icon="close" label={label} size="sm" />} />;
 
 /* ------------------------------------------------------------------ *
  * Dialog

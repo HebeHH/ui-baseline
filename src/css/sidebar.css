@@ -12,7 +12,11 @@
 .ub-sidebar-head { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-lg); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule); }
 .ub-sidebar-title { flex: 1 1 auto; min-width: 0; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); color: inherit; text-decoration: none; }
 .ub-sidebar[data-collapsed] .ub-sidebar-head { justify-content: center; padding-inline: 0; }
-.ub-sidebar-nav { flex: 1 1 auto; min-height: 0; padding: var(--space-2); }
+.ub-sidebar-nav { flex: 1 1 auto; min-height: 0; }
+/* the groups bring the padding, because a box with a scroll cue has none (scroll.css) */
+.ub-sidebar-group { padding-inline: var(--space-2); }
+.ub-sidebar-group:first-child { margin-top: var(--space-2); }
+.ub-sidebar-group:last-child { margin-bottom: var(--space-2); }
 .ub-sidebar-group + .ub-sidebar-group { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); }
 .ub-sidebar-group-title { margin: 0; padding: 0 var(--space-2) var(--space-1); font: var(--font-weight-label) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-sidebar-list { list-style: none; display: grid; }
@@ -31,7 +35,8 @@
 /* the narrow bar */
 .ub-sidebar-bar { display: none; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-3); background: var(--color-surface); border-bottom: var(--border-width-control) solid var(--color-rule-strong); font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
 .ub-sidebar-bar > span { min-width: 0; color: var(--color-ink-muted); }
-.ub-sheet .ub-sidebar-nav { padding: 0; }
+.ub-sheet .ub-sidebar-group { margin-block: 0; padding-inline: 0; }
+.ub-sheet .ub-sidebar-group + .ub-sidebar-group { margin-top: var(--space-3); }
 @media (max-width: 980px) {
   .ub-with-sidebar { flex-direction: column; }
   .ub-with-sidebar > :not(astro-island, .ub-sidebar, .ub-sidebar-bar) { flex: 1 1 auto; }

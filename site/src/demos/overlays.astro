@@ -6,6 +6,7 @@ import Button from "ui-baseline/astro/Button.astro";
 import AstroDialog from "ui-baseline/astro/Dialog.astro";
 import AstroPopover from "ui-baseline/astro/Popover.astro";
 import AstroTooltip from "ui-baseline/astro/Tooltip.astro";
+import { IconButton } from "ui-baseline/ui/button";
 import { AlertDialog, Dialog } from "ui-baseline/ui/dialog";
 import { DockedSheet, Sheet } from "ui-baseline/ui/sheet";
 import { Popover } from "ui-baseline/ui/popover";
@@ -29,7 +30,7 @@ const S = { symbol: "S$" };
 const FMT = { kind: "money", symbol: "S$" } as const;
 const sectors = data.sectors as { id: string; label: string }[];
 const sectorOf = data.ministrySector as Record<string, string>;
-const ministries = rows.filter((r) => r[1] === rows[0][0]).slice(0, 10).map(([id, , label, value]) => {
+const ministries = rows.filter((r) => r[1] === rows[0][0]).slice(0, 14).map(([id, , label, value]) => {
   const s = sectors.findIndex((x) => x.id === sectorOf[id]);
   return { id: id.replace("sp:h-", "m-"), label, value, series: s < 0 ? 7 : s, sector: s < 0 ? "Split across sectors" : sectors[s].label, programmes: rows.filter((r) => r[1] === id) };
 });
@@ -59,7 +60,7 @@ const rowMenu: MenuEntry[] = [
 <Demo title="Docked sheet" from="ui/sheet · DockedSheet"><Fragment slot="note">Beside a chart, which stays usable. Choose a ministry. It closes on ×, Escape, a click elsewhere, or the same bar again. On a tablet it covers the chart's side; on a phone it comes from the bottom.</Fragment>
   <div class="demo-row"><Button id="open-health" icon="panel-right">Open Health from a plain button</Button><Button variant="ghost" id="open-longest">Open Education, which has the most to scroll</Button></div>
   <div class="ub-docked" style="border-block: var(--border-width-hair) solid var(--color-rule-strong)">
-    <div style="padding: var(--space-3) var(--space-4) var(--space-3) 0"><BarList client:load bind="demo.open" items={ministries.map(({ id, label, value, series }) => ({ id, label, value, series }))} format={FMT} total={total} label="Ministry spending, FY2026/27" /></div>
+    <div style="padding: var(--space-3) var(--space-4) var(--space-3) 0"><div style="max-width: calc(var(--space-16) * 9)"><BarList client:load bind="demo.open" items={ministries.map(({ id, label, value, series }) => ({ id, label, value, series }))} format={FMT} total={total} label="Ministry spending, FY2026/27" /></div></div>
     <DockedSheet client:load bind="demo.open" items={items}>
       {ministries.map((m) => (
         <div data-item={m.id}>
@@ -69,17 +70,17 @@ const rowMenu: MenuEntry[] = [
           <p>Operating and development spending together, from the FY2026/27 budget estimates. Grants to public bodies can sit inside running costs.</p>
         </div>
       ))}
-      <Button slot="footer" size="sm" icon="download">Download these rows</Button>
+      <IconButton slot="actions" icon="download" label="Download these rows as CSV" size="sm" />
     </DockedSheet>
   </div>
 </Demo>
 
 <Demo title="Sheet" from="ui/sheet · Sheet"><Fragment slot="note">Modal, for filters and longer forms. From the side, or from the bottom on phones. With swipe it has a grip and follows a finger.</Fragment>
   <div class="demo-row">
-    <Sheet client:visible trigger={{ label: "Filters", icon: "filter" }} title="Filter the budget" description="The chart updates when you close this.">
+    <Sheet client:visible trigger={{ label: "Filters", icon: "filter" }} title="Filter the budget" description="The chart changes as you tick.">
       <CheckboxGroup client:load label="Ministries" bind="demo.filter" all="All ministries" options={ministries.map((m) => ({ value: m.id, label: m.label, swatch: m.series }))} />
       <CheckboxGroup client:load label="Kind of spending" bind="demo.kinds" options={[{ value: "op", label: "Operating", hint: "Running costs, grants and transfers" }, { value: "dev", label: "Development", hint: "Buildings, roads, rail and equipment" }]} />
-      <Fragment slot="footer"><Button variant="ghost" data-close>Cancel</Button><Button variant="primary" data-close>Show results</Button></Fragment>
+      <Button slot="footer" variant="primary" data-close>Show results</Button>
     </Sheet>
     <Sheet client:visible trigger="Method, from the left" side="left" title="How these figures are put together" kind="Sources and method" path={[{ label: "Singapore" }, { label: "FY2026/27" }]}>
       {data.meta.notes.map((n: string) => <p>{n}</p>)}
@@ -138,7 +139,7 @@ const rowMenu: MenuEntry[] = [
   </div>
 </Demo>
 
-<Demo title="Toast" from="ui/toast · toast(), Toaster"><Fragment slot="note">One Toaster on the page; any island or script calls toast(). These buttons are plain HTML.</Fragment>
+<Demo title="Toast" from="ui/toast · toast(), Toaster"><Fragment slot="note">One Toaster on the page; any island or script calls toast(). They stack at the bottom left and keep off the buttons of an open sheet. These buttons are plain HTML.</Fragment>
   <div class="demo-row"><Button data-toast="info">Say something</Button><Button data-toast="success">Download CSV</Button><Button data-toast="warning">Old data</Button><Button data-toast="error">Something failed</Button></div>
   <Toaster client:idle />
 </Demo>

@@ -67,7 +67,7 @@ export function AreaChart(props: AreaChartProps) {
     return { f: xs[i]!.f, y: scale(mode === "share" ? 100 : totals[i]!), tip: { title: xs[i]!.label, figure: shown.length > 1 || !all[0] ? fmt(totals[i]!) : undefined, facts: all[0] ? facts : undefined, hint: rows.length > 10 ? `and ${rows.length - 10} more` : undefined } };
   };
   const nav = {
-    count: shown.length ? xs.length : 0, at,
+    crosshair: true, count: shown.length ? xs.length : 0, at,
     locate: (f: number, _y: number, width: number) => (f < -12 / width || f > 1 + 12 / width ? null : nearestX(xs, f)),
     select: pick.toggle && ((i: number, y?: number) => {
       const v = y === undefined ? -1 : scale.invert(y), hit = bands.find((b) => v >= b.at[i]![0] && v < b.at[i]![1]);

@@ -8,7 +8,11 @@
   A plain list works too: <div class="ub-menu"><button>…</button><a>…</a></div>
 */
 .ub-menu { padding: var(--space-1) 0; font: var(--text-control) / var(--leading-snug) var(--font-ui); }
+/* it floats, so it stands on the popup ground, and what is in it takes its tones from that (as in overlay.css) */
 .ub-menu[role="menu"] {
+  --color-surface: var(--color-overlay);
+  --color-surface-sunk: color-mix(in srgb, var(--color-ink) 8%, var(--color-overlay));
+  --color-rule: color-mix(in srgb, var(--color-ink) 16%, transparent);
   min-width: max(var(--anchor-width, 0%), calc(var(--space-16) * 2.5)); max-width: min(var(--sheet-width), calc(100vw - var(--space-4)));
   max-height: min(var(--available-height, 80dvh), calc(var(--space-16) * 7));
   color: var(--color-ink);
@@ -18,6 +22,10 @@
   outline: none;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
+/* the rows bring the space at the two ends, because a box with a scroll cue has no padding (scroll.css) */
+.ub-menu.ub-scroll-cue { padding: 0; }
+.ub-menu.ub-scroll-cue > :first-child { margin-top: var(--space-1); }
+.ub-menu.ub-scroll-cue > :last-child { margin-bottom: var(--space-1); }
 .ub-menu[role="menu"]:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 .ub-menu-item, .ub-menu > :is(button, a):not(.ub-menu-item) {
   display: flex; align-items: center; gap: var(--space-2);

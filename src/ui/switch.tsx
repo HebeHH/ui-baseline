@@ -1,7 +1,7 @@
 import "ui-baseline/css/form.css";
 import { cx } from "../lib/cx.js";
-import { useValue, type ValueProps } from "../state/index.js";
-import { useControl, type ControlProps } from "./field.js";
+import type { ValueProps } from "../state/index.js";
+import { useControl, useFormValue, type ControlProps } from "./field.js";
 
 export interface SwitchProps extends Omit<ControlProps, "error" | "size">, ValueProps<boolean> {
   label: string;
@@ -11,8 +11,8 @@ export interface SwitchProps extends Omit<ControlProps, "error" | "size">, Value
 /** A setting that applies the moment you flip it. In a form with a Submit button, use Checkbox. */
 export function Switch(props: SwitchProps) {
   const { label, labelHidden, hint, end, disabled, name, className } = props;
-  const [on, set] = useValue(props, false);
   const c = useControl({ id: props.id });
+  const [on, set] = useFormValue(c.id, props, false);
   return (
     <label className={cx("ub-switch", className)} data-end={end ? "" : undefined}>
       <input type="checkbox" role="switch" id={c.id} aria-describedby={c.describedBy} name={name} disabled={disabled} checked={on} onChange={(e) => set(e.target.checked)} />

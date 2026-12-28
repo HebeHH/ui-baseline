@@ -25,7 +25,7 @@ button.ub-legend-item:hover .ub-legend-label { text-decoration: underline; text-
 .ub-legend[data-layout="list"] > .ub-legend-items { display: grid; align-content: start; }
 .ub-legend[data-layout="list"] .ub-legend-item { display: flex; width: 100%; }
 
-.ub-legend[data-layout="overlay"] { position: absolute; top: var(--space-2); right: var(--space-2); z-index: var(--z-sticky); display: block; max-width: min(calc(var(--space-16) * 4), 60%); background: color-mix(in srgb, var(--color-surface) 94%, transparent); border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-raised); }
+.ub-legend[data-layout="overlay"] { position: absolute; top: var(--space-2); right: var(--space-2); z-index: var(--z-sticky); display: block; max-width: min(calc(var(--space-16) * 4), 60%); background: color-mix(in srgb, var(--color-overlay) 94%, transparent); border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-raised); }
 .ub-legend[data-layout="overlay"] > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--size-control-sm); padding: 0 var(--space-2-5); cursor: pointer; font: var(--font-weight-label) var(--text-label) var(--font-label); }
 .ub-legend[data-layout="overlay"] > summary::-webkit-details-marker { display: none; }
 .ub-legend[data-layout="overlay"][open] > summary .ub-icon { transform: rotate(180deg); }

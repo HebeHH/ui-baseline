@@ -1,7 +1,8 @@
 ---
 // Test pages only: ?look= ?mode= ?density= in the address set the page up before it paints.
+// It saves look and mode as if you had pressed the switch, so the library's own start-up script agrees.
 ---
 <script is:inline>
 (() => { const q = new URLSearchParams(location.search), d = document.documentElement;
-  for (const k of ["look", "mode", "density"]) if (q.get(k)) d.dataset[k] = q.get(k); })();
+  for (const k of ["look", "mode", "density"]) { const v = q.get(k); if (!v) continue; d.dataset[k] = v; if (k !== "density") try { localStorage.setItem("ub:" + k, v); } catch {} } })();
 </script>

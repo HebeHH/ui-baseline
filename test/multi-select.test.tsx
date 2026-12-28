@@ -30,6 +30,7 @@ describe("nothing selected means everything", () => {
     await user.click(box);
     expect(screen.getByText("None selected, so all are shown")).toBeTruthy();
     expect(rows()).toHaveLength(13);
+    expect(document.querySelector(".ub-listbox-head")).toBeNull();
   });
   it("goes back to everything when the last one is removed", async () => {
     const { user, box, last } = setup({ defaultValue: ["fr"] });
@@ -221,4 +222,18 @@ it("a row sliding under a still pointer doesn't take the highlight", async () =>
   fireEvent.click(screen.getByRole("option", { name: /Denmark/ }), at);
   fireEvent.mouseMove(screen.getByRole("option", { name: /Canada/ }), at);
   expect(highlighted()).toBe("Australia");
+});
+
+it("shows an option's colour in its row and its chip", async () => {
+  const { user, box } = setup({ options: [{ value: "a", label: "Social", swatch: 0 }, { value: "b", label: "Security", swatch: 1 }], defaultValue: ["b"] });
+  expect(document.querySelectorAll(".ub-ms-chip .ub-swatch")).toHaveLength(1);
+  await user.click(box);
+  expect(document.querySelectorAll(".ub-option .ub-swatch")).toHaveLength(2);
+});
+it("takes one plain word from a chart that shares its name", () => {
+  setShared<unknown>("test.word", "fr");
+  setup({ bind: "test.word" });
+  expect(chips()).toEqual(["France"]);
+  act(() => setShared<unknown>("test.word", null));
+  expect(chips()).toEqual([]);
 });

@@ -28,15 +28,19 @@
   .ub-tabs-list:not([data-orientation="vertical"]) {
     scrollbar-width: none;
     mask: linear-gradient(to right, transparent, var(--color-rule-strong) var(--cue-start), var(--color-rule-strong) calc(100% - var(--cue-end)), transparent);
-    animation: ub-cue-x linear; animation-timeline: scroll(self inline);
+    animation: ub-cue-x linear both;
   }
+  /* on its own: a minifier folds it into the shorthand above, which browsers then throw out whole */
+  .ub-tabs > .ub-tabs-list:not([data-orientation="vertical"]) { animation-timeline: scroll(self inline); }
 }
 .ub-tab-count { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
 .ub-tab-panel:focus-visible { outline-offset: var(--space-1); }
 .ub-tabs[data-orientation="vertical"] { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
-.ub-tabs-list[data-orientation="vertical"] { flex-direction: column; overflow: visible; box-shadow: inset calc(var(--border-width-control) * -1) 0 0 var(--color-rule-strong); }
-.ub-tabs-list[data-orientation="vertical"] .ub-tab { justify-content: space-between; text-align: left; white-space: normal; padding-left: 0; }
-.ub-tabs-list[data-orientation="vertical"] .ub-tab[aria-selected="true"] { box-shadow: inset calc(var(--border-width-control) * -1) 0 0 var(--color-rule-strong), inset calc((var(--border-width-current) + var(--border-width-control)) * -1) 0 0 var(--color-accent); }
+/* down the side: the rule and the mark are at the start, beside the words, so they stay with them at any width */
+.ub-tabs-list[data-orientation="vertical"] { flex-direction: column; overflow: visible; max-width: calc(var(--space-16) * 5); box-shadow: inset var(--border-width-control) 0 0 var(--color-rule-strong); }
+.ub-tabs-list[data-orientation="vertical"] .ub-tab { justify-content: space-between; padding-block: var(--space-1); text-align: left; white-space: normal; line-height: var(--leading-snug); }
+.ub-tabs-list[data-orientation="vertical"] .ub-tab[aria-selected="true"] { box-shadow: inset var(--border-width-control) 0 0 var(--color-rule-strong), inset calc(var(--border-width-current) + var(--border-width-control)) 0 0 var(--color-accent); }
+.ub-tabs-list[data-orientation="vertical"] .ub-tab-count { flex: none; }
 
 /* ---------- on this page ---------- */
 .ub-toc { font: var(--text-sm) / var(--leading-snug) var(--font-ui); }
@@ -70,14 +74,17 @@
 .ub-navmenu-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 var(--space-1); list-style: none; margin: 0; padding: 0; }
 .ub-navmenu-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-control); padding: 0 var(--space-2-5); border: 0; background: transparent; color: var(--color-ink-muted); font: var(--font-weight-medium) var(--text-sm) / var(--leading-none) var(--font-ui); text-decoration: none; white-space: nowrap; }
 .ub-navmenu-link:is(:hover, [data-popup-open]) { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
-.ub-navmenu-link[aria-current="page"], .ub-navmenu-link[data-current] { color: var(--color-ink); box-shadow: inset 0 calc(var(--border-width-current) * -1) 0 var(--color-masthead-current); }
+.ub-navmenu-link[aria-current="page"], .ub-navmenu-link[data-current] { color: var(--color-ink); box-shadow: inset 0 calc(var(--border-width-current) * -1) 0 var(--color-accent); }
+/* the masthead can be the accent itself, so it brings its own mark */
+.ub-on-masthead .ub-navmenu-link:is([aria-current="page"], [data-current]) { box-shadow: inset 0 calc(var(--border-width-current) * -1) 0 var(--color-masthead-current); }
 .ub-navmenu-link .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); transition: rotate var(--duration-base) var(--ease-out); }
 .ub-navmenu-link[data-popup-open] .ub-icon { rotate: 180deg; }
 .ub-navmenu-positioner { z-index: var(--z-overlay); width: var(--positioner-width, auto); height: var(--positioner-height, auto); max-width: var(--available-width, 100vw); transition: inset var(--duration-slow) var(--ease-out); }
 .ub-navmenu-positioner[data-instant] { transition: none; }
 /* keeps the panel open while the pointer crosses the gap */
 .ub-navmenu-positioner::before { content: ""; position: absolute; inset: calc(var(--space-2) * -1) 0 auto; height: var(--space-2); }
-.ub-navmenu-popup { position: relative; width: var(--popup-width, auto); height: var(--popup-height, auto); color: var(--color-ink); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); transition: opacity var(--duration-fast) var(--ease-out), width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out); outline: none; }
+/* it floats, so it stands on the popup ground, and what is in it takes its tones from that (as in overlay.css) */
+.ub-navmenu-popup { --color-surface: var(--color-overlay); --color-surface-sunk: color-mix(in srgb, var(--color-ink) 8%, var(--color-overlay)); --color-rule: color-mix(in srgb, var(--color-ink) 16%, transparent); position: relative; width: var(--popup-width, auto); height: var(--popup-height, auto); color: var(--color-ink); background: var(--color-overlay); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); transition: opacity var(--duration-fast) var(--ease-out), width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out); outline: none; }
 .ub-navmenu-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 .ub-navmenu-viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .ub-navmenu-panel { display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; max-width: min(calc(var(--dialog-width) * 1.4), calc(100vw - var(--space-8))); height: 100%; font: var(--text-sm) / var(--leading-snug) var(--font-ui); transition: opacity var(--duration-base) var(--ease-out); }

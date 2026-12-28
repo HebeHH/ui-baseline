@@ -1,6 +1,5 @@
 ---
-// The title line of a working page: the title on the left; the description and any actions on the right,
-// ending on the same baseline. Small, because the page's focal point is the figure under it.
+// The title of a working page with its description under it, and any actions at the end of the line. Small, because the page's focal point is the figure under it.
 import "ui-baseline/css/layout.css";
 import "ui-baseline/css/text.css";
 import { filled } from "./slots";
@@ -9,6 +8,6 @@ const { title, dek } = Astro.props;
 const { actions } = await filled(Astro.slots, "actions");
 ---
 <header class="ub-page-head">
-  <div class="ub-title-block"><h1 class="ub-heading" data-size="page">{title}</h1></div>
-  {(dek || actions) && <div class="ub-page-head-end">{dek && <p class="ub-dek">{dek}</p>}{actions && <div class="ub-cluster"><Fragment set:html={actions} /></div>}</div>}
+  <div class="ub-title-block"><h1 class="ub-heading" data-size="page">{title}</h1>{dek && <p class="ub-dek">{dek}</p>}</div>
+  {actions && <div class="ub-cluster"><Fragment set:html={actions} /></div>}
 </header>

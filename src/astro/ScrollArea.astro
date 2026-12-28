@@ -13,4 +13,4 @@ interface Props {
 }
 const { label, size = "md", axis = "y", pad, class: cls } = Astro.props;
 ---
-<div class:list={["ub-scroll-area", "ub-scroll-cue", cls]} data-size={axis === "y" ? size : undefined} data-axis={axis} data-pad={pad ? "" : undefined} role="region" aria-label={label} tabindex="0"><slot /></div>
+<div class:list={["ub-scroll-area", "ub-scroll-cue", cls]} data-size={axis === "y" ? size : undefined} data-axis={axis} role="region" aria-label={label} tabindex="0">{pad ? <div class="ub-scroll-pad"><slot /></div> : <slot />}</div>

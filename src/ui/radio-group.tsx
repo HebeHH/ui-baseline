@@ -1,8 +1,8 @@
 import "ui-baseline/css/form.css";
 import { useId } from "react";
 import type { Option } from "../lib/match.js";
-import { useValue, type ValueProps } from "../state/index.js";
-import { asOptions, Fieldset, type ControlProps } from "./field.js";
+import type { ValueProps } from "../state/index.js";
+import { asOptions, Fieldset, useFormValue, type ControlProps } from "./field.js";
 
 export interface RadioGroupProps extends ControlProps, ValueProps<string> {
   label: string;
@@ -11,9 +11,9 @@ export interface RadioGroupProps extends ControlProps, ValueProps<string> {
 }
 /** One from a few, where the differences need reading. For two to four short words, ToggleGroup takes less room. */
 export function RadioGroup(props: RadioGroupProps) {
-  const { label, labelHidden, hint, error, size, disabled, name, className, id, layout } = props;
-  const own = useId();
-  const [value, set] = useValue(props, "");
+  const { label, labelHidden, hint, error, size, disabled, name, className, layout } = props;
+  const own = useId(), id = props.id ?? own;
+  const [value, set] = useFormValue(id, props, "");
   return (
     <Fieldset id={id} label={label} labelHidden={labelHidden} hint={hint} error={error} size={size === "md" ? undefined : size} disabled={disabled} className={className}>
       <div className="ub-check-list" data-row={layout === "row" ? "" : undefined} style={layout === "columns" ? ({ "--check-min": "calc(var(--space-16) * 2.5)" } as React.CSSProperties) : undefined}>

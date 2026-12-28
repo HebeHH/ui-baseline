@@ -17,7 +17,7 @@
 .ub-btn {
   --btn-bg: var(--color-surface);
   --btn-ink: var(--color-ink);
-  --btn-border: var(--color-rule-strong);
+  --btn-border: var(--color-control-edge);
   --btn-bg-hover: var(--color-surface-sunk);
   --btn-border-width: var(--border-width-hair);
   display: inline-flex;

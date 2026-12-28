@@ -60,7 +60,8 @@ export function ChartFrame({ title, subtitle, source, note, tools, legend, legen
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
-  const canExpand = expand && mounted && document.fullscreenEnabled;
+  // drawn hidden until the script runs, so the switch beside it doesn't jump; gone where the browser can't do it
+  const canExpand = expand && (!mounted || document.fullscreenEnabled);
   const toggle = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void ref.current?.requestFullscreen(); };
   const hasHead = title || subtitle || tools || table || expand;
   return (
@@ -74,7 +75,7 @@ export function ChartFrame({ title, subtitle, source, note, tools, legend, legen
             <div className="ub-chart-tools" data-density="compact">
               {tools}
               {table && <ViewSwitch name={`${id}-view`} />}
-              {canExpand && <IconButton icon={tall ? "collapse" : "expand"} label={tall ? "Exit full screen" : "Show full screen"} size="sm" onClick={toggle} />}
+              {canExpand && <IconButton icon={tall ? "collapse" : "expand"} label={tall ? "Exit full screen" : "Show full screen"} size="sm" className={mounted ? undefined : "ub-chart-expand-wait"} disabled={!mounted} onClick={toggle} />}
             </div>
           )}
         </div>

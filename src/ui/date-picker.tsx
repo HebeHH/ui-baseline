@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Ke
 import { Popover } from "@base-ui/react/popover";
 import { useValue, type ValueProps } from "../state/index.js";
 import { Button, IconButton } from "./button.js";
-import { densityOf, useControl, type ControlProps } from "./field.js";
+import { densityOf, useControl, useFormValue, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 import { Input, type InputProps } from "./input.js";
 
@@ -116,13 +116,13 @@ function MonthGrid({ label, range, from, to, onPick, onDone, inline, min, max, w
   const goTo = (y: number, m: number) => show(iso(Date.UTC(y, m, 1)));
   const count = isDay(ends[0]) && isDay(ends[1]) ? Math.round((time(ends[1]) - time(ends[0])) / DAY) + 1 : 0;
 
+  const titleOf = (first: string) => text(first, locale, { month: "long", year: "numeric" });
+  const forward = <IconButton size="sm" icon="chevron-right" label="Next month" disabled={!!max && last >= monthOf(max)} onClick={() => show(addMonths(view, 1))} />;
   const grid = (first: string) => {
     const lead = (new Date(time(first)).getUTCDay() - weekStart + 7) % 7;
     const days = new Date(time(addMonths(first, 1)) - DAY).getUTCDate();
-    const title = text(first, locale, { month: "long", year: "numeric" });
     return (
-      <table key={first} className="ub-cal-month" role="grid" aria-label={title}>
-        {months > 1 && <caption aria-hidden="true">{title}</caption>}
+      <table key={first} className="ub-cal-month" role="grid" aria-label={titleOf(first)}>
         <thead><tr>{Array.from({ length: 7 }, (_, i) => { const d = addDays(first, i - lead); return <th key={i} scope="col" abbr={text(d, locale, { weekday: "long" })}>{text(d, locale, { weekday: "short" }).slice(0, 2)}</th>; })}</tr></thead>
         {/* always six weeks, so the box keeps its height from month to month */}
         <tbody>{Array.from({ length: 6 }, (_, w) => (
@@ -149,14 +149,15 @@ function MonthGrid({ label, range, from, to, onPick, onDone, inline, min, max, w
           <Button key={p.label} size="sm" aria-pressed={!start && p.from === from && p.to === to} onClick={() => { setStart(null); setMonth(monthOf(p.from)); onPick(p.from, p.to); }}>{p.label}</Button>
         ))}</div>
       )}
-      <div className="ub-cal-head">
+      {/* over each month its name, once: the first is the one you can change */}
+      <div className="ub-cal-head"><div className="ub-cal-bar">
         <IconButton size="sm" icon="chevron-left" label="Previous month" disabled={!!min && view <= monthOf(min)} onClick={() => show(addMonths(view, -1))} />
         <div>
           <span className="ub-select"><select aria-label="Month" value={Number(view.slice(5, 7)) - 1} onChange={(e) => goTo(year, Number(e.target.value))}>{Array.from({ length: 12 }, (_, m) => <option key={m} value={m}>{text(iso(Date.UTC(2026, m, 1)), locale, { month: "long" })}</option>)}</select><Icon name="chevron-down" /></span>
           <span className="ub-select"><select aria-label="Year" value={year} onChange={(e) => goTo(Number(e.target.value), Number(view.slice(5, 7)) - 1)}>{Array.from({ length: lastYear - firstYear + 1 }, (_, i) => <option key={i} value={firstYear + i}>{firstYear + i}</option>)}</select><Icon name="chevron-down" /></span>
         </div>
-        <IconButton size="sm" icon="chevron-right" label="Next month" disabled={!!max && last >= monthOf(max)} onClick={() => show(addMonths(view, 1))} />
-      </div>
+        {months === 1 && forward}
+      </div>{months > 1 && <div className="ub-cal-bar"><strong aria-hidden="true">{titleOf(last)}</strong>{forward}</div>}</div>
       <div className="ub-cal-months">{Array.from({ length: months }, (_, i) => grid(addMonths(view, i)))}</div>
       {(range || isDay(from)) && (
         <div className="ub-cal-foot">
@@ -205,13 +206,15 @@ function Picker({ shown, picker, ...grid }: { shown: string; picker: PickerProps
 
 /** One day, from a calendar: for "around then", where seeing the week helps. The value is "2026-04-01", or "". */
 export function DatePicker(props: DatePickerProps) {
-  const [value, set] = useValue(props, "");
-  return <Picker picker={props} range={false} from={value} to={value} onPick={(d) => set(d)} months={props.months ?? 1} shown={isDay(value) ? short(value, props.locale ?? "en-NZ") : ""} />;
+  const { id } = useControl(props);
+  const [value, set] = useFormValue(id, props, "");
+  return <Picker picker={{ ...props, id }} range={false} from={value} to={value} onPick={(d) => set(d)} months={props.months ?? 1} shown={isDay(value) ? short(value, props.locale ?? "en-NZ") : ""} />;
 }
 
 /** A first and last day. The value is ["2026-04-01", "2027-03-31"], or []; it changes only once both ends are picked. */
 export function DateRangePicker(props: DateRangePickerProps) {
-  const [value, set] = useValue(props, EMPTY);
+  const { id } = useControl(props);
+  const [value, set] = useFormValue(id, props, EMPTY);
   const [from = "", to = ""] = value, locale = props.locale ?? "en-NZ";
-  return <Picker picker={props} range from={from} to={to} onPick={(a, b) => set(a ? [a, b] : EMPTY)} months={props.months ?? 2} shown={isDay(from) && isDay(to) ? `${short(from, locale)} – ${short(to, locale)}` : ""} />;
+  return <Picker picker={{ ...props, id }} range from={from} to={to} onPick={(a, b) => set(a ? [a, b] : EMPTY)} months={props.months ?? 2} shown={isDay(from) && isDay(to) ? `${short(from, locale)} – ${short(to, locale)}` : ""} />;
 }

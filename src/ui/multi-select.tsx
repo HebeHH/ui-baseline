@@ -1,17 +1,23 @@
 import "ui-baseline/css/form.css";
+import "ui-baseline/css/card.css";
 import "ui-baseline/css/combobox.css";
 import "ui-baseline/css/multiselect.css";
 import "ui-baseline/css/scroll.css";
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { series } from "../lib/chart-theme.js";
 import { norm, search, type Option } from "../lib/match.js";
-import { useValue, type ValueProps } from "../state/index.js";
+import type { ValueProps } from "../state/index.js";
 import { Marked, reveal, useAnchored, usePointerMoved } from "./combobox.js";
-import { asOptions, useControl, type ControlProps } from "./field.js";
+import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
+export interface MultiSelectOption extends Option {
+  /** A chart series number, to show that series' colour. */
+  swatch?: number;
+}
 export interface MultiSelectProps extends ControlProps, ValueProps<string[]> {
   label: string;
-  options: Array<Option | string>;
+  options: Array<MultiSelectOption | string>;
   /** What the options are, in the plural: "ministries". Used in "All ministries" and "Search ministries…". */
   noun?: string;
   /** "chips" names the picks; "count" says "3 ministries" and suits a crowded toolbar. */
@@ -21,6 +27,7 @@ export interface MultiSelectProps extends ControlProps, ValueProps<string[]> {
 }
 
 const NONE: string[] = [];
+const Swatch = ({ of }: { of: MultiSelectOption }) => (of.swatch === undefined ? null : <span className="ub-swatch" aria-hidden="true" style={{ background: series(of.swatch) }} />);
 
 /**
  * A filter that takes several values.
@@ -32,10 +39,12 @@ const NONE: string[] = [];
  */
 export function MultiSelect(props: MultiSelectProps) {
   const { label, noun = "options", summary = "chips", searchThreshold = 12, disabled, name } = props;
-  const options = useMemo(() => asOptions(props.options), [props.options]);
+  const options = useMemo(() => asOptions<MultiSelectOption>(props.options), [props.options]);
   const byValue = useMemo(() => new Map(options.map((o, i) => [o.value, { ...o, i }])), [options]);
-  const [value, set] = useValue(props, NONE);
   const c = useControl(props);
+  // a chart sharing this name writes one word, or null for none
+  const [held, set] = useFormValue<string[] | string | null>(c.id, props as ValueProps<string[] | string | null>, NONE);
+  const value = useMemo(() => (Array.isArray(held) ? held : held ? [held] : NONE), [held]);
   const uid = useId();
   const searchable = options.length > searchThreshold;
 
@@ -118,7 +127,7 @@ export function MultiSelect(props: MultiSelectProps) {
     if (!box) return;
     const chips = [...box.querySelectorAll<HTMLElement>(".ub-ms-chip")], width = (s: string) => box.querySelector<HTMLElement>(s)?.offsetWidth ?? 0;
     // a last chip that had to shorten still counts at its full width
-    const full = (chip?: HTMLElement) => { const text = chip?.firstElementChild; return chip ? chip.offsetWidth + (text ? text.scrollWidth - text.clientWidth : 0) : 0; };
+    const full = (chip?: HTMLElement) => { const text = chip?.querySelector(".ub-ms-chip-text"); return chip ? chip.offsetWidth + (text ? text.scrollWidth - text.clientWidth : 0) : 0; };
     const style = getComputedStyle(box), gap = parseFloat(style.columnGap) || 0;
     const field = box.querySelector<HTMLElement>(".ub-ms-input");
     const room = box.clientWidth - (parseFloat(style.paddingLeft) || 0) - width(".ub-ms-caret") - (field ? parseFloat(getComputedStyle(field).minWidth) || 0 : 0) - gap * 2;
@@ -140,11 +149,12 @@ export function MultiSelect(props: MultiSelectProps) {
     return () => watch.disconnect();
   }, [fit]);
 
-  const row = (o: Option, on: boolean) => (
+  const row = (o: MultiSelectOption, on: boolean) => (
     <div key={o.value} id={rowId(o.value)} role="option" className="ub-option ub-ms-option" aria-selected={on} aria-disabled={o.disabled || undefined} data-active={o.value === active ? "" : undefined}
       onMouseMove={(e) => { if (moved(e) && !o.disabled && o.value !== active) setChosen(o.value); }}
       onClick={() => { if (!o.disabled) toggle(o.value, "pointer"); }}>
       <span className="ub-ms-tick" aria-hidden="true"><Icon name="check" /></span>
+      <Swatch of={o} />
       <span className="ub-option-text"><span><Marked text={o.label} query={query} /></span></span>
       {o.hint && <span className="ub-option-hint">{o.hint}</span>}
     </div>
@@ -162,14 +172,14 @@ export function MultiSelect(props: MultiSelectProps) {
         input.current?.focus();
         setOpen(!(open && at.closest(".ub-ms-caret")));
       }}>
-        {summary === "count" ? picked.length > 0 && <span className="ub-ms-count">{picked.length === 1 ? picked[0]!.label : `${picked.length} ${noun}`}</span>
+        {summary === "count" ? picked.length > 0 && <span className="ub-ms-count">{picked.length === 1 && <Swatch of={picked[0]!} />}{picked.length === 1 ? picked[0]!.label : `${picked.length} ${noun}`}</span>
           : picked.length > 0 && (
             <>
               <span className="ub-ms-more" data-folded={folded ? undefined : ""} aria-hidden="true">+{folded || 1}</span>
               <span className="ub-ms-chips">
                 {picked.map((o, i) => (
                   <span key={o.value} className="ub-ms-chip" data-folded={i < folded ? "" : undefined}>
-                    <span>{o.label}</span>
+                    <Swatch of={o} /><span className="ub-ms-chip-text">{o.label}</span>
                     {!disabled && <button type="button" tabIndex={-1} aria-label={`Remove ${o.label}`} onClick={() => toggle(o.value, "pointer")}><Icon name="close" /></button>}
                   </span>
                 ))}
@@ -191,11 +201,11 @@ export function MultiSelect(props: MultiSelectProps) {
             <span>{picked.length ? `${picked.length} of ${options.length} selected` : "None selected, so all are shown"}</span>
             {picked.length > 0 && <button type="button" onClick={clear}>Clear</button>}
           </div>
-          <div ref={list} className="ub-list ub-ms-list ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-multiselectable="true" aria-label={label}>
+          <div ref={list} className="ub-listbox ub-ms-list ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-multiselectable="true" aria-label={label}>
             <div className="ub-ms-picked" role="group" aria-label="Selected">{pickedRows.map((o) => row(o, true))}</div>
             <div role="group" aria-label={picked.length ? "Not selected" : label}>
-              <div className="ub-list-head" aria-hidden="true">{query ? "Matches" : picked.length ? `Other ${noun}` : `Every one of ${options.length}`}</div>
-              {rest.length ? rest.map((o) => row(o, false)) : <div className="ub-list-empty">{nothing}</div>}
+              {(query || picked.length > 0) && <div className="ub-listbox-head" aria-hidden="true">{query ? "Matches" : `Other ${noun}`}</div>}
+              {rest.length ? rest.map((o) => row(o, false)) : <div className="ub-listbox-empty">{nothing}</div>}
             </div>
           </div>
         </div>

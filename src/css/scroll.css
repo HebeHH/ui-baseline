@@ -3,52 +3,87 @@
 /*
   scroll.css: ScrollArea and the scroll cue.
 
-  A box that scrolls shows a firm line and a shade at the edge where more is
-  hidden, and neither once you reach the end, so a panel never looks finished
-  when it isn't. CSS only. The shade is dark in both modes (a pale one in dark
-  mode reads as a stray glow) and the line does the work where it can't be seen.
+  A box that scrolls fades into its ground at the edge where more is hidden, with a
+  hairline on that edge, and shows neither once you reach the end or when everything
+  fits. So a panel never looks finished when it isn't. CSS only.
 
   <div class="ub-scroll-cue">…</div>                    down and up
-  <div class="ub-scroll-cue" data-axis="x">…</div>      left and right (tables, tab strips)
+  <div class="ub-scroll-cue" data-axis="x">…</div>      left and right, round one child (a table, a strip)
 
   Set --scroll-bg on it, or on anything around it, when it doesn't sit on a surface.
-  Children must not paint an opaque background over the edges.
+  Give the box itself no padding: a stuck element stops at the inside of it, and content would
+  show past the fade. Put the padding on what is in the box.
+
+  The fades are its ::before and ::after, stuck to the edges of what is visible: they lie over
+  the content, never over the scrollbar, and let clicks through. How strong each one is follows
+  the scroll position. A sticky table head stays above them (z-index).
 */
 .ub-scroll-cue {
   --scroll-fill: var(--scroll-bg, var(--color-surface));
-  --scroll-line: var(--color-ink-muted);
-  --scroll-shade: var(--color-scrim);
-  --scroll-line-size: var(--border-width-focus);
+  --scroll-line: var(--color-ink-faint);
+  --scroll-fade: var(--space-6);
   overflow-y: auto;
+  scroll-padding: var(--scroll-fade); /* what is brought into view with the keyboard stops clear of the fade */
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-ink-faint) transparent;
-  background:
-    linear-gradient(var(--scroll-fill) 50%, transparent) top / 100% var(--space-6) no-repeat local,
-    linear-gradient(transparent, var(--scroll-fill) 50%) bottom / 100% var(--space-6) no-repeat local,
-    linear-gradient(var(--scroll-line), var(--scroll-line)) top / 100% var(--scroll-line-size) no-repeat scroll,
-    linear-gradient(var(--scroll-line), var(--scroll-line)) bottom / 100% var(--scroll-line-size) no-repeat scroll,
-    linear-gradient(var(--scroll-shade), transparent) top / 100% var(--space-2-5) no-repeat scroll,
-    linear-gradient(transparent, var(--scroll-shade)) bottom / 100% var(--space-2-5) no-repeat scroll,
-    var(--scroll-fill);
+  background: var(--scroll-fill);
 }
-.ub-scroll-cue[data-axis="x"] {
-  overflow: auto hidden;
-  background:
-    linear-gradient(to right, var(--scroll-fill) 50%, transparent) left / var(--space-6) 100% no-repeat local,
-    linear-gradient(to left, var(--scroll-fill) 50%, transparent) right / var(--space-6) 100% no-repeat local,
-    linear-gradient(var(--scroll-line), var(--scroll-line)) left / var(--scroll-line-size) 100% no-repeat scroll,
-    linear-gradient(var(--scroll-line), var(--scroll-line)) right / var(--scroll-line-size) 100% no-repeat scroll,
-    linear-gradient(to right, var(--scroll-shade), transparent) left / var(--space-2-5) 100% no-repeat scroll,
-    linear-gradient(to left, var(--scroll-shade), transparent) right / var(--space-2-5) 100% no-repeat scroll,
-    var(--scroll-fill);
+.ub-scroll-cue[data-axis="x"] { overflow: auto hidden; }
+
+@keyframes ub-cue-show { from { opacity: 0; } to { opacity: 1; } }
+@supports (animation-timeline: scroll()) {
+  /* With nothing to scroll there is no timeline, so they stay at 0.
+     animation-timeline always sits in a rule with another selector than the animation: a minifier folds the
+     two into one shorthand, which browsers throw out whole. */
+  .ub-scroll-cue::before, .ub-scroll-cue::after { content: ""; position: sticky; z-index: 1; display: block; pointer-events: none; opacity: 0; animation: ub-cue-show linear both; }
+  .ub-scroll-cue:not([data-axis="x"])::before, .ub-scroll-cue:not([data-axis="x"])::after { animation-timeline: scroll(nearest block); }
+  /* each takes its height back with a margin, so it adds none */
+  .ub-scroll-cue:not([data-axis="x"])::before { top: 0; height: var(--scroll-fade); margin-bottom: calc(var(--scroll-fade) * -1); border-top: var(--border-width-hair) solid var(--scroll-line); background: linear-gradient(var(--scroll-fill), transparent); animation-range: 0 var(--scroll-fade); }
+  .ub-scroll-cue:not([data-axis="x"])::after { bottom: 0; height: var(--scroll-fade); margin-top: calc(var(--scroll-fade) * -1); border-bottom: var(--border-width-hair) solid var(--scroll-line); background: linear-gradient(transparent, var(--scroll-fill)); animation-direction: reverse; animation-range: calc(100% - var(--scroll-fade)) 100%; }
+
+  /* sideways: content and fades share one grid cell, which is as wide as the content */
+  .ub-scroll-cue[data-axis="x"] { display: grid; grid-template-columns: minmax(min-content, 1fr); }
+  .ub-scroll-cue[data-axis="x"]::before, .ub-scroll-cue[data-axis="x"]::after { grid-area: 1 / 1; width: var(--scroll-fade); animation-timeline: scroll(nearest inline); }
+  .ub-scroll-cue[data-axis="x"] > * { grid-column: 1; }
+  .ub-scroll-cue[data-axis="x"] > :first-child { grid-row: 1; }
+  .ub-scroll-cue[data-axis="x"]::before { left: 0; justify-self: start; border-left: var(--border-width-hair) solid var(--scroll-line); background: linear-gradient(to right, var(--scroll-fill), transparent); animation-range: 0 var(--scroll-fade); }
+  .ub-scroll-cue[data-axis="x"]::after { right: 0; justify-self: end; border-right: var(--border-width-hair) solid var(--scroll-line); background: linear-gradient(to right, transparent, var(--scroll-fill)); animation-direction: reverse; animation-range: calc(100% - var(--scroll-fade)) 100%; }
 }
+/* elsewhere: only the hairline, behind the content, covered by a patch that scrolls along and lies on it at the end.
+   The scrollbar's track is filled in, so the line can't show through beside it. */
+@supports not (animation-timeline: scroll()) {
+  .ub-scroll-cue {
+    --scroll-hair: linear-gradient(var(--scroll-line), var(--scroll-line));
+    --scroll-patch: linear-gradient(var(--scroll-fill), var(--scroll-fill));
+    scrollbar-color: var(--color-ink-faint) var(--scroll-fill);
+    background:
+      var(--scroll-patch) top / 100% var(--space-1) no-repeat local,
+      var(--scroll-patch) bottom / 100% var(--space-1) no-repeat local,
+      var(--scroll-hair) top / 100% var(--border-width-hair) no-repeat scroll,
+      var(--scroll-hair) bottom / 100% var(--border-width-hair) no-repeat scroll,
+      var(--scroll-fill);
+  }
+  .ub-scroll-cue[data-axis="x"] {
+    background:
+      var(--scroll-patch) left / var(--space-1) 100% no-repeat local,
+      var(--scroll-patch) right / var(--space-1) 100% no-repeat local,
+      var(--scroll-hair) left / var(--border-width-hair) 100% no-repeat scroll,
+      var(--scroll-hair) right / var(--border-width-hair) 100% no-repeat scroll,
+      var(--scroll-fill);
+  }
+}
+
+/* the dropdown lists: their rows bring the space at the two ends */
+.ub-listbox.ub-scroll-cue { padding-block: 0; }
+.ub-listbox.ub-scroll-cue > :first-child { margin-top: var(--space-1); }
+.ub-listbox.ub-scroll-cue > :last-child { margin-bottom: var(--space-1); }
 
 /* ScrollArea: a box of a fixed greatest height, with its own edge */
 .ub-scroll-area { border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); }
 .ub-scroll-area[data-size="sm"] { max-height: calc(var(--space-16) * 3); }
 .ub-scroll-area[data-size="md"] { max-height: calc(var(--space-16) * 5); }
 .ub-scroll-area[data-size="lg"] { max-height: calc(var(--space-16) * 8); }
-.ub-scroll-area[data-pad] { padding: var(--space-3) var(--space-4); }
+.ub-scroll-pad { padding: var(--space-3) var(--space-4); }
 .ub-scroll-area:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
 }

@@ -59,6 +59,11 @@
 .ub-sankey[data-tracing] .ub-sankey-link:not([data-on]) { fill: color-mix(in srgb, var(--flow, var(--color-ink)) var(--chart-flow-mix-faded), transparent); }
 .ub-sankey[data-tracing] .ub-sankey-link[data-tone]:not([data-on]) { fill: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 
+/* left out by the filter: still there and still named, but quiet */
+.ub-sankey-link[data-dim]:not([data-on]) { fill: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.ub-sankey-node[data-dim]:not([data-on]) :is(.ub-sankey-bar, .ub-sankey-fan) { opacity: var(--chart-faded-opacity); }
+.ub-sankey-label[data-dim]:not([data-on]) text { fill: var(--color-ink-muted); }
+
 /* ---------- boxes ---------- */
 .ub-sankey-node { cursor: pointer; outline: none; }
 .ub-sankey-hit { fill: transparent; }
@@ -79,11 +84,12 @@
 .ub-sankey[data-tracing] .ub-sankey-node:not([data-on]) .ub-sankey-fan { opacity: var(--chart-faded-opacity); }
 
 /* ---------- labels: on the flows, held clear of them by an outline in the ground's colour ---------- */
+/* the large figures are in the display face: a monospaced one leaves a hole either side of the decimal point */
 .ub-sankey-label { cursor: pointer; transition: opacity var(--duration-fast) var(--ease-out); }
 .ub-sankey-label text { paint-order: stroke; stroke: var(--color-chart-halo); stroke-width: var(--chart-halo); stroke-linejoin: round; font: var(--font-weight-medium) var(--text-xs) var(--font-ui); fill: var(--color-ink); }
 .ub-sankey-label [data-role="value"] { font: var(--font-weight-regular) var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
-.ub-sankey-label [data-role="lead"] { font: var(--font-weight-figure) var(--text-lg) var(--font-data); font-variant-numeric: var(--numeric); }
-.ub-sankey-label [data-role="hub"] { font: var(--font-weight-figure) var(--text-xl) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-sankey-label [data-role="lead"] { font: var(--font-weight-figure) var(--text-lg) var(--font-figure); font-variant-numeric: var(--numeric); }
+.ub-sankey-label [data-role="hub"] { font: var(--font-weight-figure) var(--text-xl) var(--font-figure); font-variant-numeric: var(--numeric); }
 .ub-sankey-label[data-tone="fold"] text { fill: var(--color-ink-muted); }
 .ub-sankey-label[data-selected] [data-role="name"] { font-weight: var(--font-weight-semibold); }
 .ub-sankey[data-tracing] .ub-sankey-label:not([data-on]) { opacity: var(--chart-faded-opacity); }
@@ -99,7 +105,7 @@
 /* ---------- zoom ---------- */
 .ub-sankey-host[data-mode="zoom"] .ub-sankey { cursor: grab; touch-action: none; }
 .ub-sankey[data-dragging], .ub-sankey[data-dragging] * { cursor: grabbing !important; }
-.ub-sankey-zoom { position: absolute; z-index: var(--z-sticky); right: var(--space-2); bottom: var(--space-2); display: flex; align-items: center; background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-control); }
+.ub-sankey-zoom { position: absolute; z-index: var(--z-sticky); right: var(--space-2); bottom: var(--space-2); display: flex; align-items: center; background: var(--color-overlay); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-control); }
 .ub-sankey-zoom output { min-width: 5ch; text-align: center; font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
 
 /* ---------- narrow: one parent and its children ---------- */
@@ -115,7 +121,7 @@
 .ub-sankey-steps .ub-sankey-node[aria-current="true"] .ub-sankey-hit { fill: var(--color-highlight); }
 
 /* ---------- figures shared by the panel and the narrow view ---------- */
-.ub-sankey-figure { margin: 0; font: var(--font-weight-figure) var(--text-xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-sankey-figure { margin: 0; font: var(--font-weight-figure) var(--text-xl) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); }
 .ub-sankey-figure[data-size="sm"] { font-size: var(--text-lg); }
 .ub-sankey-meters { display: grid; gap: var(--space-2); }
 
@@ -126,6 +132,8 @@
 .ub-sankey-explorer .ub-sankey-main { flex: 1 1 auto; min-height: 0; }
 /* the panel is flush with the toolbar's rule and the chart's foot; the chart keeps clear of its edge */
 .ub-sankey-main:has(> .ub-sankey-panel:not([hidden])) > .ub-sankey-host { padding-right: var(--space-4); }
+/* the panel's title takes focus so a screen reader starts there; it isn't a control, so it gets no box */
+.ub-sankey-panel .ub-overlay-title :focus-visible { outline: none; }
 /* too narrow for both side by side: over the chart, rather than squeezing it */
 @container (max-width: 980px) {
   .ub-sankey-explorer .ub-sankey-panel[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }

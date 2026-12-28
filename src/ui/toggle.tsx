@@ -3,7 +3,7 @@ import { useId } from "react";
 import type { Option } from "../lib/match.js";
 import { useValue, type ValueProps } from "../state/index.js";
 import { Button, type ButtonProps } from "./button.js";
-import { asOptions, useControl, type ControlProps } from "./field.js";
+import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
 import { Icon, type IconName } from "./icon.js";
 
 export interface ToggleProps extends ValueProps<boolean> {
@@ -18,7 +18,7 @@ export interface ToggleProps extends ValueProps<boolean> {
 }
 /** A button that stays pressed: bold, a grid overlay, "only changes". */
 export function Toggle(props: ToggleProps) {
-  const { label, icon, iconOnly, size, variant = "ghost", disabled, className } = props;
+  const { label, icon, iconOnly, size, variant = "default", disabled, className } = props;
   const [on, set] = useValue(props, false);
   return (
     <Button size={size} variant={variant} icon={icon} disabled={disabled} className={className} aria-pressed={on} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined} {...(iconOnly ? { "data-icon-only": "" } : {})} onClick={() => set(!on)}>
@@ -42,8 +42,8 @@ const NONE: string[] = [];
 export function ToggleGroup(props: ToggleGroupProps | ToggleGroupMultipleProps) {
   const options = asOptions<ToggleOption>(props.options);
   const group = useId();
-  const [value, set] = useValue<string | string[]>(props as ValueProps<string | string[]>, props.multiple ? NONE : options[0]?.value ?? "");
   const c = useControl(props);
+  const [value, set] = useFormValue<string | string[]>(c.id, props as ValueProps<string | string[]>, props.multiple ? NONE : options[0]?.value ?? "");
   const has = (v: string) => (Array.isArray(value) ? value.includes(v) : value === v);
   const pick = (v: string) => set(Array.isArray(value) ? (value.includes(v) ? value.filter((x) => x !== v) : [...value, v]) : v);
   return c.frame(

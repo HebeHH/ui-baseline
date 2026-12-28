@@ -1,5 +1,5 @@
 import "ui-baseline/css/avatar.css";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fill } from "../lib/chart-theme.js";
 import { cx } from "../lib/cx.js";
 
@@ -9,6 +9,11 @@ export function initials(name: string): string {
   const words = name.split(/[\s-]+/).filter((w) => w && !small.has(w.toLowerCase()));
   const first = words[0]?.[0] ?? "", last = words.length > 1 ? words[words.length - 1]![0]! : "";
   return (first + last).toUpperCase();
+}
+
+/** Loaded with no width means broken, except that some browsers say so of an SVG with no size: decoding settles it. */
+function broken(img: HTMLImageElement, yes: () => void) {
+  if (typeof img.decode === "function") img.decode().catch(yes); else yes();
 }
 
 export interface AvatarProps {
@@ -24,15 +29,24 @@ export interface AvatarProps {
   decorative?: boolean;
   className?: string;
 }
-/** A picture over initials: if the picture fails to load, the initials are what is left. */
+/** A picture over initials: if the picture fails to load, the initials are what is left. (On a page with no islands use Avatar.astro, which watches for that itself.) */
 export function Avatar({ name, src, shape = "round", size = "md", series, decorative, className }: AvatarProps) {
+  const [failed, setFailed] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // a picture from the server's markup can fail before React is listening
+  useEffect(() => {
+    const el = img.current;
+    let same = true;
+    if (el?.complete && !el.naturalWidth) broken(el, () => { if (same) setFailed(true); }); else setFailed(false);
+    return () => { same = false; };
+  }, [src]);
   const whole = src && (shape === "emblem" || shape === "flag");
   const style = series === undefined ? undefined : ({ "--avatar-fill": fill(series), "--avatar-ink": "var(--color-on-fill)" } as CSSProperties);
   return (
     <span className={cx("ub-avatar", className)} data-shape={shape} data-size={size} style={style}
-      role={decorative ? undefined : "img"} aria-label={decorative ? undefined : name} aria-hidden={decorative || undefined}>
+      role={decorative ? undefined : "img"} aria-label={decorative ? undefined : name} aria-hidden={decorative || undefined} data-initials={whole ? initials(name) : undefined}>
       {!whole && <span>{initials(name)}</span>}
-      {src && <img src={src} alt="" loading="lazy" decoding="async" />}
+      {src && <img ref={img} src={src} alt="" loading="lazy" decoding="async" data-failed={failed ? "" : undefined} onError={() => setFailed(true)} onLoad={() => setFailed(false)} />}
     </span>
   );
 }

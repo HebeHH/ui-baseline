@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { DataTable, guessType, type Column, type DataTableProps, type Row, type TableState } from "../src/ui/data-table.js";
+import { columnWidths, narrowPlan } from "../src/lib/table-columns.js";
 import { getShared, setShared } from "../src/state/index.js";
 
 const rows: Row[] = [
@@ -124,5 +125,58 @@ describe("sharing", () => {
     await user.click(screen.getByRole("button", { name: "Remove Health" }));
     expect(getShared("t.ministries")).toEqual([]);
     expect(names()).toHaveLength(6);
+  });
+  it("follows one value that a chart shared as a plain word, and hands a plain word back", async () => {
+    act(() => setShared("t.ministries", "Health"));
+    const user = setup({ columns: [columns[0]!, { ...columns[1]!, bind: "t.ministries" }, columns[2]!] });
+    expect(names()).toEqual(["Health Services", "Health Promotion"]);
+    await user.click(screen.getByRole("button", { name: "Remove Health" }));
+    expect(getShared("t.ministries")).toBeNull();
+    expect(names()).toHaveLength(6);
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: /Defence/ }));
+    expect(getShared("t.ministries")).toBe("Defence");
+    await user.click(screen.getByRole("option", { name: /Health/ }));
+    expect(getShared("t.ministries")).toEqual(["Defence", "Health"]);
+  });
+  it("shows everything when its whole state is something else's string", () => {
+    act(() => setShared<unknown>("t.state", "Health"));
+    setup({ bind: "t.state" });
+    expect(names()).toHaveLength(6);
+  });
+  it("a column driven from outside can hide its own filter", () => {
+    setup({ columns: [columns[0]!, { ...columns[1]!, bind: "t.ministries", filter: false }, columns[2]!] });
+    expect(screen.queryByRole("combobox", { name: "Ministry" })).toBeNull();
+    act(() => setShared("t.ministries", ["Education"]));
+    expect(names()).toEqual(["Government Schools", "Special Education", "Polytechnics"]);
+  });
+});
+
+describe("columns", () => {
+  const sizes = () => [...document.querySelectorAll("col")].map((c) => c.getAttribute("style")).concat(document.querySelector("table")!.getAttribute("style"));
+  it("keep their widths through a filter, a sort and a page", async () => {
+    const user = setup({ pageSize: 2 }), before = sizes();
+    expect(before[0]).toContain("--fix");
+    await user.click(screen.getByRole("button", { name: "Page 2" }));
+    expect(sizes()).toEqual(before);
+    await user.click(within(header("Amount")).getByRole("button"));
+    await user.type(screen.getByRole("searchbox"), "poly");
+    expect(names()).toEqual(["Polytechnics"]);
+    expect(sizes()).toEqual(before);
+  });
+  it("figures get what they need and words share the rest", () => {
+    const [name, amount] = columnWidths([{ label: "Programme", isNumber: false, texts: ["National Defence", "Health"] }, { label: "Share of ministry spending", isNumber: true, texts: ["S$24.9bn"] }]);
+    expect(name!.flex).toBeGreaterThan(0);
+    expect(amount!.flex).toBe(0);
+    expect(amount!.fix).toBeLessThan("Share of ministry spending".length);
+  });
+  it("the quieter ones fold under the first when narrow, by default or as told", () => {
+    const text = { label: "a", isNumber: false }, figure = { label: "n", isNumber: true };
+    expect(narrowPlan([text, text, figure, figure, figure])).toEqual(["keep", "fold", "keep", "keep", "fold"]);
+    expect(narrowPlan([text, text, text])).toEqual(["keep", "keep", "fold"]);
+    expect(narrowPlan([text, { ...text, narrow: "keep" }, { ...figure, narrow: "hide" }])).toEqual(["keep", "keep", "hide"]);
+    setup();
+    expect(document.querySelector("tbody td")!.getAttribute("data-fold")).toBe("Defence");
+    expect(header("Ministry").getAttribute("data-narrow")).toBe("fold");
   });
 });

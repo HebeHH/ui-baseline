@@ -43,7 +43,7 @@
 .ub-stat { display: grid; gap: var(--space-1); align-content: start; }
 .ub-stat-label { font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-stat-figure { display: flex; align-items: end; gap: var(--space-1) var(--space-3); }
-.ub-stat-value { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); white-space: nowrap; }
+.ub-stat-value { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); white-space: nowrap; }
 .ub-stat-value small { font: var(--font-weight-medium) var(--text-xs) / var(--leading-none) var(--font-ui); margin-left: var(--space-1); letter-spacing: 0; }
 .ub-stat[data-size="sm"] .ub-stat-value { font-size: var(--text-md); }
 .ub-stat[data-size="lg"] .ub-stat-value { font-size: var(--text-2xl); }
@@ -61,20 +61,35 @@
 /*
   stat row: ruled, not boxed. The first figure leads; the rest follow at a smaller size.
   The first column of every line hangs outside the clip, so hairlines only show between figures.
+
+  It measures itself and counts its figures, so they always break into even lines and never leave
+  one alone at the end. With room, one line. With less, the lead has a line of its own and the
+  rest share the next. How many go across, for the figures that share: --wide, --mid, --narrow, --tiny.
 */
-.ub-stat-row { overflow: clip; padding-block: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); border-bottom: var(--border-width-hair) solid var(--color-rule); }
-.ub-stat-row-items { display: flex; flex-wrap: wrap; gap: var(--space-3) 0; margin-inline-start: calc((var(--space-4) + var(--border-width-hair)) * -1); }
-.ub-stat-row .ub-stat { flex: 1 1 calc(var(--space-16) * 2.25); padding-inline: var(--space-4); border-inline-start: var(--border-width-hair) solid var(--color-rule); }
-.ub-stat-row[data-lead] .ub-stat[data-size="lg"] { flex: 2 1 calc(var(--space-16) * 4); }
+.ub-stat-row { container-type: inline-size; overflow: clip; padding-block: var(--space-3); border-top: var(--border-width-section) solid var(--color-rule-strong); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-stat-row-items { --wide: 4; --mid: 4; --narrow: 2; --tiny: 2; --across: var(--wide); display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: var(--space-3) 0; margin-inline-start: calc((var(--space-4) + var(--border-width-hair)) * -1); }
+.ub-stat-row-items:has(.ub-stat:nth-child(1):last-child), [data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(2):last-child) { --wide: 1; --mid: 1; --narrow: 1; --tiny: 1; }
+.ub-stat-row-items:has(.ub-stat:nth-child(2):last-child), [data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(3):last-child) { --wide: 2; --mid: 2; --narrow: 2; --tiny: 2; }
+.ub-stat-row-items:has(.ub-stat:nth-child(3):last-child), [data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(4):last-child) { --wide: 3; --mid: 3; --narrow: 3; --tiny: 1; }
+.ub-stat-row-items:has(.ub-stat:nth-child(5):last-child), [data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(6):last-child) { --wide: 5; --mid: 3; --narrow: 3; --tiny: 1; }
+.ub-stat-row-items:has(.ub-stat:nth-child(6):last-child), [data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(7):last-child) { --wide: 6; --mid: 3; --narrow: 3; --tiny: 2; }
+[data-lead] > .ub-stat-row-items:has(.ub-stat:nth-child(5):last-child) { --wide: 4; --mid: 4; --narrow: 2; --tiny: 2; }
+[data-lead] > .ub-stat-row-items { grid-template-columns: minmax(0, 2fr) repeat(var(--across), minmax(0, 1fr)); }
+.ub-stat-row .ub-stat { padding-inline: var(--space-4); border-inline-start: var(--border-width-hair) solid var(--color-rule); }
 /* small figures sit on the lead figure's baseline while they share a line */
 .ub-stat-row[data-lead] .ub-stat-figure { min-height: var(--text-2xl); }
-@media (max-width: 640px) {
-  .ub-stat-row[data-lead] .ub-stat[data-size="lg"] { flex-basis: 100%; }
+@container (max-width: 980px) {
+  .ub-stat-row-items { --across: var(--mid); }
+  [data-lead] > .ub-stat-row-items { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+  [data-lead] > .ub-stat-row-items .ub-stat[data-size="lg"] { grid-column: 1 / -1; }
   .ub-stat-row[data-lead] .ub-stat:not([data-size="lg"]) .ub-stat-figure { min-height: 0; }
 }
+@container (max-width: 640px) { .ub-stat-row-items { --across: var(--narrow); } }
+@container (max-width: 26em) { .ub-stat-row-items { --across: var(--tiny); } }
 
 
-/* tag: a static label (kind, status). chip: a filter you press. Both squared off by the look, never pills. */
+/* tag: a static label (kind, status). chip: a filter you press. Both squared off by the look, never pills.
+   A plain tag is a faint fill with no edge, because an edge round words is what a button has. */
 .ub-tag, .ub-chip {
   display: inline-flex; align-items: center; gap: var(--space-1);
   border: var(--border-width-hair) solid var(--color-rule);
@@ -83,14 +98,15 @@
   white-space: nowrap;
   background: transparent;
 }
-.ub-tag { padding: 0 var(--space-1-5); color: var(--color-ink-muted); vertical-align: baseline; }
+.ub-tag { padding: 0 var(--space-1-5); border-color: transparent; background: color-mix(in srgb, var(--color-ink) 9%, transparent); color: var(--color-ink-muted); vertical-align: baseline; }
 .ub-tag .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 .ub-tag[data-tone="accent"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .ub-tag[data-tone="ink"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-ground); }
-.ub-tag[data-tone="up"] { border-color: currentColor; color: var(--color-up); }
-.ub-tag[data-tone="down"] { border-color: currentColor; color: var(--color-down); }
-.ub-tag[data-tone="warn"] { border-color: currentColor; color: var(--color-warn); }
-.ub-chip { min-height: var(--size-control-sm); padding: 0 var(--space-2-5); gap: var(--space-1-5); border-color: var(--color-rule-strong); color: var(--color-ink); font-size: var(--text-control); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+.ub-tag:is([data-tone="up"], [data-tone="down"], [data-tone="warn"]) { background: color-mix(in srgb, currentColor 9%, transparent); }
+.ub-tag[data-tone="up"] { color: var(--color-up); }
+.ub-tag[data-tone="down"] { color: var(--color-down); }
+.ub-tag[data-tone="warn"] { color: var(--color-warn); }
+.ub-chip { min-height: var(--size-control-sm); padding: 0 var(--space-2-5); gap: var(--space-1-5); border-color: var(--color-control-edge); color: var(--color-ink); font-size: var(--text-control); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
 .ub-chip:hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
 .ub-chip:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])) { background: var(--color-selected); color: var(--color-on-selected); border-color: var(--color-selected); }
 .ub-chip:disabled { opacity: 0.45; cursor: not-allowed; }

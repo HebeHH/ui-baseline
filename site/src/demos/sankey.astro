@@ -23,7 +23,8 @@ const small = nodes.filter((n) => n.id === "budget" || n.parent === "budget" || 
 </Demo>
 
 <style>
-  .sankey-stage { height: calc(100dvh - var(--space-10)); }
+  /* what is above it (the site's bar and the page title) and the source line under it stay on the same screen */
+  .sankey-stage { height: calc(100dvh - var(--space-16) * 3.5); }
   .sankey-source { padding-block: var(--space-2) var(--space-10); }
   .sankey-small { height: calc(var(--space-16) * 8); }
   .sankey-narrow { max-width: calc(var(--popover-width) * 1.25); }

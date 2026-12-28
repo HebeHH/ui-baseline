@@ -25,7 +25,7 @@ interface Props {
 const { label, id: given, name, type = "text", hint, error, note, prefix, suffix, icon, size: given_size, numeric, class: cls, ...rest } = Astro.props;
 const id = given ?? (name ? `f-${name}` : label ? `f-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : undefined);
 const size = given_size === "md" ? undefined : given_size;
-const input = { type, id, name, "data-numeric": numeric ? "" : undefined, "aria-invalid": error ? ("true" as const) : undefined, "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined, ...rest };
+const input: Record<string, unknown> = { type, id, name, "data-numeric": numeric ? "" : undefined, "aria-invalid": error ? ("true" as const) : undefined, "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined, ...rest };
 const own = label ? undefined : cls, ownSize = label ? undefined : size;
 const joined = prefix || suffix;
 const Wrap = label ? Field : Fragment;

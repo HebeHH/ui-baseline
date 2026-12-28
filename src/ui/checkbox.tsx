@@ -1,11 +1,11 @@
 import "ui-baseline/css/form.css";
 import "ui-baseline/css/card.css";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { series } from "../lib/chart-theme.js";
 import type { Option } from "../lib/match.js";
-import { useValue, type ValueProps } from "../state/index.js";
-import { asOptions, Fieldset, useControl, type ControlProps } from "./field.js";
+import type { ValueProps } from "../state/index.js";
+import { asOptions, Fieldset, useControl, useFormValue, type ControlProps } from "./field.js";
 
 interface BoxProps { checked: boolean; mixed?: boolean; onChange: (on: boolean) => void; label: ReactNode; hint?: string; swatch?: number; className?: string; id?: string; name?: string; value?: string; disabled?: boolean; invalid?: boolean; describedBy?: string; required?: boolean }
 function Box({ checked, mixed, onChange, label, hint, swatch, className, invalid, describedBy, ...input }: BoxProps) {
@@ -29,8 +29,8 @@ export interface CheckboxProps extends Omit<ControlProps, "size" | "labelHidden"
 }
 /** One yes or no, sent with a form. For a setting that applies at once, use Switch. */
 export function Checkbox(props: CheckboxProps) {
-  const [on, set] = useValue(props, false);
   const c = useControl({ ...props, label: undefined, hint: undefined });
+  const [on, set] = useFormValue(c.id, props, false);
   return c.frame(<Box id={c.id} label={props.label} hint={props.hint} checked={on} mixed={props.indeterminate} onChange={set} name={props.name} disabled={props.disabled} required={props.required} invalid={!!props.error} describedBy={c.describedBy} className={props.error ? undefined : props.className} />);
 }
 
@@ -46,9 +46,10 @@ export interface CheckboxGroupProps extends ControlProps, ValueProps<string[]> {
 const NONE: string[] = [];
 /** Several from a short list, all in view. Above about eight, use MultiSelect. Values are in the order they were ticked. */
 export function CheckboxGroup(props: CheckboxGroupProps) {
-  const { label, labelHidden, hint, error, size, disabled, name, className, id, layout, all } = props;
+  const { label, labelHidden, hint, error, size, disabled, name, className, layout, all } = props;
+  const own = useId(), id = props.id ?? own;
   const options = asOptions<CheckOption>(props.options);
-  const [value, set] = useValue(props, NONE);
+  const [value, set] = useFormValue(id, props, NONE);
   const open = options.filter((o) => !o.disabled), every = open.every((o) => value.includes(o.value)), some = open.some((o) => value.includes(o.value));
   return (
     <Fieldset id={id} label={label} labelHidden={labelHidden} hint={hint} error={error} size={size === "md" ? undefined : size} disabled={disabled} className={className}>

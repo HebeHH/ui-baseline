@@ -16,9 +16,11 @@ const accentStyle = (accent?: string) => (accent ? ({ "--sheet-accent": accent }
 export interface SheetProps extends OpenProps {
   trigger?: TriggerProp;
   title: string;
-  /** A quiet line under the title; left out when it repeats it. */
+  /** A quiet word or two beside the title; left out when it repeats it. */
   kind?: string;
   description?: string;
+  /** Small icon buttons beside the close button. In .astro, slot="actions". */
+  actions?: ReactNode;
   path?: PathStep[];
   /** On phones every sheet comes from the bottom. */
   side?: "right" | "left" | "bottom";
@@ -33,14 +35,14 @@ export interface SheetProps extends OpenProps {
   className?: string;
 }
 /** A modal side panel for filters and longer forms: <Sheet client:visible trigger="Filters" title="Filters">…</Sheet>. */
-export function Sheet({ trigger, title, kind, description, path, side = "right", size = "md", swipe, accent, children, footer, closeLabel, className, ...state }: SheetProps) {
+export function Sheet({ trigger, title, kind, description, actions, path, side = "right", size = "md", swipe, accent, children, footer, closeLabel, className, ...state }: SheetProps) {
   const [open, setOpen] = useOpen(state);
   const from = useRef<HTMLButtonElement>(null);
   const button = trigger && triggerElement(trigger);
   const Part = swipe ? Swipe : Base;
   const inner = (
     <>
-      <OverlayHead title={title} kind={kind} description={description} path={path} as={{ Title: Part.Title, Description: Part.Description }} close={closeButton(Part.Close, closeLabel)} />
+      <OverlayHead title={title} kind={kind} description={description} path={path} actions={actions} as={{ Title: Part.Title, Description: Part.Description }} close={closeButton(Part.Close, closeLabel)} />
       <OverlayBody>{children}</OverlayBody>
       {footer != null && <OverlayFoot>{footer}</OverlayFoot>}
     </>
@@ -94,6 +96,8 @@ export interface DockedSheetProps extends Partial<DockedItem>, ValueProps<Docked
    * content in as <div data-item="health">…</div>; only the open one shows.
    */
   children?: ReactNode | ((open: string) => ReactNode);
+  /** Small icon buttons beside the close button, such as a download. They cost no height, unlike a footer. In .astro, slot="actions". */
+  actions?: ReactNode;
   footer?: ReactNode;
   /** Keep it open when the page is clicked. × and Escape still close it. */
   stay?: boolean;
@@ -110,11 +114,15 @@ const DRAG = 5; // a pan ends in a click too; this far apart it isn't one
  * Put both in <div class="ub-docked">. Give the island client:load or
  * client:idle: it starts hidden, so client:visible would never wake it.
  */
-export function DockedSheet({ items, path, title, kind, accent, children, footer, stay, closeLabel = "Close panel", className, ...value }: DockedSheetProps) {
+export function DockedSheet({ items, path, title, kind, accent, children, actions, footer, stay, closeLabel = "Close panel", className, ...value }: DockedSheetProps) {
   const [current, set] = useValue<DockedValue>(value, null);
   const key = current === true ? "open" : current || null;
   const item: DockedItem | undefined = (key != null && items?.[key]) || (title != null ? { path, title, kind, accent } : undefined);
   const shown = key != null && (item != null || items == null);
+  // while it slides out, it still shows what it held
+  const now = { key, item, children, actions, footer }, kept = useRef(now);
+  if (shown) kept.current = now;
+  const view = kept.current;
 
   const aside = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), body = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | SVGElement | null>(null);
@@ -141,8 +149,8 @@ export function DockedSheet({ items, path, title, kind, accent, children, footer
   // content written in an .astro page holds every item; show the open one, from its top
   useLayoutEffect(() => {
     const box = body.current;
-    if (!box) return;
-    box.querySelectorAll<HTMLElement>(":scope > [data-item], :scope > astro-slot > [data-item]").forEach((el) => { el.hidden = el.dataset.item !== key; });
+    if (!box || key == null) return;
+    box.querySelectorAll<HTMLElement>(":scope > .ub-overlay-stack > [data-item], :scope > .ub-overlay-stack > astro-slot > [data-item]").forEach((el) => { el.hidden = el.dataset.item !== key; });
     box.scrollTop = 0;
   }, [key]);
 
@@ -174,11 +182,11 @@ export function DockedSheet({ items, path, title, kind, accent, children, footer
   }, [shown, key, stay]);
 
   return (
-    <aside ref={aside} className={cx("ub-sheet", className)} data-docked="" hidden={!shown} style={accentStyle(item?.accent)} aria-labelledby={titleId} {...closers(() => set(null))}>
-      <OverlayHead title={item?.title ?? ""} kind={item?.kind} path={item?.path} onStep={set} titleId={titleId} titleRef={heading}
-        close={<IconButton icon="close" label={closeLabel} size="sm" className="ub-overlay-close" onClick={() => set(null)} />} />
-      <OverlayBody ref={body}>{typeof children === "function" ? key != null && children(key) : children}</OverlayBody>
-      {footer != null && <OverlayFoot>{footer}</OverlayFoot>}
+    <aside ref={aside} className={cx("ub-sheet", className)} data-docked="" hidden={!shown} inert={!shown} style={accentStyle(view.item?.accent)} aria-labelledby={titleId} {...closers(() => set(null))}>
+      <OverlayHead title={view.item?.title ?? ""} kind={view.item?.kind} path={view.item?.path} onStep={set} titleId={titleId} titleRef={heading} actions={view.actions}
+        close={<IconButton icon="close" label={closeLabel} size="sm" onClick={() => set(null)} />} />
+      <OverlayBody ref={body}>{typeof view.children === "function" ? view.key != null && view.children(view.key) : view.children}</OverlayBody>
+      {view.footer != null && <OverlayFoot>{view.footer}</OverlayFoot>}
     </aside>
   );
 }

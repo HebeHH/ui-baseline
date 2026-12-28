@@ -2,6 +2,7 @@
 // A table that only needs reading. No JavaScript. To sort and filter, ui/data-table takes the same columns and rows.
 import "ui-baseline/css/table.css";
 import { formatter, number, type FormatSpec } from "../lib/format";
+import { foldLine, narrowPlan, type Narrow } from "../lib/table-columns";
 type Value = string | number | boolean | null | undefined;
 interface Column {
   key: string;
@@ -11,8 +12,11 @@ interface Column {
   format?: FormatSpec;
   /** {value} is this cell and {any-key} another field of the row. */
   href?: string;
+  /** A bar beside each number, against the biggest in the column. */
   bar?: boolean;
   total?: boolean;
+  /** When the table is narrow: "keep" the column, "fold" it into a line under the first one, or "hide" it. Default: the first column and two of figures stay, the rest fold. */
+  narrow?: Narrow;
 }
 interface Props {
   columns: Column[];
@@ -20,12 +24,14 @@ interface Props {
   caption: string;
   /** Show the caption above the table; otherwise it is only read aloud. */
   captionShown?: boolean;
+  /** What the last line adds up, when that isn't everything: "Total of these 8". Default "Total". */
+  totalLabel?: string;
   density?: "compact";
   /** Scroll inside this height, e.g. "50vh", with the header held in place. */
   height?: string;
   class?: string;
 }
-const { columns: given, rows, caption, captionShown, density, height, class: cls } = Astro.props;
+const { columns: given, rows, caption, captionShown, totalLabel = "Total", density, height, class: cls } = Astro.props;
 const text = (v: Value) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? ""));
 const columns = given.map((c) => {
   const values = rows.map((r) => r[c.key]).filter((v) => v !== null && v !== undefined && v !== "");
@@ -35,15 +41,19 @@ const columns = given.map((c) => {
   const write = (v: Value) => (v === null || v === undefined || v === "" ? "–" : isNumber ? fmt(Number(v)) : text(v));
   return { ...c, isNumber, write, max: isNumber ? Math.max(0, ...values.map((v) => Math.abs(Number(v)))) : 0 };
 });
+const narrow = narrowPlan(columns);
+const cell = (c: (typeof columns)[number], i: number) => ({ "data-num": c.isNumber ? "" : undefined, "data-bar": c.bar && c.max > 0 ? "" : undefined, "data-narrow": narrow[i] === "keep" ? undefined : narrow[i] });
+const folded = columns.filter((_, i) => narrow[i] === "fold");
+const under = (row: Record<string, Value>) => foldLine(folded.map((c) => ({ label: c.label, isNumber: c.isNumber, text: c.write(row[c.key]) }))) || undefined;
 const link = (href: string, row: Record<string, Value>, v: Value) => href.replace(/\{([\w-]+)\}/g, (_, k) => encodeURIComponent(text(k === "value" ? v : row[k])));
 ---
 <div class:list={["ub-table-wrap", cls]} data-density={density} data-scroll={height ? "box" : undefined} style={height ? `--table-height: ${height}` : undefined} role="region" aria-label={caption} tabindex="0">
   <table class="ub-table" data-sticky-head={height ? "" : undefined}>
     <caption class:list={[!captionShown && "ub-sr-only"]}>{caption}</caption>
-    <thead><tr>{columns.map((c) => <th scope="col" data-num={c.isNumber ? "" : undefined}>{c.label}</th>)}</tr></thead>
+    <thead><tr>{columns.map((c, i) => <th scope="col" {...cell(c, i)}>{c.label}</th>)}</tr></thead>
     <tbody>
-      {rows.map((row) => <tr>{columns.map((c) => <td data-num={c.isNumber ? "" : undefined} data-bar={c.bar ? "" : undefined}>{c.href && row[c.key] != null ? <a href={link(c.href, row, row[c.key])}>{c.write(row[c.key])}</a> : c.write(row[c.key])}{c.bar && c.max > 0 && <span class="ub-bar" aria-hidden="true"><span style={`--share: ${(Math.abs(Number(row[c.key] ?? 0)) / c.max) * 100}%`} /></span>}</td>)}</tr>)}
+      {rows.map((row) => <tr>{columns.map((c, i) => <td {...cell(c, i)} data-fold={i === 0 ? under(row) : undefined}>{c.href && row[c.key] != null ? <a href={link(c.href, row, row[c.key])}>{c.write(row[c.key])}</a> : c.write(row[c.key])}{c.bar && c.max > 0 && <span class="ub-bar" aria-hidden="true"><span style={`--share: ${(Math.abs(Number(row[c.key] ?? 0)) / c.max) * 100}%`} /></span>}</td>)}</tr>)}
     </tbody>
-    {columns.some((c) => c.total) && <tfoot><tr>{columns.map((c, i) => <td data-num={c.isNumber ? "" : undefined}>{c.total ? c.write(rows.reduce((n, r) => n + (Number(r[c.key]) || 0), 0)) : i === 0 ? "Total" : ""}</td>)}</tr></tfoot>}
+    {columns.some((c) => c.total) && <tfoot><tr>{columns.map((c, i) => <td {...cell(c, i)}>{c.total ? c.write(rows.reduce((n, r) => n + (Number(r[c.key]) || 0), 0)) : i === 0 ? totalLabel : ""}</td>)}</tr></tfoot>}
   </table>
 </div>

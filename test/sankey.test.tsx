@@ -5,7 +5,7 @@ import { useState } from "react";
 import { budgetFormat, budgetNodes, budgetOpen, budgetTitles, ministryFilter, revenueTotal, spendingTotal, surplus, transfersTotal } from "../site/src/data/budget-tree.js";
 import { Sankey, type SankeyProps } from "../src/charts/sankey.js";
 import { SankeyExplorer } from "../src/charts/sankey-explorer.js";
-import { METRICS, buildTree, closeBranch, estimate, kindLine, layoutBranch, layoutSankey, nextLevel, openBranch, openToDepth, placeLabels, reveal, trace, type SankeyLayout } from "../src/charts/sankey-layout.js";
+import { METRICS, buildTree, closeBranch, estimate, kindLine, layoutBranch, layoutSankey, nextLevel, openBranch, openToDepth, placeLabels, reveal, tailRoom, trace, type SankeyLayout } from "../src/charts/sankey-layout.js";
 import { formatter } from "../src/lib/format.js";
 import { getShared, setShared } from "../src/state/index.js";
 
@@ -75,6 +75,21 @@ describe("layout", () => {
     expect(programmes.reduce((a, b) => a + (b.fold?.count ?? 1), 0)).toBe([...tree.byId.values()].filter((n) => n.depth === 3).length);
     expect(layoutSankey(tree, { width: 1400, height: 700, open: deep, mode: "zoom" }).boxes.some((b) => b.fold)).toBe(false);
   });
+  it("wraps a long name into the space beside it before cutting it, and drops the figure first", () => {
+    const l = layoutSankey(tree, { width: 1000, height: 700, open: budgetOpen });
+    const labels = placeLabels(l, { format: money, width: l.width, height: l.height });
+    expect(labels.filter((x) => x.lines.some((n) => n.parts.some((p) => p.text.endsWith("…")))).map((x) => x.box.label)).toEqual([]);
+    const text = (name: string) => labels.find((x) => x.box.label === name)!.lines.map((n) => n.parts.map((p) => p.text).join(" ")).join(" | ");
+    expect(text("Digital Development and Information")).toMatch(/Digital Development.* \| /);
+  });
+  it("gives the last column the free width to its right", () => {
+    const l = layoutSankey(tree, { width: 1100, height: 700, open: deep, mode: "zoom" }), tail = tailRoom(l, { format: money, width: 1100 });
+    const s = 700 / l.height, sx = Math.min(1, (1100 - tail) / l.columns.at(-1)!.x);
+    const last = placeLabels(l, { format: money, width: 1100, height: 700, view: { s, sx, tx: 0, ty: 0 } }).filter((x) => x.box.col === 3);
+    expect(last.length).toBeGreaterThan(15);
+    for (const x of last) expect(x.room).toBeGreaterThan(250);
+    expect(last.filter((x) => x.lines.some((n) => n.parts.some((p) => p.text.endsWith("…")))).length).toBeLessThan(3);
+  });
   it("never folds away the selected box, and opens a fold in place", () => {
     const small = "sp:K-1", l = layoutSankey(tree, { width: 1400, height: 700, open: deep, keep: small });
     expect(l.boxes.some((b) => b.id === small)).toBe(true);
@@ -89,8 +104,8 @@ describe("layout", () => {
   });
   it("leaves columns out rather than squeezing them, and can move along", () => {
     const l = layoutSankey(tree, { width: 700, height: 600, open: budgetOpen });
-    expect([l.columns.length, l.moreLeft, l.moreRight]).toEqual([4, 1, 0]);
-    expect(layoutSankey(tree, { width: 700, height: 600, open: budgetOpen, start: -2 }).moreRight).toBe(1);
+    expect([l.columns.length, l.moreLeft, l.moreRight]).toEqual([3, 2, 0]);
+    expect(layoutSankey(tree, { width: 700, height: 600, open: budgetOpen, start: -2 }).moreRight).toBe(2);
   });
   it("traces a box's own path, not everything the hub touches", () => {
     const on = trace(layoutSankey(tree, { width: 1400, height: 700, open: budgetOpen }), "sec:economic");
@@ -195,6 +210,26 @@ describe("Sankey", () => {
     fireEvent.click(zoom.getByRole("button", { name: /Zoom in/ })); expect(level()).toBe(140);
     fireEvent.keyDown(box(/^Budget 2026/), { key: "0" }); expect(level()).toBeLessThan(100);
     expect(zoom.getByRole("button", { name: /Zoom out/ })).toHaveProperty("disabled", true);
+  });
+  it("fills the width when all of it shows, and starts on whole columns beside a picked box", () => {
+    const { container, unmount } = chart({ mode: "zoom", defaultOpen: deep, width: 1100 });
+    fireEvent.click(screen.getByRole("button", { name: /Show everything/ }));
+    const at = (id: string) => { const m = /translate\((\S+) \S+\) scale\((\S+)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!; return Number(m[1]) + Number(m[2]) * Number(container.querySelector(`[data-box="${id}"] .ub-sankey-bar`)!.getAttribute("x")); };
+    const leaf = [...tree.byId.values()].find((n) => n.depth === 3)!.id, source = [...tree.byId.values()].find((n) => n.side === "in" && n.depth === 2)!.id;
+    expect(at(source)).toBeLessThan(40); expect(at(leaf)).toBeGreaterThan(700);
+    unmount();
+  });
+  it("draws no fan beside a fold, whose count would read as a negative number", () => {
+    const { container } = chart({ defaultOpen: deep });
+    expect(container.querySelectorAll('.ub-sankey-node[data-tone="fold"]').length).toBeGreaterThan(0);
+    expect(container.querySelector('.ub-sankey-node[data-tone="fold"] .ub-sankey-fan')).toBeNull();
+    expect(container.querySelector(".ub-sankey-node:not([data-tone=fold]) .ub-sankey-fan") ?? chart({ defaultOpen: budgetOpen }).container.querySelector(".ub-sankey-fan")).not.toBeNull();
+  });
+  it("a filter quiets what it leaves out, but not the way to what it shows", () => {
+    const { container } = chart({ defaultOpen: budgetOpen, only: { from: ministryFilter.options.flatMap((o) => o.ids), show: ["sp:h-O"] } });
+    const dim = [...container.querySelectorAll<SVGElement>(".ub-sankey-node[data-dim]")].map((g) => g.dataset.box);
+    expect(dim).toEqual(expect.arrayContaining(["sec:security", "sec:economic", "tr:t", "surplus"]));
+    for (const id of ["budget", "sec:social", "sp:h-O", "rv:operating"]) expect(dim).not.toContain(id);
   });
   it("drags without selecting", () => {
     const { container } = chart({ mode: "zoom", defaultOpen: deep });

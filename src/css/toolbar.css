@@ -12,12 +12,14 @@
   </div>
 
   Put a component (multiselect, combobox) inside a group, never on the group
-  itself: the group is the flex row, the component fills its share of it.
+  itself: the group is the flex row, the component fills it. The group carries
+  the least width, so a control can never spill over the one beside it.
 */
 .ub-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .ub-toolbar-group { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0; }
+.ub-toolbar-group:has(.ub-ms, .ub-cb) { flex: 0 1 calc(var(--space-16) * 3); min-width: min(100%, calc(var(--space-16) * 2.25)); }
 .ub-toolbar-group[data-grow] { flex: 1 1 calc(var(--space-16) * 4); max-width: calc(var(--space-16) * 6); }
-.ub-toolbar-group :is(.ub-ms, .ub-cb) { flex: 1 1 auto; min-width: calc(var(--space-16) * 3); }
+.ub-toolbar-group :is(.ub-ms, .ub-cb) { flex: 1 1 0; min-width: 0; }
 .ub-toolbar-label { flex: none; font: var(--font-weight-label) var(--text-2xs) / var(--leading-none) var(--font-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-ink-muted); white-space: nowrap; }
 .ub-toolbar-sep { align-self: stretch; width: 0; border-left: var(--border-width-hair) solid var(--color-rule); }
 .ub-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-left: auto; }

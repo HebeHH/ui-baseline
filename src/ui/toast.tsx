@@ -44,9 +44,9 @@ toast.close = (id: string) => send({ id, close: true });
 
 const ICONS: Record<ToastTone, IconName> = { info: "info", success: "success", warning: "warning", error: "error" };
 
-export interface ToasterProps { position?: "bottom-end" | "bottom" | "top"; /** How many show at once. */ limit?: number; timeout?: number }
+export interface ToasterProps { /** Bottom left unless you say. It moves out of the way of an open sheet's buttons by itself. */ position?: "bottom-start" | "bottom-end" | "bottom" | "top"; /** How many show at once. */ limit?: number; timeout?: number }
 /** Put one on the page, with client:idle. It draws every toast. */
-export function Toaster({ position = "bottom-end", limit = 3, timeout = 5000 }: ToasterProps) {
+export function Toaster({ position = "bottom-start", limit = 3, timeout = 5000 }: ToasterProps) {
   const [manager] = useState(() => Base.createToastManager<{ action?: ToastOptions["action"] }>());
   useEffect(() => onShared<Message[]>(QUEUE, (queue) => {
     if (!queue?.length) return;
@@ -69,7 +69,7 @@ function Toasts() {
     const action = t.data?.action;
     const done = () => { applyShared(action?.set); action?.onClick?.(); close(t.id); };
     return (
-      <Base.Root key={t.id} toast={t} className="ub-toast" swipeDirection={["right", "down"]}>
+      <Base.Root key={t.id} toast={t} className="ub-toast" swipeDirection={["left", "right", "down"]}>
         <Base.Content className="ub-toast-content">
           <Icon name={ICONS[(t.type as ToastTone) ?? "info"] ?? "info"} />
           <div className="ub-toast-text">

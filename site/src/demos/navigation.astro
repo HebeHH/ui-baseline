@@ -110,7 +110,7 @@ const side = [
 <Demo title="Sidebar" from="ui/sidebar"><Fragment slot="note">A tool's own navigation. Fold it to icons; it remembers. On small screens it is a bar with a button.</Fragment>
   <div class="ub-with-sidebar" style="border: var(--border-width-hair) solid var(--color-rule-strong)">
     <Sidebar client:load title="Budget explorer" groups={side} currentHref={at} bind="demo.folded" persist="local"><p slot="footer">S$ billions, FY2026/27</p></Sidebar>
-    <div style="padding: var(--space-4)">
+    <div style="display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4)">
       <Breadcrumb items={[{ label: "Singapore", href: "#sg" }, { label: "FY2026/27", href: "#fy" }, { label: "Spending" }]} />
       <BarList items={bars(ministries.slice(0, 7), 0)} format={FMT} total={total} label="Largest ministries" />
     </div>
@@ -123,7 +123,7 @@ const side = [
   <Pager prev={{ href: "#p1", title: "Where the money comes from", label: "Chapter 1" }} next={{ href: "#p3", title: "Who gets the special transfers", label: "Chapter 3" }} />
 </Demo>
 
-<Demo title="On this page, and scroll area" from="astro/Toc.astro · astro/ScrollArea.astro"><Fragment slot="note">The list marks the section being read. The box shows a line at any edge that hides more.</Fragment>
+<Demo title="On this page, and scroll area" from="astro/Toc.astro · astro/ScrollArea.astro"><Fragment slot="note">The list marks the section being read. The box fades out, with a line, at any edge that hides more.</Fragment>
   <div class="ub-cols-2">
     <Toc headings={[{ slug: "navigation-menu", text: "Navigation menu", depth: 2 }, { slug: "tabs", text: "Tabs", depth: 2 }, { slug: "accordion", text: "Accordion", depth: 3 }, { slug: "carousel", text: "Carousel", depth: 2 }, { slug: "sidebar", text: "Sidebar", depth: 2 }, { slug: "on-this-page-and-scroll-area", text: "On this page, and scroll area", depth: 2 }]} />
     <ScrollArea label="All ministries" size="sm" pad><BarList items={bars(ministries, 0)} format={FMT} total={total} label="All ministries" /></ScrollArea>

@@ -10,6 +10,10 @@
   outside and focus return come from the browser, and it works with JavaScript off.
 */
 .ub-masthead { position: relative; z-index: var(--z-sticky); }
+/* anything else that sticks (table heads, rails, a scrolly's graphic) stops under it */
+.ub-masthead[data-sticky] { position: sticky; top: 0; }
+:root:has(.ub-masthead[data-sticky]) { --sticky-top: var(--size-control-lg); scroll-padding-top: var(--sticky-top); }
+:root:has(.ub-masthead[data-sticky][data-variant="compact"]) { --sticky-top: var(--size-control); }
 .ub-masthead-row { display: flex; align-items: center; gap: var(--space-1) var(--space-6); min-height: var(--size-control-lg); }
 .ub-brand { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--size-control); color: inherit; text-decoration: none; font: var(--font-weight-display) var(--text-md) / var(--leading-none) var(--font-display); letter-spacing: var(--tracking-display); white-space: nowrap; }
 .ub-brand-mark { width: var(--space-3); height: var(--space-3); background: var(--color-masthead-mark); flex: none; }

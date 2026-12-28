@@ -30,6 +30,13 @@ export interface BarChartProps extends ChartProps {
   height?: number;
   /** Thickness of a horizontal bar, in px. */
   barSize?: number;
+  /**
+   * Horizontal only: room for the names, in px, instead of what the longest one needs. Two charts with the same
+   * `labelWidth`, `domain` and width then draw a million at the same length.
+   */
+  labelWidth?: number;
+  /** The figures are changes: gains get a "+". */
+  signed?: boolean;
   /** Fixes the scale, so several charts can share one. It always includes 0. */
   domain?: [number, number];
   compact?: boolean;
@@ -41,7 +48,7 @@ interface Bar { name: string; group: string; parts: Part[]; total: number; hi: n
 export function BarChart(props: BarChartProps) {
   const { data, label, value, series, layout = "stacked", colorBy, orientation = "horizontal", limit, format, domain, colors } = props;
   const sort = props.sort ?? (orientation === "horizontal" ? "desc" : "none");
-  const fmt = formatter(format);
+  const plain = formatter(format), fmt = props.signed ? (v: number) => (v > 0 ? `+${plain(v)}` : plain(v)) : plain;
   const kinds = distinct(data, series ?? colorBy);
   const { shown, hidden, setHidden } = useShown(props, kinds);
   const pick = useSelection(props, [...new Set([...kinds.filter(Boolean), ...distinct(data, label)])]);
@@ -62,7 +69,9 @@ export function BarChart(props: BarChartProps) {
   const lo = Math.min(0, ...bars.map((b) => b.lo), ...(domain ?? [])), hi = Math.max(0, ...bars.map((b) => b.hi), ...(domain ?? [])) || (lo < 0 ? 0 : 1);
 
   const on = (b: Bar, p: Part) => pick.on(b.name, p.s, b.group);
-  const paint = (b: Bar, p: Part) => (on(b, p) ? (series ? color(p.s) : colorBy ? (b.group ? color(b.group) : CONTEXT) : painter([""], undefined, "fill")("")) : CONTEXT);
+  // with one colour to give, a chart that goes both ways says which way
+  const ways = lo < 0 && hi > 0;
+  const paint = (b: Bar, p: Part) => (on(b, p) ? (series ? color(p.s) : colorBy ? (b.group ? color(b.group) : CONTEXT) : ways && p.v < 0 ? "var(--color-diverge-neg)" : ways ? "var(--color-diverge-pos)" : painter([""], undefined, "fill")("")) : CONTEXT);
   const split = !!series && kinds.length > 1;
   const shared: Shared = {
     props, bars, lo, hi, fmt, paint, on, split, grouped: split && layout === "grouped",
@@ -107,13 +116,16 @@ interface Shared {
   tip: (b: Bar) => TipContent; select?: (i: number) => void; name: string; summary: string;
 }
 
+/** From the end of a bar to its figure. */
+const GAP = 6;
+
 /* ---------- names down the side ---------- */
 
 /** Rows with names: beside the bars where there is room, above them on a phone. Shared with the dot plot. */
-export function rowLayout(names: string[], kind: "narrow" | "wide", thick: number, left: number): { ml: number; lines: string[][]; tops: number[]; marks: number[]; heights: number[]; height: number } {
-  const COL = 180;
+export function rowLayout(names: string[], kind: "narrow" | "wide", thick: number, left: number, labelWidth?: number): { ml: number; lines: string[][]; tops: number[]; marks: number[]; heights: number[]; height: number } {
+  const COL = labelWidth ?? 180;
   const lines = names.map((n) => (kind === "narrow" ? clip(n, TIERS[0], 1) : clip(n, COL, 2)));
-  const ml = Math.ceil(left + (kind === "narrow" ? 0 : Math.max(0, ...lines.flat().map((l) => textWidth(l))) + 10));
+  const ml = Math.ceil(left + (kind === "narrow" ? 0 : (labelWidth ?? Math.max(0, ...lines.flat().map((l) => textWidth(l)))) + 10));
   const tops: number[] = [], marks: number[] = [], heights: number[] = [];
   let y = 0;
   for (const l of lines) {
@@ -130,8 +142,8 @@ function Rows({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, select
   const k = grouped ? bars[0]?.parts.length ?? 1 : 1;
   const thick = grouped ? k * (size + 1) - 1 : size;
   const F = (v: number) => (v - lo) / (hi - lo);
-  const room = (neg: boolean) => (show === "none" ? 0 : Math.ceil(Math.max(0, ...bars.flatMap((b) => (grouped ? b.parts.map((p) => p.v) : [b.total])).filter((v) => (neg ? v < 0 : v >= 0)).map((v) => textWidth(fmt(v), { face: "data" }) + 6))));
-  const { ml, lines, tops, marks, heights, height } = rowLayout(bars.map((b) => b.name), kind, thick, lo < 0 ? room(true) : 0);
+  const room = (neg: boolean) => (show === "none" ? 0 : Math.ceil(Math.max(0, ...bars.flatMap((b) => (grouped ? b.parts.map((p) => p.v) : [b.total])).concat(props.domain ?? []).filter((v) => (neg ? v < 0 : v >= 0)).map((v) => textWidth(fmt(v), { face: "data" }) + GAP + 1))));
+  const { ml, lines, tops, marks, heights, height } = rowLayout(bars.map((b) => b.name), kind, thick, lo < 0 ? room(true) : 0, props.labelWidth);
   const mr = Math.max(2, room(false));
   const barY = (i: number, j: number) => px(marks[i]! - thick / 2 + (grouped ? j * (size + 1) : 0));
   return (
@@ -147,8 +159,8 @@ function Rows({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, select
                 {b.parts.map((p, j) => p.v !== 0 && (
                   <rect key={p.s} className="ub-bar" data-quiet={on(b, p) ? undefined : ""} x={pct(F(Math.min(p.a, p.b)))} width={pct(Math.abs(p.b - p.a) / (hi - lo))} y={barY(i, j)} height={size} style={{ fill: paint(b, p) }} />
                 ))}
-                {show !== "none" && grouped && b.parts.map((p, j) => <Label key={p.s} className="ub-value" f={F(p.v)} dx={p.v < 0 ? -5 : 5} anchor={p.v < 0 ? "end" : "start"} y={barY(i, j) + size / 2} lines={[fmt(p.v)]} quiet={!on(b, p)} />)}
-                {show === "beside" && !grouped && <Label className="ub-value" f={F(b.total < 0 ? b.lo : b.hi)} dx={b.total < 0 ? -5 : 5} anchor={b.total < 0 ? "end" : "start"} y={marks[i]!} lines={[fmt(b.total)]} quiet={!lit} />}
+                {show !== "none" && grouped && b.parts.map((p, j) => <Label key={p.s} className="ub-value" f={F(p.v)} dx={p.v < 0 ? -GAP : GAP} anchor={p.v < 0 ? "end" : "start"} y={barY(i, j) + size / 2} lines={[fmt(p.v)]} quiet={!on(b, p)} />)}
+                {show === "beside" && !grouped && <Label className="ub-value" f={F(b.total < 0 ? b.lo : b.hi)} dx={b.total < 0 ? -GAP : GAP} anchor={b.total < 0 ? "end" : "start"} y={marks[i]!} lines={[fmt(b.total)]} quiet={!lit} />}
               </g>
             );
           })}
@@ -156,13 +168,14 @@ function Rows({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, select
             <Tiers plan={(w) => bars.map((b) => textWidth(fmt(b.total), { face: "data" }) + 12 <= (Math.abs(b.total) / (hi - lo)) * w)}>
               {(fits) => bars.map((b, i) => {
                 const neg = b.total < 0, inside = fits[i]!, lit = on(b, b.parts[0]!);
-                return <Label key={b.name} className="ub-value" onFill={inside && lit} quiet={!inside && !lit} f={F(b.total)} dx={(inside ? -5 : 5) * (neg ? -1 : 1)} anchor={inside === neg ? "start" : "end"} y={marks[i]!} lines={[fmt(b.total)]} />;
+                return <Label key={b.name} className="ub-value" onFill={inside && lit} quiet={!inside && !lit} f={F(b.total)} dx={(inside ? -GAP : GAP) * (neg ? -1 : 1)} anchor={inside === neg ? "start" : "end"} y={marks[i]!} lines={[fmt(b.total)]} />;
               })}
             </Tiers>
           )}
           {split && !grouped && show === "inside" && <PartValues bars={bars} fmt={fmt} on={on} span={hi - lo} at={(p) => F((p.a + p.b) / 2)} y={(i) => marks[i]!} />}
-          {split && !grouped && show === "inside" && bars.map((b, i) => <Label key={b.name} className="ub-value" f={F(b.hi)} dx={5} y={marks[i]!} lines={[fmt(b.total)]} />)}
-          <line className="ub-baseline" x1={pct(F(0))} x2={pct(F(0))} y1={0} y2={Math.ceil(height)} />
+          {split && !grouped && show === "inside" && bars.map((b, i) => <Label key={b.name} className="ub-value" f={F(b.hi)} dx={GAP} y={marks[i]!} lines={[fmt(b.total)]} />)}
+          {/* names above the bars start where the bars do, so there the line is only as tall as each bar */}
+          {(kind === "narrow" ? marks.map((m) => [m - thick / 2 - 2, m + thick / 2 + 2] as const) : [[0, Math.ceil(height)] as const]).map(([y1, y2]) => <line key={y1} className="ub-baseline" x1={pct(F(0))} x2={pct(F(0))} y1={px(y1)} y2={px(y2)} />)}
         </>
       )}
     </Canvas>
@@ -180,6 +193,9 @@ function PartValues({ bars, fmt, on, span, at, y }: { bars: Bar[]; fmt: (v: numb
 
 /* ---------- names along the bottom ---------- */
 
+/** Widest a column gets, in px. */
+const MOST = 48;
+
 function Columns({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, select, name, summary }: Shared) {
   const { format, compact, height = 280 } = props;
   const H = useContext(ExpandedHeight) ?? height;
@@ -192,10 +208,12 @@ function Columns({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, sel
   const ends = bars.flatMap((b) => (grouped ? b.parts.map((p) => p.v) : [b.total]));
   const slots = grouped ? n * (bars[0]?.parts.length ?? 1) / inner : n;
   const direct = props.values !== "none" && !compact && ends.every((v) => textWidth(fmt(v), { face: "data" }) + 4 <= (TIERS[0] - 4) / slots);
-  const top = direct ? 18 : 8;
+  // where they don't, the axis stays and the figures still show wherever the chart is wide enough for them
+  const some = props.values !== "none" && !compact, widest = Math.max(0, ...ends.map((v) => textWidth(fmt(v), { face: "data" }))) + 4;
+  const top = some ? 18 : 8;
   if (!props.domain && !direct) scale.nice(tickCount);
   const ticks = scale.ticks(tickCount), tickText = ticksFor(ticks, format);
-  scale.range([H - bottom - (direct && lo < 0 ? 16 : 0), top]);
+  scale.range([H - bottom - (some && lo < 0 ? 16 : 0), top]);
   const names = bars.map((b, i) => ({ f: (i + 0.5) * band, label: b.name }));
   // every name, wrapped, when they all fit; otherwise as many as fit on one line
   const plan = (w: number): { lines?: string[][]; at?: number[] } => {
@@ -203,6 +221,12 @@ function Columns({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, sel
     return lines.every((l) => l !== null) ? { lines } : { at: thin(names, w) };
   };
   const k = bars[0]?.parts.length ?? 1;
+  // a few columns on a wide page stay columns, not blocks: past this the space goes between them
+  const cap = grouped ? Math.max(MOST, widest) : MOST, each = grouped ? k : 1;
+  const shape = (w: number) => {
+    const take = Math.min(inner, (cap * each) / (band * w));
+    return { take: Number(take.toFixed(4)), figures: some && (direct || widest <= (grouped ? (band * take * w) / k : band * w)) };
+  };
   const first = textWidth(bars[0]?.name ?? "", { size: TICK }) / 2, last = textWidth(bars.at(-1)?.name ?? "", { size: TICK }) / 2;
   const slack = (half: number) => Math.max(2, Math.min(40, Math.ceil(half - (band * 200) / 2)));
   return (
@@ -211,18 +235,20 @@ function Columns({ props, bars, lo, hi, fmt, paint, on, split, grouped, tip, sel
       {(active) => (
         <>
           {!direct && <YAxis ticks={ticks} labels={tickText} y={scale} />}
-          {bars.map((b, i) => (
-            <g key={b.name} data-active={active === i ? "" : undefined}>
-              {b.parts.map((p, j) => {
-                const w = (band * inner) / (grouped ? k : 1), y0 = scale(p.a), y1 = scale(p.b);
-                const f = i * band + (band * (1 - inner)) / 2 + (grouped ? j * w : 0);
-                return p.v !== 0 && <rect key={p.s} className="ub-bar" data-quiet={on(b, p) ? undefined : ""} x={pct(f)} width={pct(w)} y={px(Math.min(y0, y1))} height={px(Math.abs(y0 - y1))} style={{ fill: paint(b, p) }} />;
-              })}
-              {direct && (grouped ? b.parts : [{ s: "", v: b.total, a: 0, b: b.total < 0 ? b.lo : b.hi }]).map((p, j) => (
-                <Label key={p.s} className="ub-value" anchor="middle" f={(i + 0.5) * band + (grouped ? (j - (k - 1) / 2) * ((band * inner) / k) : 0)} y={px(scale(p.b) + (p.v < 0 ? 9 : -9))} lines={[fmt(p.v)]} quiet={!b.parts.some((q) => on(b, q))} />
-              ))}
-            </g>
-          ))}
+          <Tiers plan={shape}>
+            {({ take, figures }) => bars.map((b, i) => (
+              <g key={b.name} data-active={active === i ? "" : undefined}>
+                {b.parts.map((p, j) => {
+                  const w = (band * take) / each, y0 = scale(p.a), y1 = scale(p.b);
+                  const f = i * band + (band * (1 - take)) / 2 + (grouped ? j * w : 0);
+                  return p.v !== 0 && <rect key={p.s} className="ub-bar" data-quiet={on(b, p) ? undefined : ""} x={pct(f)} width={pct(w)} y={px(Math.min(y0, y1))} height={px(Math.abs(y0 - y1))} style={{ fill: paint(b, p) }} />;
+                })}
+                {figures && (grouped ? b.parts : [{ s: "", v: b.total, a: 0, b: b.total < 0 ? b.lo : b.hi }]).map((p, j) => (
+                  <Label key={p.s} className="ub-value" anchor="middle" halo={!direct} f={(i + 0.5) * band + (grouped ? (j - (k - 1) / 2) * ((band * take) / k) : 0)} y={px(scale(p.b) + (p.v < 0 ? 9 : -9))} lines={[fmt(p.v)]} quiet={!b.parts.some((q) => on(b, q))} />
+                ))}
+              </g>
+            ))}
+          </Tiers>
           <line className="ub-baseline" x1="0%" x2="100%" y1={px(scale(0))} y2={px(scale(0))} />
           <Tiers plan={plan}>
             {({ lines, at }) => (at ?? names.map((_, i) => i)).map((i) => <Label key={i} className="ub-tick" size={TICK} f={names[i]!.f} y={H - bottom + 5} at="top" anchor="middle" lines={lines?.[i] ?? [names[i]!.label]} />)}

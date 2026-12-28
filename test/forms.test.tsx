@@ -13,7 +13,7 @@ import { Switch } from "../src/ui/switch.js";
 import { Toggle, ToggleGroup } from "../src/ui/toggle.js";
 import { Slider, StepSlider } from "../src/ui/slider.js";
 import { addMonths, Calendar, DateInput, DatePicker, DateRangePicker } from "../src/ui/date-picker.js";
-import { Combobox } from "../src/ui/combobox.js";
+import { Combobox, dropX } from "../src/ui/combobox.js";
 import { CommandPalette } from "../src/ui/command.js";
 import { pageItems, Pagination } from "../src/ui/pagination.js";
 import { MultiSelect } from "../src/ui/multi-select.js";
@@ -108,6 +108,57 @@ describe("numbers", () => {
   });
 });
 
+describe("sliders", () => {
+  it("clicking the label goes to the slider, or the first of two", async () => {
+    const user = userEvent.setup();
+    render(<><Slider label="Budget" /><Slider label="Years" range /><Slider label="Rows" inline /></>);
+    for (const [text, name] of [["Budget", "Budget"], ["Years", "Years, from"], ["Rows", "Rows"]] as const) {
+      await user.click(screen.getByText(text));
+      expect(document.activeElement!.getAttribute("aria-label")).toBe(name);
+    }
+  });
+  it("the readout is on the label's row", () => {
+    render(<Slider label="Budget" defaultValue={20} />);
+    expect(screen.getByText("Budget").parentElement!.textContent).toBe("Budget20");
+  });
+});
+
+it("Reset puts every control back to where it started", async () => {
+  const user = userEvent.setup();
+  render(<form>
+    <Input label="Text" defaultValue="as it was" /><NativeSelect label="Year" options={["2025", "2026"]} defaultValue="2026" /><Checkbox label="Remember" defaultValue /><Switch label="Labels" />
+    <CheckboxGroup label="Show" options={["Grid", "Totals"]} defaultValue={["Grid"]} /><RadioGroup label="Count" options={["All", "Some"]} defaultValue="All" /><ToggleGroup label="View" options={["Chart", "Table"]} />
+    <MultiSelect label="Sector" options={SECTORS} defaultValue={["social"]} /><Slider label="Share" defaultValue={20} /><NumberField label="Amount" defaultValue={5} />
+    <button type="reset">Reset</button>
+  </form>);
+  const now = () => [
+    ...["Text", "Year", "Amount"].map((l) => (screen.getByLabelText(l) as HTMLInputElement).value),
+    ...["Remember", "Labels", "Grid", "Totals", "All", "Some", "Chart", "Table"].map((l) => (screen.getByLabelText(l) as HTMLInputElement).checked),
+    document.querySelector(".ub-ms-chips")?.textContent, document.querySelector("output")!.textContent,
+  ];
+  const before = now();
+  await user.type(screen.getByLabelText("Text"), "x");
+  await user.selectOptions(screen.getByLabelText("Year"), "2025");
+  for (const l of ["Remember", "Labels", "Grid", "Totals", "Some", "Table", "Remove Social development"]) await user.click(screen.getByLabelText(l));
+  await user.type(screen.getByLabelText("Amount"), "0");
+  const thumb = screen.getByRole("slider");
+  act(() => thumb.focus());
+  fireEvent.keyDown(thumb, { key: "ArrowRight" });
+  expect(now().filter((v, i) => v === before[i])).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await waitFor(() => expect(now()).toEqual(before));
+  // nothing changed since, so React has nothing to redraw, but the browser still moves a select to its first option
+  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await act(async () => { await new Promise((r) => setTimeout(r)); });
+  expect(now()).toEqual(before);
+});
+
+it("a dropdown lines up with one side of its control, and stays off the screen's edge", () => {
+  expect(dropX({ left: 100, right: 250 }, 300, 1000)).toBe(100);
+  expect(dropX({ left: 800, right: 950 }, 300, 1000)).toBe(650);
+  expect(dropX({ left: 100, right: 250 }, 300, 340)).toBe(32);
+});
+
 describe("choices", () => {
   it("a rich select opens, picks and shows it", async () => {
     const user = userEvent.setup(), onValueChange = vi.fn();
@@ -184,6 +235,14 @@ describe("dates", () => {
     await user.click(await screen.findByRole("button", { name: "FY2026/27" }));
     expect(onValueChange).toHaveBeenLastCalledWith(["2026-04-01", "2027-03-31"]);
   });
+});
+
+it("two months are each named once", () => {
+  render(<DateRangePicker label="Period" defaultValue={["2026-12-01", "2026-12-02"]} />);
+  fireEvent.click(screen.getByRole("button", { name: /Period/ }));
+  const box = document.querySelector(".ub-cal")!;
+  expect(box.querySelectorAll("caption")).toHaveLength(0);
+  expect([...box.querySelectorAll("strong")].map((s) => s.textContent)).toEqual(["January 2027"]);
 });
 
 describe("find one", () => {

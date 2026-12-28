@@ -24,9 +24,9 @@ const { title, trigger, description, size, id = `ub-dlg-${(page.ubId = (page.ubI
 <dialog class:list={["ub-dialog", cls]} data-size={size} id={id} aria-labelledby={`${id}-title`} aria-describedby={description && `${id}-desc`}>
   <div class="ub-overlay-head">
     <div class="ub-overlay-title"><h2 class="ub-heading" id={`${id}-title`}>{title}</h2>{description && <p class="ub-overlay-desc" id={`${id}-desc`}>{description}</p>}</div>
-    <Button class="ub-overlay-close" variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" data-close />
+    <div class="ub-overlay-tools"><Button variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" data-close /></div>
   </div>
-  <div class="ub-overlay-body ub-scroll-cue"><slot /></div>
+  <div class="ub-overlay-body ub-scroll-cue"><div class="ub-overlay-stack"><slot /></div></div>
   {Astro.slots.has("footer") && <div class="ub-overlay-foot"><slot name="footer" /></div>}
 </dialog>
 <script>

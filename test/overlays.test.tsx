@@ -155,6 +155,18 @@ describe("DockedSheet", () => {
     await waitFor(() => expect(panel()).toBeNull());
     expect(getShared("t.b")).toBeNull();
   });
+  it("keeps showing what it held while it slides out, out of reach", async () => {
+    const user = userEvent.setup();
+    render(<><DockedSheet bind="t.e" items={items} actions={<button>Download rows</button>}>{(id) => <p>Open: {id}</p>}</DockedSheet></>);
+    act(() => setShared("t.e", "health"));
+    expect(panel()!.querySelector(".ub-overlay-head")!.contains(screen.getByRole("button", { name: "Download rows" }))).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(panel()).toBeNull();
+    const aside = document.querySelector<HTMLElement>("aside.ub-sheet")!;
+    expect([aside.hidden, aside.hasAttribute("inert")]).toEqual([true, true]);
+    expect(aside.textContent).toContain("HealthMinistry");
+    expect(aside.textContent).toContain("Open: health");
+  });
   it("doesn't take the end of a drag for a click", async () => {
     const user = userEvent.setup();
     render(<Page bind="t.c" />);

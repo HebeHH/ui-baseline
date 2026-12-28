@@ -25,6 +25,6 @@ const { trigger, icon, variant, size, title, align, side, id = `ub-pop-${(page.u
 ---
 <Button icon={icon} variant={variant} size={size} popovertarget={id} style={`anchor-name: --${id}`}>{trigger}</Button>
 <div class:list={["ub-popover", cls]} popover id={id} data-align={align} data-side={side} style={`position-anchor: --${id}`} role="dialog" aria-label={title ?? trigger}>
-  {title && <div class="ub-overlay-head"><div class="ub-overlay-title"><h2 class="ub-heading">{title}</h2></div><Button class="ub-overlay-close" variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" popovertarget={id} popovertargetaction="hide" /></div>}
-  <div class="ub-overlay-body ub-scroll-cue"><slot /></div>
+  {title && <div class="ub-overlay-head"><div class="ub-overlay-title"><h2 class="ub-heading">{title}</h2></div><div class="ub-overlay-tools"><Button variant="ghost" size="sm" icon="close" data-icon-only aria-label="Close" popovertarget={id} popovertargetaction="hide" /></div></div>}
+  <div class="ub-overlay-body ub-scroll-cue"><div class="ub-overlay-stack"><slot /></div></div>
 </div>

@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { cx } from "../lib/cx.js";
 import { formatter, number, type FormatSpec } from "../lib/format.js";
 import { norm, type Option } from "../lib/match.js";
-import { onShared, setShared, useValue, type ValueProps } from "../state/index.js";
+import { columnWidths, foldLine, narrowPlan, type Narrow } from "../lib/table-columns.js";
+import { getShared, onShared, setShared, useValue, type ValueProps } from "../state/index.js";
 import { Button } from "./button.js";
 import { Icon } from "./icon.js";
 import { SearchInput } from "./input.js";
@@ -19,7 +20,7 @@ export interface Column {
   label: string;
   /** Worked out from the values. Set it when the guess is wrong. */
   type?: ColumnType;
-  /** Overrides the filter that the type gives: number none, category multiselect, text search. */
+  /** Overrides the filter that the type gives: number none, category multiselect, text search. With `bind`, false hides the control and still follows the shared value. */
   filter?: "multiselect" | "text" | false;
   /** How a number reads, as data: { kind: "money", symbol: "S$" }. */
   format?: FormatSpec;
@@ -29,12 +30,14 @@ export interface Column {
   noun?: string;
   /** The order for sorting and for the filter's list, when the alphabet is wrong: ["Low", "Medium", "High"]. */
   order?: string[];
-  /** A bar under each number, against the biggest in the column. */
+  /** A bar beside each number, against the biggest in the column. */
   bar?: boolean;
   /** Adds up the rows that show, in a last line. */
   total?: boolean;
-  /** Shares this column's filter under a name: the values ([]: all) for a multiselect, the words for a search. */
+  /** Shares this column's filter under a name: the values ([]: all) for a multiselect, the words for a search. One value on its own, as a chart shares it, works too. */
   bind?: string;
+  /** When the table is narrow: "keep" the column, "fold" it into a line under the first one, or "hide" it. Default: the first column and two of figures stay, the rest fold. */
+  narrow?: Narrow;
   /** For people composing in React. */
   render?: (value: CellValue, row: Row) => ReactNode;
 }
@@ -64,6 +67,8 @@ export interface DataTableProps extends ValueProps<TableState> {
   className?: string;
 }
 
+type Filter = string[] | string | null | undefined;
+const NONE: string[] = [];
 const blank = (v: CellValue) => v === null || v === undefined || v === "";
 const asNumber = (v: CellValue) => (typeof v === "number" ? v : typeof v === "string" && /^[-−]?[\d,]*\.?\d+$/.test(v.trim()) ? Number(v.replace(/,/g, "").replace("−", "-")) : NaN);
 const asText = (v: CellValue) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? ""));
@@ -77,7 +82,7 @@ export function guessType(rows: readonly Row[], key: string): ColumnType {
   return (distinct <= 12 && repeat >= 1.5) || (distinct <= 60 && repeat >= 2) ? "category" : "text";
 }
 
-interface Ready extends Column { type: ColumnType; by: "multiselect" | "text" | false; write: (v: CellValue) => string; max: number; options: Option[] }
+interface Ready extends Column { type: ColumnType; by: "multiselect" | "text" | false; ask: boolean; write: (v: CellValue) => string; max: number; options: Option[] }
 function prepare(columns: Column[], rows: Row[]): Ready[] {
   return columns.map((c) => {
     const type = c.type ?? guessType(rows, c.key);
@@ -86,7 +91,8 @@ function prepare(columns: Column[], rows: Row[]): Ready[] {
     const spec: FormatSpec | undefined = c.format ?? (type === "number" && whole && /\byear\b/i.test(c.label) ? { kind: "year" } : undefined);
     const fmt = spec ? formatter(spec) : (v: number) => number(v, whole ? 0 : 2);
     const write = (v: CellValue) => (blank(v) ? "–" : type === "number" ? fmt(asNumber(v)) : asText(v));
-    const by = c.filter ?? (type === "category" ? "multiselect" : type === "text" ? "text" : false);
+    const usual = type === "category" ? "multiselect" : type === "text" ? "text" : false;
+    const by = c.filter || (c.filter === undefined || c.bind ? usual : false);
     let options: Option[] = [];
     if (by === "multiselect") {
       const tally = new Map<string, number>();
@@ -94,7 +100,8 @@ function prepare(columns: Column[], rows: Row[]): Ready[] {
       options = [...tally].map(([value, n]) => ({ value, label: value === "" ? "Blank" : type === "number" ? write(value) : value, hint: String(n) })).sort((a, b) => compare({ ...c, type }, a.value, b.value));
     }
     // a filter with one thing to choose is no filter
-    return { ...c, type, by: by === "multiselect" && options.length < 2 && c.filter === undefined ? false : by, write, options, max: Math.max(0, ...numbers.map(Math.abs)) };
+    const idle = by === "multiselect" && options.length < 2 && c.filter === undefined;
+    return { ...c, type, by: idle ? false : by, ask: !!by && !idle && c.filter !== false, write, options, max: Math.max(0, ...numbers.map(Math.abs)) };
   });
 }
 function compare(c: Pick<Column, "order" | "type">, a: CellValue, b: CellValue): number {
@@ -102,16 +109,34 @@ function compare(c: Pick<Column, "order" | "type">, a: CellValue, b: CellValue):
   if (c.order) { const at = (v: CellValue) => { const i = c.order!.indexOf(asText(v)); return i < 0 ? c.order!.length : i; }; if (at(a) !== at(b)) return at(a) - at(b); }
   return asText(a).localeCompare(asText(b), "en", { numeric: true });
 }
-const isOn = (f: string[] | string | undefined) => (Array.isArray(f) ? f.length > 0 : !!norm(f ?? ""));
+/** Several of a column's values, or one word a chart shared. */
+const picks = (f: Filter) => (Array.isArray(f) ? f : f ? [f] : NONE);
+const isOn = (f: Filter) => (Array.isArray(f) ? f.length > 0 : !!norm(f ?? ""));
 const plural = (label: string) => { const l = label.toLowerCase(); return l.endsWith("s") ? l : l.endsWith("y") && !/[aeiou]y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`; };
 const link = (href: string, row: Row, value: CellValue) => href.replace(/\{([\w-]+)\}/g, (_, k: string) => encodeURIComponent(asText(k === "value" ? value : row[k])));
 
+/** Column widths from all the rows, so filtering, sorting and paging never move them, and what each does when the table is narrow. */
+function shapeOf(columns: Ready[], rows: Row[]) {
+  const widths = columnWidths(columns.map((c) => {
+    const texts = rows.map((r) => c.write(r[c.key]));
+    if (c.total) texts.push(c.write(rows.reduce((n, r) => n + (asNumber(r[c.key]) || 0), 0)));
+    return { label: c.label, isNumber: c.type === "number", texts };
+  }));
+  const narrow = narrowPlan(columns.map((c) => ({ label: c.label, isNumber: c.type === "number", narrow: c.narrow })));
+  const sum = (of: "fix" | "flex", kept: boolean) => widths.reduce((n, w, i) => (kept && narrow[i] !== "keep" ? n : n + w[of]), 0);
+  return {
+    narrow,
+    cols: widths.map((w, i) => ({ "--fix": w.fix, "--flex": w.flex, "--bar": columns[i]!.bar && columns[i]!.max > 0 ? 1 : 0 }) as React.CSSProperties),
+    style: { "--fix-all": sum("fix", false), "--flex-all": sum("flex", false), "--bars": columns.filter((c) => c.bar && c.max > 0).length, "--fix-kept": sum("fix", true), "--flex-kept": sum("flex", true) || 1 } as React.CSSProperties,
+  };
+}
+
 /** The columns whose filter lives in a shared store, read live. */
 function useLinkedFilters(columns: Ready[]) {
-  const [linked, setLinked] = useState<Record<string, string[] | string>>({});
+  const [linked, setLinked] = useState<TableState["filters"]>({});
   const key = columns.map((c) => `${c.key}=${c.bind ?? ""}`).join();
   useEffect(() => {
-    const offs = columns.filter((c) => c.bind && c.by).map((c) => onShared<string[] | string | undefined>(c.bind!, (v) => setLinked((was) => ({ ...was, [c.key]: v ?? "" }))));
+    const offs = columns.filter((c) => c.bind && c.by).map((c) => onShared<Filter>(c.bind!, (v) => setLinked((was) => ({ ...was, [c.key]: v ?? "" }))));
     return () => offs.forEach((off) => off());
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return linked;
@@ -126,7 +151,9 @@ export function DataTable(props: DataTableProps) {
   const { rows, caption, noun = "rows", rowKey, bindRows, sort: firstSort, density, pageSize = 25, scroll = "page", plain, className } = props;
   const columns = useMemo(() => prepare(props.columns, rows), [props.columns, rows]);
   const [fallback] = useState<TableState>(() => ({ filters: {}, sort: firstSort ?? null }));
-  const [state, setState] = useValue(props, fallback);
+  const [held, setState] = useValue(props, fallback);
+  // another island may have put something else under this name; that is no reason to fall over
+  const state: TableState = held && typeof held === "object" && !Array.isArray(held) ? { filters: held.filters ?? {}, sort: held.sort ?? null } : fallback;
   const linked = useLinkedFilters(columns);
   const filters: TableState["filters"] = { ...state.filters, ...linked };
   const sort = state.sort;
@@ -136,7 +163,7 @@ export function DataTable(props: DataTableProps) {
   const shown = useMemo(() => {
     const kept = rows.map((row, i) => ({ row, i, id: String(row[rowKey ?? "id"] ?? i) })).filter(({ row }) => active.every((c) => {
       const f = filters[c.key]!;
-      if (Array.isArray(f)) return f.includes(asText(row[c.key]));
+      if (c.by === "multiselect" || Array.isArray(f)) return picks(f).includes(asText(row[c.key]));
       const cell = norm(`${asText(row[c.key])} ${c.write(row[c.key])}`);
       return norm(f).split(/\s+/).every((word) => cell.includes(word));
     }));
@@ -159,13 +186,27 @@ export function DataTable(props: DataTableProps) {
   const pages = Math.ceil(shown.length / (pageSize || 1)), page = paging.key === filterKey ? Math.min(paging.page, pages) : 1;
   const view = paged ? shown.slice((page - 1) * pageSize, page * pageSize) : shown;
 
-  const wrap = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
+  // the tallest it has been at this width: a filter or a short last page doesn't pull the page up from under the reader
+  const tallest = useRef({ of: "", height: 0 });
+  const hold = () => {
+    const el = body.current;
+    if (!el) return;
+    const of = `${el.clientWidth} ${all} ${pageSize} ${rows.length}`;
+    if (tallest.current.of !== of) { el.style.removeProperty("--hold"); tallest.current = { of, height: 0 }; }
+    tallest.current.height = Math.max(tallest.current.height, el.offsetHeight);
+    el.style.setProperty("--hold", `${tallest.current.height}px`);
+  };
+  const latestHold = useRef(hold);
+  latestHold.current = hold;
+  useLayoutEffect(hold);
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const check = () => setFits((el.firstElementChild as HTMLElement).offsetWidth <= el.clientWidth + 1);
+    const check = () => { setFits((el.firstElementChild as HTMLElement).offsetWidth <= el.clientWidth + 1); latestHold.current(); };
     check();
+    void document.fonts?.ready.then(() => { tallest.current.of = ""; latestHold.current(); });
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(check);
     watch.observe(el); watch.observe(el.firstElementChild!);
@@ -177,8 +218,13 @@ export function DataTable(props: DataTableProps) {
     if (isOn(f)) next[key] = f; else delete next[key];
     setState({ ...state, filters: next });
   };
+  // a chart that shared one word, or null, is given the same back
+  const share = (c: Ready, f: string[] | string) => {
+    const was = getShared<Filter>(c.bind!), single = c.by === "multiselect" && (was === null || typeof was === "string");
+    setShared<Filter>(c.bind!, single && f.length < 2 ? f[0] ?? null : f);
+  };
   const clear = () => {
-    for (const c of columns) if (c.bind && c.by) setShared(c.bind, c.by === "multiselect" ? [] : "");
+    for (const c of columns) if (c.bind && c.by) share(c, c.by === "multiselect" ? [] : "");
     setState({ ...state, filters: {} });
   };
   // numbers start with the biggest, words with A; a third press goes back to the given order
@@ -193,53 +239,66 @@ export function DataTable(props: DataTableProps) {
     if (c.render) return c.render(v, row);
     return c.href && !blank(v) ? <a href={link(c.href, row, v)}>{c.write(v)}</a> : c.write(v);
   };
-  const filterable = plain ? [] : columns.filter((c) => c.by);
+  const filterable = plain ? [] : columns.filter((c) => c.ask);
+  const shape = useMemo(() => shapeOf(columns, rows), [columns, rows]);
+  const step = (c: Ready, i: number) => ({ "data-num": c.type === "number" ? "" : undefined, "data-bar": c.bar && c.max > 0 ? "" : undefined, "data-narrow": shape.narrow[i] === "keep" ? undefined : shape.narrow[i] });
+  const folded = columns.filter((_, i) => shape.narrow[i] === "fold");
+  const under = (row: Row) => foldLine(folded.map((c) => ({ label: c.label, isNumber: c.type === "number", text: blank(row[c.key]) ? "" : c.write(row[c.key]) }))) || undefined;
+  const clearable = active.length > 0 && !plain;
+  // room for the longest it can say, so a filter doesn't nudge the boxes beside it
+  const words = String(number(rows.length)).length * 2 + noun.length + 5 + (filterable.length ? 15 : 0);
 
   return (
     <div className={cx("ub-dt", className)} data-density={density}>
-      {filterable.length > 0 && (
-        <div className="ub-dt-bar" data-density="compact" role="search" aria-label={`Filter ${noun}`}>
-          {filterable.map((c) => {
-            const own = c.bind ? { bind: c.bind } : null;
-            if (c.by === "multiselect") return <MultiSelect key={c.key} label={c.label} noun={c.noun ?? plural(c.label)} options={c.options} {...(own ?? { value: (state.filters[c.key] as string[] | undefined) ?? NONE, onValueChange: (v: string[]) => setFilter(c.key, v) })} />;
-            return <SearchInput key={c.key} label={c.label} placeholder={`Search ${c.noun ?? plural(c.label)}…`} {...(own ?? { value: (state.filters[c.key] as string | undefined) ?? "", onValueChange: (v: string) => setFilter(c.key, v) })} />;
-          })}
-        </div>
-      )}
-      <div className="ub-dt-status">
-        <span aria-live="polite"><strong>{number(shown.length)}</strong>{shown.length !== rows.length && ` of ${number(rows.length)}`} {noun}</span>
-        {active.length > 0 && !plain && <Button size="sm" variant="link" onClick={clear}>Clear filters</Button>}
-      </div>
-      <div ref={wrap} className="ub-table-wrap" data-scroll={scroll === "box" ? "box" : undefined} data-fits={fits && scroll !== "box" ? "" : undefined} role="region" aria-label={caption} tabIndex={fits && scroll !== "box" ? undefined : 0}>
-        <table className="ub-table" data-sticky-head="">
-          <caption className="ub-sr-only">{caption}</caption>
-          <thead><tr>{columns.map((c) => {
-            const on = sort?.key === c.key;
-            return <th key={c.key} scope="col" data-num={c.type === "number" ? "" : undefined} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}><button type="button" className="ub-dt-sort" onClick={() => press(c)}>{c.label}<Icon name={on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort"} /></button></th>;
-          })}</tr></thead>
-          <tbody>
-            {view.map(({ row, id }) => (
-              <tr key={id} data-row={id}>{columns.map((c) => (
-                <td key={c.key} data-num={c.type === "number" ? "" : undefined} data-bar={c.bar ? "" : undefined}>
-                  {cell(c, row)}
-                  {c.bar && c.max > 0 && <span className="ub-bar" aria-hidden="true"><span style={{ "--share": `${(Math.abs(asNumber(row[c.key])) || 0) / c.max * 100}%` } as React.CSSProperties} /></span>}
-                </td>
-              ))}</tr>
-            ))}
-            {!shown.length && <tr className="ub-dt-empty"><td colSpan={columns.length}><p>{rows.length ? `No ${noun} match these filters.` : `No ${noun} yet.`}</p>{active.length > 0 && <Button size="sm" onClick={clear}>Clear filters</Button>}</td></tr>}
-          </tbody>
-          {totals && shown.length > 0 && (
-            <tfoot><tr>{columns.map((c, i) => <td key={c.key} data-num={c.type === "number" ? "" : undefined}>{c.total ? c.write(shown.reduce((n, r) => n + (asNumber(r.row[c.key]) || 0), 0)) : i === 0 ? (active.length ? `Total of these ${number(shown.length)}` : "Total") : null}</td>)}</tr></tfoot>
+      {(filterable.length > 0 || rows.length > 0) && (
+        <div className="ub-dt-bar" data-density="compact">
+          {filterable.length > 0 && (
+            <div className="ub-dt-filters" role="search" aria-label={`Filter ${noun}`}>
+              {filterable.map((c) => {
+                const f = filters[c.key], change = (v: string[] | string) => (c.bind ? share(c, v) : setFilter(c.key, v));
+                if (c.by === "multiselect") return <MultiSelect key={c.key} label={c.label} noun={c.noun ?? plural(c.label)} options={c.options} value={picks(f)} onValueChange={change} />;
+                return <SearchInput key={c.key} label={c.label} placeholder={`Search ${c.noun ?? plural(c.label)}…`} value={Array.isArray(f) ? f.join(" ") : f ?? ""} onValueChange={change} />;
+              })}
+            </div>
           )}
-        </table>
-      </div>
-      {pageSize > 0 && shown.length > pageSize && (
-        <div className="ub-dt-foot">
-          <span>{paged ? `${number((page - 1) * pageSize + 1)}–${number(Math.min(page * pageSize, shown.length))} of ${number(shown.length)}` : `All ${number(shown.length)} shown`} <Button size="sm" variant="link" onClick={() => setAll(!all)}>{all ? `Show ${pageSize} at a time` : "Show all"}</Button></span>
-          {paged && <Pagination count={pages} label={`Pages of ${noun}`} value={page} onValueChange={(n) => { setPaging({ key: filterKey, page: n }); if ((wrap.current?.getBoundingClientRect().top ?? 0) < 0) wrap.current?.scrollIntoView?.({ block: "start" }); }} />}
+          <div className="ub-dt-status" style={{ "--words": words } as React.CSSProperties}>
+            <span aria-live="polite"><strong>{number(shown.length)}</strong>{shown.length !== rows.length && ` of ${number(rows.length)}`} {noun}</span>
+            {clearable && <Button size="sm" variant="link" onClick={clear}>Clear filters</Button>}
+          </div>
         </div>
       )}
+      <div ref={body} className="ub-dt-body">
+        <div ref={wrap} className="ub-table-wrap" data-fixed="" data-scroll={scroll === "box" ? "box" : undefined} data-fits={fits && scroll !== "box" ? "" : undefined} role="region" aria-label={caption} tabIndex={fits && scroll !== "box" ? undefined : 0}>
+          <table className="ub-table" data-sticky-head="" style={shape.style}>
+            <caption className="ub-sr-only">{caption}</caption>
+            <colgroup>{columns.map((c, i) => <col key={c.key} data-narrow={step(c, i)["data-narrow"]} style={shape.cols[i]} />)}</colgroup>
+            <thead><tr>{columns.map((c, i) => {
+              const on = sort?.key === c.key;
+              return <th key={c.key} scope="col" {...step(c, i)} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}><button type="button" className="ub-dt-sort" onClick={() => press(c)}>{c.label}<Icon name={on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort"} /></button></th>;
+            })}</tr></thead>
+            <tbody>
+              {view.map(({ row, id }) => (
+                <tr key={id} data-row={id}>{columns.map((c, i) => (
+                  <td key={c.key} {...step(c, i)} data-fold={i === 0 ? under(row) : undefined}>
+                    {cell(c, row)}
+                    {c.bar && c.max > 0 && <span className="ub-bar" aria-hidden="true"><span style={{ "--share": `${(Math.abs(asNumber(row[c.key])) || 0) / c.max * 100}%` } as React.CSSProperties} /></span>}
+                  </td>
+                ))}</tr>
+              ))}
+              {!shown.length && <tr className="ub-dt-empty"><td colSpan={columns.length}><p>{rows.length ? `No ${noun} match these filters.` : `No ${noun} yet.`}</p>{active.length > 0 && <Button size="sm" onClick={clear}>Clear filters</Button>}</td></tr>}
+            </tbody>
+            {totals && shown.length > 0 && (
+              <tfoot><tr>{columns.map((c, i) => <td key={c.key} {...step(c, i)}>{c.total ? c.write(shown.reduce((n, r) => n + (asNumber(r.row[c.key]) || 0), 0)) : i === 0 ? (active.length ? `Total of these ${number(shown.length)}` : "Total") : null}</td>)}</tr></tfoot>
+            )}
+          </table>
+        </div>
+        {pageSize > 0 && shown.length > pageSize && (
+          <div className="ub-dt-foot">
+            <span>{paged ? `${number((page - 1) * pageSize + 1)}–${number(Math.min(page * pageSize, shown.length))} of ${number(shown.length)}` : `All ${number(shown.length)} shown`} <Button size="sm" variant="link" onClick={() => setAll(!all)}>{all ? `Show ${pageSize} at a time` : "Show all"}</Button></span>
+            {paged && <Pagination count={pages} label={`Pages of ${noun}`} value={page} onValueChange={(n) => { setPaging({ key: filterKey, page: n }); if ((wrap.current?.getBoundingClientRect().top ?? 0) < 0) wrap.current?.scrollIntoView?.({ block: "start" }); }} />}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-const NONE: string[] = [];

@@ -94,6 +94,9 @@
 .ub-prose blockquote:not([class]) { padding-left: var(--space-6); color: var(--color-ink-muted); font-style: italic; }
 .ub-prose hr:not([class]) { border: 0; border-top: var(--border-width-hair) solid var(--color-rule); margin-block: var(--space-6); }
 .ub-prose :is(ul, ol):not([class]) { padding-left: var(--space-6); }
+/* a number and its dot need room for two digits, or they hang out past the left edge and get cut off */
+.ub-prose ol:not([class]) { padding-left: 2em; }
+.ub-prose ol:not([class]):has(> li:nth-child(10)) { padding-left: 2.6em; }
 .ub-prose :is(ul, ol):not([class]) > li + li { margin-top: var(--space-1); }
 .ub-prose :is(ul, ol):not([class]) > li::marker { color: var(--list-marker); font-family: var(--font-data); }
 .ub-prose ul:not([class]) { list-style: square; }
@@ -117,7 +120,9 @@
 .ub-list .ub-list, .ub-list :is(ul, ol):not([class]) { display: grid; margin-top: var(--space-1); padding-left: var(--space-4); gap: var(--space-0-5); font-size: var(--text-xs); color: var(--color-ink-muted); }
 ul.ub-list { list-style: square; }
 ul.ub-list ul { list-style: "– "; }
-ol.ub-list { list-style: decimal; }
+ol.ub-list { list-style: decimal; padding-left: 2em; }
+ol.ub-list:has(> li:nth-child(10)) { padding-left: 2.6em; }
+.ub-list ol:not([class]) { padding-left: 2em; }
 ol.ub-list ol { list-style: lower-alpha; }
 .ub-list[data-marker="none"] { list-style: none; padding-left: 0; }
 /* ruled: one item a line, hairlines between */
@@ -138,17 +143,16 @@ a.ub-topic-title::after { content: ""; position: absolute; inset: 0; }
 a.ub-topic-title:hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
 .ub-topic-meta { display: block; margin-top: var(--space-0-5); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
 
-/* inline list: a short run of items inside a sentence or a meta line */
-.ub-inline-list { display: inline; list-style: none; padding: 0; }
-.ub-inline-list > li { display: inline; }
-.ub-inline-list > li + li::before { content: ", "; }
-.ub-inline-list > li:last-child:not(:first-child)::before { content: " and "; }
+/* inline list: a short run of items inside a sentence. Spans with list roles, because a <ul> can't be in a <p>:
+   the browser ends the paragraph there and the sentence breaks in three. */
+.ub-inline-list > [role="listitem"] + [role="listitem"]::before { content: ", "; }
+.ub-inline-list > [role="listitem"]:last-child:not(:first-child)::before { content: " and "; }
 
-/* facts: label left, value right. data-columns="2" fills a wide space, and folds itself back to one. */
+/* facts: label left, value right. data-columns="2": two, never more, and one where two don't fit. */
 .ub-facts { display: grid; column-gap: var(--space-6); border-top: var(--border-width-section) solid var(--color-rule-strong); }
 .ub-facts[data-weight="light"] { border-top: var(--border-width-hair) solid var(--color-rule); }
-.ub-facts[data-columns="2"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3.5)), 1fr)); }
-.ub-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-1-5) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-facts[data-columns="2"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(var(--space-16) * 3.5), 40%)), 1fr)); }
+.ub-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-1-5) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
 .ub-facts dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-facts dd { font: var(--font-weight-figure) var(--text-sm) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); text-align: right; max-width: calc(var(--space-16) * 3); }
 .ub-facts dd.ub-facts-note { grid-column: 1 / -1; max-width: none; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); text-align: left; }

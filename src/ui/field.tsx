@@ -1,7 +1,8 @@
 import "ui-baseline/css/form.css";
-import { createContext, useContext, useId, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import type { Option } from "../lib/match.js";
+import { useValue, type ValueProps } from "../state/index.js";
 
 export type ControlSize = "sm" | "md" | "lg";
 
@@ -98,6 +99,30 @@ export function useControl({ id: given, label, labelHidden, hint, error, size, c
     root: (base: string) => ({ className: cx(base, !framed && className), "data-size": framed || size === "md" ? undefined : size }),
     frame: (control: ReactNode, parts?: boolean) => (framed ? <Field parts={parts} id={id} label={labelHidden ? undefined : label} hint={hint} error={error} size={size === "md" ? undefined : size} className={className}>{control}</Field> : control),
   };
+}
+
+/**
+ * useValue for anything that can sit in a form: a Reset button puts it back to
+ * where it started. `id` is the control's, or that of the set it is in. A
+ * control you hold the value of (`value`) is yours to reset.
+ */
+export function useFormValue<T>(id: string, props: ValueProps<T>, fallback: T): [T, (next: T) => void] {
+  const [value, set] = useValue(props, fallback);
+  const back = useRef(() => {});
+  back.current = () => {
+    if (props.value !== undefined) return;
+    const start = props.defaultValue ?? fallback, el = document.getElementById(id);
+    set(start);
+    // the browser's own reset goes to the first option, and React sees no change to correct
+    if (el instanceof HTMLSelectElement) el.value = String(start);
+  };
+  useEffect(() => {
+    // after the browser has done its own reset, which would undo ours
+    const on = (e: Event) => { const el = document.getElementById(id); if (!e.defaultPrevented && el && (e.target as Element).contains(el)) setTimeout(() => back.current()); };
+    document.addEventListener("reset", on);
+    return () => document.removeEventListener("reset", on);
+  }, [id]);
+  return [value, set];
 }
 
 /** Options may be plain words. */

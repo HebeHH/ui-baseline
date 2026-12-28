@@ -61,9 +61,9 @@ const biggest = ministries[0]![3];
     <Stat size="hero" label="Ministry expenditure" value={total} format={fmt} note="Operating and development" />
     <Stat size="lg" label="Health" value={health} format={fmt} change={health / education - 1} basis="on Education" />
     <Stat label="Education" value={education} format={fmt} change={education / health - 1} basis="on Health" />
-    <Stat label="Fiscal position" value="8.5" unit="S$bn" change="+S$4.4bn" basis="on the budget surplus" good="up" />
+    <Stat label="Fiscal position" value={8.543} format={fmt} change="+S$4.4bn" basis="on the budget surplus" good="up" />
     <Stat size="sm" label="Spending heads" value={ministries.length} unit="in 4 sectors" />
-    <Stat label="Largest programme" value="24.9" unit="S$bn" emphasis />
+    <Stat label="Largest programme" value={at(spending, "sp:J-A")} format={fmt} emphasis />
   </div>
   <div class="demo-row"><Delta value={0.042} /><Delta value={-0.018} /><Delta value={0} /><Delta value={0.042} good="up" /><Delta value={-0.018} good="up" /><Delta value={0.042} good="down" /><Delta value="−S$0.3bn" good="down" /><span class="hint">Format examples: plain, then with a good direction</span></div>
 </Demo>
@@ -81,17 +81,23 @@ const biggest = ministries[0]![3];
   <StatRow lead={false} items={[{ label: "Special transfers and top-ups", value: at(transfers, "tr:t"), format: fmt }, { label: "To households", value: at(transfers, "tr:house"), format: fmt }, { label: "To businesses", value: at(transfers, "tr:biz"), format: fmt }]} />
 </Demo>
 
-<Demo title="Card" from="astro/Card.astro · ui/card"><Fragment slot="note">Panel holds a figure or a control. Story is a teaser in a grid. Quiet sits back. With an href the whole card is the link, and its buttons still work.</Fragment>
+<Demo title="Card" from="astro/Card.astro · ui/card"><Fragment slot="note">Panel holds a figure or a control. Story is a teaser in a grid. Quiet sits back. Each is as tall as what it holds, so give them columns of different widths rather than equal squares. With an href the whole card is the link, and its buttons still work.</Fragment>
   <div class="cards">
-    <Card title="National Development" description="Seven programmes" footer="FY2026/27, original estimates">
-      <IconButton slot="actions" icon="download" label="Download National Development as CSV" size="sm" />
-      <BarList items={bars(kids(spending, "sp:h-T")).slice(0, 4)} format={fmt} />
-    </Card>
-    <Card variant="story" kicker="Housing" title="Most of National Development builds public housing" titleAs="h4" href="#card" description={`Public Housing Development takes ${money(at(spending, "sp:T-I"), S)} of the ministry’s ${money(housing, S)}.`}><Fragment slot="footer"><span>Budget 2026</span><a href="#stat">Sources</a></Fragment></Card>
-    <Card variant="quiet" title="What is left out" titleAs="h4"><p>CPF contributions, and what households pay for health care and housing themselves.</p></Card>
-    <Card href="#card" title="Skyline, with a picture on top" titleAs="h4" description="Media runs to the edges of the box."><div slot="media" class="ub-print strip"><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="ub-paper" d="M0 0h120v80H0z" /><circle class="ub-spot" cx="92" cy="22" r="10" /><path class="ub-ink" d="M6 80V34h18v46zM30 80V20h14v60zM50 80V42h26v38zM82 80V30h12v50zM98 80V46h16v34z" /><path class="ub-paper" d="M9 40h12v3H9zM9 48h12v3H9zM9 56h12v3H9zM33 26h8v3h-8zM33 34h8v3h-8zM33 42h8v3h-8zM33 50h8v3h-8zM54 48h18v3H54zM54 56h18v3H54zM85 36h6v3h-6zM85 44h6v3h-6zM85 52h6v3h-6zM101 52h10v3h-10zM101 60h10v3h-10z" /></svg></div></Card>
-    <Card pad="none" title="Edge to edge" titleAs="h4" footer="pad=&quot;none&quot; lets a table or map touch the sides"><AspectRatio ratio="3 / 1"><div class="fill"></div></AspectRatio></Card>
-    <Card pad="tight" title="Tight" titleAs="h4"><Meter label="Of ministry expenditure" value={housing} max={total} /></Card>
+    <div class="stack">
+      <Card title="National Development" description="Seven programmes" footer="FY2026/27, original estimates">
+        <IconButton slot="actions" icon="download" label="Download National Development as CSV" size="sm" />
+        <BarList items={bars(kids(spending, "sp:h-T"))} format={fmt} />
+      </Card>
+    </div>
+    <div class="stack">
+      <Card variant="story" kicker="Housing" title="Most of National Development builds public housing" titleAs="h4" href="#card" description={`Public Housing Development takes ${money(at(spending, "sp:T-I"), S)} of the ministry’s ${money(housing, S)}.`}><Fragment slot="footer"><span>Budget 2026</span><a href="#stat">Sources</a></Fragment></Card>
+      <Card href="#card" title="Skyline, with a picture on top" titleAs="h4" description="Media runs to the edges of the box."><div slot="media" class="ub-print strip"><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="ub-paper" d="M0 0h120v80H0z" /><circle class="ub-spot" cx="92" cy="22" r="10" /><path class="ub-ink" d="M6 80V34h18v46zM30 80V20h14v60zM50 80V42h26v38zM82 80V30h12v50zM98 80V46h16v34z" /><path class="ub-paper" d="M9 40h12v3H9zM9 48h12v3H9zM9 56h12v3H9zM33 26h8v3h-8zM33 34h8v3h-8zM33 42h8v3h-8zM33 50h8v3h-8zM54 48h18v3H54zM54 56h18v3H54zM85 36h6v3h-6zM85 44h6v3h-6zM85 52h6v3h-6zM101 52h10v3h-10zM101 60h10v3h-10z" /></svg></div></Card>
+    </div>
+    <div class="stack">
+      <Card variant="quiet" title="What is left out" titleAs="h4"><p>CPF contributions, and what households pay for health care and housing themselves.</p></Card>
+      <Card pad="tight" title="Tight" titleAs="h4"><Meter label="Of ministry expenditure" value={housing} max={total} /></Card>
+      <Card pad="none" title="Edge to edge" titleAs="h4" footer={'pad="none" lets a table or map touch the sides'}><AspectRatio ratio="3 / 1"><div class="fill"></div></AspectRatio></Card>
+    </div>
   </div>
 </Demo>
 
@@ -106,7 +112,7 @@ const biggest = ministries[0]![3];
 <Demo title="Choosing from a bar list" from="ui/bars · ui/tag"><Fragment slot="note">Islands. Both lists use the name <code>demo.health</code>, so choosing in one chooses in the other. Press again to clear.</Fragment>
   <div class="thirds">
     <BarListIsland client:visible bind="demo.health" label="Health programmes, in S$" format={fmt} items={bars(kids(spending, "sp:h-O"))} />
-    <BarListIsland client:visible bind="demo.health" label="Health programmes, as shares" max={health} format={{ kind: "number", digits: 1, suffix: "bn" }} total={health} items={bars(kids(spending, "sp:h-O")).map((d, i) => ({ ...d, series: i }))} />
+    <BarListIsland client:visible bind="demo.health" label="Health programmes, as shares" max={health} format={fmt} total={health} items={bars(kids(spending, "sp:h-O")).map((d, i) => ({ ...d, series: i }))} />
     <ChipRow label="Sectors">{data.sectors.map((s, i) => <Chip client:visible defaultValue={i === 0} series={i}>{s.label}</Chip>)}</ChipRow>
   </div>
 </Demo>
@@ -198,7 +204,7 @@ const biggest = ministries[0]![3];
       <aside class="stack">
         <SectionLabel as="h5">About these figures</SectionLabel>
         <Meter label="Of all ministry expenditure" value={health} max={total} tone="accent" />
-        <Facts weight="light" items={[{ label: "Head", value: "O" }, { label: "Programmes", value: 3 }, { label: "Basis", value: "Operating + development" }]} />
+        <Facts weight="light" items={[{ label: "In the estimates", value: "Head O, Health" }, { label: "Programmes", value: 3 }, { label: "Basis", value: "Operating + development" }]} />
         <Callout title="Households pay too">What people pay for care themselves is outside this budget.</Callout>
       </aside>
     </div>
@@ -208,8 +214,9 @@ const biggest = ministries[0]![3];
 
 <style>
   .split, .thirds, .cards { display: grid; gap: var(--space-4) var(--space-6); align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .thirds, .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cards { align-items: stretch; gap: var(--space-4); }
+  .thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* columns of different widths, each card as tall as what it holds */
+  .cards { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: var(--space-4) var(--space-5); }
   .stack { display: grid; gap: var(--space-3); align-content: start; }
   .stats { align-items: end; gap: var(--space-4) var(--space-8); }
   .hint { font-size: var(--text-xs); color: var(--color-ink-faint); }
@@ -220,6 +227,9 @@ const biggest = ministries[0]![3];
   .wait { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .together { display: grid; gap: var(--space-4); }
   .columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: var(--space-5) var(--space-6); }
-  @media (max-width: 980px) { .thirds, .cards, .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 980px) {
+    .thirds, .cards, .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards > :last-child { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 3), 1fr)); align-items: start; }
+  }
   @media (max-width: 640px) { .split, .thirds, .cards, .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>

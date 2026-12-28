@@ -13,7 +13,7 @@
   Carries .ub-on-feature, because Halftone sets it on a navy slab and Linocut on paper between two rules.
 */
 .ub-pull-figure { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; padding: var(--space-3); border-block: var(--border-width-feature) solid var(--color-rule-strong); }
-.ub-pull-figure > b, .ub-pull-figure-value { font: var(--font-weight-figure) var(--text-3xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); white-space: nowrap; background: var(--color-feature-figure); color: var(--color-on-feature-figure); padding: var(--space-1) var(--space-2); }
+.ub-pull-figure > b, .ub-pull-figure-value { font: var(--font-weight-figure) var(--text-3xl) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); white-space: nowrap; background: var(--color-feature-figure); color: var(--color-on-feature-figure); padding: var(--space-1) var(--space-2); }
 .ub-pull-figure > span:not([class]), .ub-pull-figure-text { font: var(--font-weight-medium) var(--text-base) / var(--leading-normal) var(--font-body); max-width: var(--measure); text-wrap: pretty; }
 @media (max-width: 640px) { .ub-pull-figure { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
 

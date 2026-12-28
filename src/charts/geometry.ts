@@ -121,11 +121,15 @@ export function placeLabels(items: Box[][], marks: { x: number; y: number; r: nu
   });
 }
 
-/** Where a hover card goes: below right of the point, flipped to the other side when it would leave the box. */
-export function placeTip(x: number, y: number, w: number, h: number, boxW: number, boxH: number, gap = 14, edge = 4): [number, number] {
+/**
+ * Where a hover card goes: below right of the point, flipped to the other side when it would leave the box.
+ * `beside` keeps it level with the point instead, for charts with a crosshair: below it would cover the dots.
+ */
+export function placeTip(x: number, y: number, w: number, h: number, boxW: number, boxH: number, { gap = 14, edge = 4, beside = false }: { gap?: number; edge?: number; beside?: boolean } = {}): [number, number] {
   let left = x + gap, top = y + gap;
   if (left + w > boxW - edge) left = x - gap - w;
-  if (top + h > boxH - edge) top = y - gap - h;
+  if (beside) top = Math.min(y - h / 2, boxH - h - edge);
+  else if (top + h > boxH - edge) top = y - gap - h;
   // the box wins over the gap: on a phone the card may touch the point, but it never leaves the chart sideways
   return [Math.round(Math.max(edge, Math.min(left, boxW - w - edge))), Math.round(Math.max(edge, top))];
 }

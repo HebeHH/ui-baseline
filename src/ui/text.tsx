@@ -114,9 +114,9 @@ export function TopicList({ items, className, ...rest }: Omit<ComponentPropsWith
   );
 }
 
-/** A run of items inside a sentence: "a, b and c". The commas are drawn in CSS. */
+/** A run of items inside a sentence: "a, b and c". The commas are drawn in CSS. Spans, because a <ul> would end the paragraph it is in. */
 export function InlineList({ items, className }: { items: ReactNode[]; className?: string }) {
-  return <ul className={cx("ub-inline-list", className)} role="list">{items.map((it, i) => <li key={i}>{it}</li>)}</ul>;
+  return <span className={cx("ub-inline-list", className)} role="list">{items.map((it, i) => <span key={i} role="listitem">{it}</span>)}</span>;
 }
 
 export interface Fact { label: ReactNode; value: ReactNode; note?: ReactNode }

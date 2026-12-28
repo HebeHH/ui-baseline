@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { AreaChart } from "./area-chart.js";
 import { BarChart } from "./bar-chart.js";
 import { distinct, num, type Row, str } from "./geometry.js";
@@ -26,6 +27,15 @@ export interface SmallMultiplesProps extends Omit<ChartProps, "legend" | "hidden
   height?: number;
 }
 
+/** Container widths where the number of panels in a row may change (chart.css), and the least width of a panel with its gap. */
+const ACROSS = [0, 480, 640, 980, 1240], PANEL = 196, PANEL_GAP = 20;
+/** Panels in a row for `n` of them: full rows where possible, else a last row at least half full. Never one left over if that can be helped. */
+export function across(n: number, width: number): number {
+  const most = Math.max(1, Math.min(n, Math.floor((width + PANEL_GAP) / PANEL)));
+  const tries = Array.from({ length: most }, (_, i) => most - i).filter((c) => c >= most * 0.6);
+  return tries.find((c) => n % c === 0) ?? tries.find((c) => n % c >= c / 2) ?? most;
+}
+
 /** The same small chart once per group, on one scale. Better than one chart with more than about five lines. */
 export function SmallMultiples(props: SmallMultiplesProps) {
   const { data, facet, kind = "line", x, y, series, xFormat, format, sort = "data", shared = true, context, zero = true, height = 130, colors } = props;
@@ -45,7 +55,7 @@ export function SmallMultiples(props: SmallMultiplesProps) {
   const domain: [number, number] | undefined = shared && every.length ? [Math.floor(lo / step) * step, Math.ceil(hi / step) * step] : undefined;
 
   const panels = (
-    <div className="ub-multiples" role="list">
+    <div className="ub-multiples-box"><div className="ub-multiples" role="list" style={Object.fromEntries(ACROSS.map((w, i) => [`--across-${i}`, across(facets.length, w)])) as CSSProperties}>
       {facets.map((f) => {
         const common = { format, height, domain, compact: true, colors, name: `${f}${props.subtitle ? `, ${props.subtitle}` : ""}`, highlight: props.highlight, onHighlightChange: props.onHighlightChange, bind: props.bind, legend: "none" as const };
         return (
@@ -58,7 +68,7 @@ export function SmallMultiples(props: SmallMultiplesProps) {
           </div>
         );
       })}
-    </div>
+    </div></div>
   );
   return (
     <Framed props={{ ...props, legend: "none" }} parts={{

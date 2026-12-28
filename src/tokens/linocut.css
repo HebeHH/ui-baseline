@@ -18,6 +18,7 @@
   --font-body: "Barlow", system-ui, sans-serif;
   --font-ui: "Barlow", system-ui, sans-serif;
   --font-data: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-figure: var(--font-data);      /* figures set large: totals, stats, chart headlines */
   --font-code: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;                /* code blocks */
   --font-label: var(--font-display);       /* section labels, legend titles */
   --font-weight-display: var(--font-weight-bold);

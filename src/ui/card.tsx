@@ -67,7 +67,7 @@ export interface StatProps extends Omit<HTMLAttributes<HTMLDivElement>, "childre
   value: number | string;
   /** How to write a number: { kind: "money", symbol: "S$" }. */
   format?: FormatSpec;
-  /** Small, after the figure: "S$bn", "of 17". */
+  /** Small words after the figure: "of 17", "in 4 sectors". For money use `format`, so the unit is written one way everywhere. */
   unit?: ReactNode;
   change?: number | string;
   /** What the change is measured against. Always say it: "on FY2025". */

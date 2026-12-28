@@ -12,9 +12,9 @@ import { clip, declutter, fitLine, overlaps, placeLabels, placeTip, textWidth, t
 import { Legend } from "../src/charts/legend.js";
 import { LineChart } from "../src/charts/line-chart.js";
 import { ScatterChart } from "../src/charts/scatter-chart.js";
-import { SmallMultiples } from "../src/charts/small-multiples.js";
+import { across, SmallMultiples } from "../src/charts/small-multiples.js";
 import { Sparkline } from "../src/charts/sparkline.js";
-import { Treemap } from "../src/charts/treemap.js";
+import { tileLines, Treemap } from "../src/charts/treemap.js";
 import { getShared, setShared } from "../src/state/index.js";
 
 const budget = JSON.parse(readFileSync("site/src/data/sg-budget.json", "utf8"));
@@ -44,11 +44,11 @@ function textsAt(svg: Element, W: number): { texts: Text[]; left: number; right:
     const off = t.closest("[data-tiers]");
     if (off && !off.getAttribute("data-tiers")!.split(" ").includes(tier)) continue;
     const move = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(t.getAttribute("style") ?? "");
-    const cls = t.getAttribute("class") ?? "", size = cls.includes("ub-tick") ? 11 : 12, bold = cls.includes("ub-tile-head");
+    const cls = t.getAttribute("class") ?? "", size = cls.includes("ub-tick") || cls.includes("ub-tile-small") ? 11 : 12, bold = cls.includes("ub-tile-head");
     const boxes = [...t.children].map((line) => {
       const figure = line.querySelector("tspan"), all = line.textContent!, fig = figure?.textContent ?? "";
       const lead = all.slice(0, all.length - fig.length);
-      const tw = cls.includes("ub-value") ? textWidth(all, { face: "data" }) : textWidth(lead, { size, bold }) + (fig ? textWidth(fig, { face: "data" }) + (lead ? 5 : 0) : 0);
+      const tw = cls.includes("ub-value") ? textWidth(all, { size, face: "data" }) : textWidth(lead, { size, bold }) + (fig ? textWidth(fig, { size, face: "data" }) + (lead ? 5 : 0) : 0);
       const x = len(line.getAttribute("x")) + Number(line.getAttribute("dx") ?? 0) + Number(move?.[1] ?? 0), base = Number(line.getAttribute("y")) + Number(move?.[2] ?? 0);
       const anchor = t.getAttribute("text-anchor"), x0 = ml + (anchor === "end" ? x - tw : anchor === "middle" ? x - tw / 2 : x);
       return { x0, x1: x0 + tw, y0: base - size * 0.75, y1: base + size * 0.2 };
@@ -79,6 +79,8 @@ const cases: Record<string, ReactElement> = {
   "bars, negative": <BarChart data={signed} label="n" value="v" format={money} />,
   "columns, years": <BarChart data={trend.filter((r) => r.ministry === "Health")} label="year" value="amount" format={money} orientation="vertical" />,
   "columns, four names": <BarChart data={signed} label="n" value="v" format={money} orientation="vertical" />,
+  "columns, grouped": <BarChart data={["Q1", "Q2", "Q3", "Q4"].flatMap((q, i) => [{ q, k: "Planned", v: 5 + i }, { q, k: "Spent", v: 4.6 + i }])} label="q" value="v" series="k" layout="grouped" format={money} orientation="vertical" />,
+  "bars, fixed names": <BarChart data={ministries} label="name" value="amount" format={money} labelWidth={120} domain={[0, 40]} />,
   "columns, stacked": <BarChart data={trend} label="year" value="amount" series="ministry" format={money} orientation="vertical" />,
   "dots, range": <DotPlot data={ranges} label="name" from="a" to="b" fromName="Last year" toName="This year" format={money} />,
   "scatter": <ScatterChart data={cloud} x="total" y="biggest" label="name" size="programmes" series="sector" xScale="log" format={{ kind: "percent", digits: 0 }} xFormat={money} xLabel="Ministry budget" yLabel="Share of the largest programme" trend />,
@@ -144,6 +146,28 @@ describe("geometry", () => {
   it("never puts two labels in one place", () => {
     const b = { x0: 0, y0: 0, x1: 10, y1: 10 };
     expect(placeLabels([[b], [b, { x0: 20, y0: 0, x1: 30, y1: 10 }], [b]], [], { x0: 0, y0: 0, x1: 100, y1: 100 })).toEqual([0, 1, -1]);
+  });
+  it("keeps a crosshair's card beside the line", () => {
+    const [x, y] = placeTip(100, 150, 120, 80, 400, 300, { beside: true });
+    expect(x).toBeGreaterThan(105); expect(y).toBe(110);
+    expect(placeTip(350, 150, 120, 80, 400, 300, { beside: true })[0] + 120).toBeLessThan(345);
+    expect(placeTip(100, 290, 120, 80, 400, 300, { beside: true })[1]).toBe(216);
+  });
+  it("never leaves one panel alone in the last row when it can help it", () => {
+    expect([across(6, 1100), across(6, 700), across(6, 300), across(1, 1100), across(7, 1000)]).toEqual([3, 3, 1, 1, 4]);
+    for (let n = 2; n <= 24; n++) for (const w of [480, 640, 980, 1240]) { const c = across(n, w); if (c > 2) expect(n % c).not.toBe(1); }
+  });
+  it("says something on every tile with room for text", () => {
+    const fmt = (v: number) => `S$${v}bn`, msf = { name: "Social and Family Development", short: "MSF", v: 6.1 };
+    expect(tileLines(msf, 110, 130, fmt)!.lines.join(" ")).toContain("Social and Family");
+    expect(tileLines(msf, 40, 60, fmt)!.lines[0]).toBe("MSF");
+    expect(tileLines({ name: "Headquarters", v: 3.8 }, 60, 90, fmt)!.lines[0]).toMatch(/^Head.*…$/);
+    for (let w = 26; w < 200; w += 7) for (let h = 14; h < 120; h += 5) {
+      const l = tileLines({ name: "Sustainability and the Environment", v: 3.7 }, w, h, fmt)!;
+      expect(l, `${w}x${h}`).not.toBeNull();
+      expect(l.lines.length * (l.small ? 14 : 15)).toBeLessThanOrEqual(h);
+    }
+    expect(tileLines(msf, 20, 60, fmt)).toBeNull(); expect(tileLines(msf, 90, 12, fmt)).toBeNull();
   });
   it("flips the hover card inside its box", () => {
     expect(placeTip(10, 10, 100, 50, 400, 300)).toEqual([24, 24]);
@@ -235,6 +259,49 @@ describe("in the browser", () => {
     expect(within(path).getByText("Health")).toBeTruthy();
     fireEvent.click(within(path).getByRole("button"));
     expect(getShared("t.open")).toBeNull();
+  });
+  it("names every treemap tile of any size, on the server too", () => {
+    for (const W of [640, 980]) {
+      spy.mockReturnValue(W);
+      const still = document.createElement("div"), el = <Treemap data={tree} format={money} colorBy="sector" levels={2} />;
+      still.innerHTML = renderToString(el);
+      const { container } = render(el), live = visible(container, W)[0]!, was = visible(still, W)[0]!;
+      const boxes = [...live.querySelectorAll(".ub-tile:not([data-head])")].filter((t) => (parseFloat(t.getAttribute("width")!) / 100) * (W - 2) >= 27 && Number(t.getAttribute("height")) >= 15);
+      const own = (svg: Element) => textsAt(svg, W).texts;
+      for (const b of boxes) {
+        const x = (parseFloat(b.getAttribute("x")!) / 100) * (W - 2) + 1, y = Number(b.getAttribute("y")), w = (parseFloat(b.getAttribute("width")!) / 100) * (W - 2), h = Number(b.getAttribute("height"));
+        for (const svg of [live, was]) expect(own(svg).filter((t) => t.x0 >= x && t.x1 <= x + w + 1 && t.y0 >= y - 1 && t.y1 <= y + h + 1).length, `${W}: ${x},${y} ${w}x${h}`).toBeGreaterThan(0);
+      }
+      expect(own(live).map((t) => t.text)).toEqual(own(was).map((t) => t.text));
+      cleanup();
+    }
+  });
+  it("adds a treemap up from its parts, and shows only what a filter chose", () => {
+    const rows = [{ id: "all", parent: null, label: "All", value: null }, { id: "a", parent: "all", label: "A", value: null }, { id: "b", parent: "all", label: "B", value: 5 }, { id: "a1", parent: "a", label: "A1", value: 4 }, { id: "a2", parent: "a", label: "A2", value: 3 }];
+    render(<Treemap title="T" data={rows} bindShow="t.map" />);
+    const cells = () => [...document.querySelectorAll("tbody tr")].map((r) => r.textContent);
+    expect(cells()).toEqual(["A758%", "B542%"].map((t) => t.replace("58%", "58.3%").replace("42%", "41.7%")));
+    act(() => setShared("t.map", ["A2"]));
+    expect(cells()).toEqual(["A3100.0%"]);
+  });
+  it("draws equal scales with labelWidth and domain, whatever the names and figures", () => {
+    const edge = (data: { n: string; v: number }[]) => { const { container } = render(<BarChart data={data} label="n" value="v" format={money} labelWidth={120} domain={[0, 40]} />); const s = container.querySelector<SVGSVGElement>(".ub-chart-svg")!.style; cleanup(); return [s.marginLeft, s.width]; };
+    expect(edge([{ n: "GST", v: 1 }])).toEqual(edge([{ n: "Sustainability and the Environment", v: 37.8 }]));
+  });
+  it("keeps few columns narrow, and tells gains from losses", () => {
+    const { container } = render(<BarChart data={signed} label="n" value="v" orientation="vertical" signed format={money} />);
+    const bars = [...container.querySelectorAll<SVGRectElement>(".ub-bar")];
+    const plot = 640 - parseFloat(/- (\d+)px/.exec(container.querySelector<SVGSVGElement>(".ub-chart-svg")!.style.width)![1]!);
+    for (const b of bars) expect((parseFloat(b.getAttribute("width")!) / 100) * plot).toBeLessThanOrEqual(48.1);
+    expect(new Set(bars.map((b) => b.style.fill)).size).toBe(2);
+    expect(container.textContent).toContain("+S$2.4bn"); expect(container.textContent).toContain("−S$1.9bn");
+  });
+  it("keeps the zero line off names that sit above their bars", () => {
+    spy.mockReturnValue(400);
+    const { container } = render(<BarChart data={ministries} label="name" value="amount" format={money} />);
+    const lines = [...container.querySelectorAll(".ub-baseline")], { texts } = textsAt(container.querySelector(".ub-chart-svg")!, 400);
+    expect(lines).toHaveLength(ministries.length);
+    for (const l of lines) for (const t of texts.filter((t) => t.x0 < 2)) expect(Number(l.getAttribute("y1")) >= t.y1 - 1 || Number(l.getAttribute("y2")) <= t.y0 + 1).toBe(true);
   });
   it("frames itself when it has a title, with a table of its figures", () => {
     render(<BarChart title="Ministries" subtitle="S$ billion" source="MOF" data={ministries} label="name" value="amount" format={money} colorBy="sector" />);

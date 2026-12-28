@@ -13,7 +13,7 @@ import { IconButton } from "../ui/button.js";
 import { Icon } from "../ui/icon.js";
 import { ToggleGroup } from "../ui/toggle.js";
 import {
-  FAN, METRICS, MORE, buildTree, canOpen, estimate, fanPaths, flowPath, layoutBranch, layoutSankey, openBranch, pathTo, placeLabels, toggleBranch, trace,
+  FAN, METRICS, MORE, buildTree, canOpen, estimate, fanPaths, flowPath, layoutBranch, layoutSankey, openBranch, pathTo, placeLabels, tailRoom, toggleBranch, trace,
   type Box, type Label, type Measure, type Only, type SankeyLayout, type SankeyMetrics, type SankeyMode, type SankeyNode, type SankeySide, type SankeyTree, type TreeNode,
 } from "./sankey-layout.js";
 import { Datatip, type TipContent } from "./datatip.js";
@@ -48,11 +48,12 @@ export interface SankeyProps {
   className?: string;
 }
 
-const NONE: string[] = [];
+const NONE: string[] = [], EMPTY: ReadonlySet<string> = new Set();
 const STATIC = { w: 1200, h: 600 }, NARROW = 640, ZOOM_MAX = 8;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-type View = { s: number; tx: number; ty: number };
-const REST: View = { s: 1, tx: 0, ty: 0 };
+/** Zoom, zoom across, and how far it is moved. Across never goes smaller than what fits the width, so zooming out can't squeeze the names while the sides stay empty. */
+type View = { s: number; sx: number; tx: number; ty: number };
+const REST: View = { s: 1, sx: 1, tx: 0, ty: 0 };
 type Size = { w: number; h: number };
 
 /** A flow diagram of one budget: money in on the left, through the hub, out to the right, each box opening into its parts. */
@@ -105,9 +106,10 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
   const wanted = useRef<string | null>(null); // the box to focus once it has been drawn
   const anchor = useRef<string | null>(null); // the box to hold still while the chart changes around it
 
-  const layout = useMemo(() => layoutSankey(tree, { width: box.w, height: box.h, open, mode, keep: selected, only, start, titles, metrics }), [tree, box.w, box.h, open, mode, selected, only, start, titles, metrics]);
+  const layout = useMemo(() => layoutSankey(tree, { width: box.w, height: box.h, open, mode, keep: selected, only, start, titles, metrics, measure }), [tree, box.w, box.h, open, mode, selected, only, start, titles, metrics, measure]);
   const zoomed = mode === "zoom", moving = useMoving([open, start, only]) && !zoomed;
-  const zoom = useZoom(svg, layout, box, zoomed, anchor, selected);
+  const tail = useMemo(() => tailRoom(layout, { format: money, measure, width: box.w }), [layout, money, measure, box.w]);
+  const zoom = useZoom(svg, layout, box, tail, zoomed, anchor, selected);
   const view = zoom.view;
   const labels = useMemo(() => placeLabels(layout, { format: money, measure, view, width: box.w, height: zoomed ? box.h : layout.height }), [layout, money, measure, view, box.w, box.h, zoomed]);
 
@@ -116,6 +118,13 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
     if (at?.flow) { const f = layout.flows.find((x) => x.id === at.id); return new Set(f ? [f.near.id, f.far.id] : []); }
     return trace(layout, at?.id ?? selected);
   }, [layout, at?.id, at?.flow, selected]);
+  // what the filter leaves out steps back; the way to what it shows, and the other side of the hub, don't
+  const dim = useMemo(() => {
+    const shown = only?.show.filter((id) => tree.byId.has(id)) ?? [];
+    if (!shown.length) return EMPTY;
+    const keep = new Set(shown.flatMap((id) => [...pathTo(tree, id).map((n) => n.id), ...trace(layout, id)])), sides = new Set(shown.map((id) => tree.byId.get(id)!.side));
+    return new Set(layout.boxes.filter((b) => b.col !== 0 && sides.has(b.side) && !keep.has(b.id)).map((b) => b.id));
+  }, [tree, layout, only]);
   const find = (id: string | undefined) => layout.boxes.find((b) => b.id === id);
   const tabbable = find(rover ?? undefined)?.id ?? find(selected ?? undefined)?.id ?? tree.root.id;
   const tabId = find(tabbable)?.id ?? layout.boxes[0]?.id;
@@ -187,7 +196,7 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
     if (!b) return;
     setRover(b.id);
     // only when it came from the keyboard; a click already has the pointer's own card
-    if (byKeyboard(e.target as Element)) setHover({ id: b.id, flow: false, x: b.x1 * view.s + view.tx + metrics.nodeWidth, y: clamp(((b.y0 + b.y1) / 2) * view.s + view.ty, 0, box.h) });
+    if (byKeyboard(e.target as Element)) setHover({ id: b.id, flow: false, x: b.x1 * view.sx + view.tx + metrics.nodeWidth, y: clamp(((b.y0 + b.y1) / 2) * view.s + view.ty, 0, box.h) });
   };
 
   const pct = (v: number) => `${(v / box.w) * 100}%`;
@@ -196,8 +205,8 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
   return (
     <div className="ub-sankey-wide" data-keep-sheet="" onPointerLeave={() => setHover(null)}>
       <div className="ub-sankey-heads" aria-hidden="true">
-        {layout.columns.map((c) => (
-          <div key={c.col} className="ub-sankey-head" data-hub={c.col === 0 ? "" : undefined} style={{ left: pct(c.x * view.s + view.tx), width: pct(c.width * view.s) }}>
+        {layout.columns.map((c, i) => (
+          <div key={c.col} className="ub-sankey-head" data-hub={c.col === 0 ? "" : undefined} style={{ left: pct(c.x * view.sx + view.tx), width: pct(i === layout.columns.length - 1 ? Math.max(c.width * view.sx, box.w - c.x * view.sx - view.tx) : c.width * view.sx) }}>
             <strong>{c.title}</strong><span>{money(c.total)}</span>
           </div>
         ))}
@@ -210,10 +219,10 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
             viewBox={`0 0 ${box.w} ${zoomed ? box.h : layout.height}`} style={{ "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` } as CSSProperties}
             onClick={onClick} onPointerDown={zoom.down} onPointerMove={onMove} onPointerUp={zoom.up} onPointerCancel={zoom.up}
             onKeyDown={onKeyDown} onFocus={onFocus} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(null); }}>
-            <g transform={zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.s})` : undefined}>
-              <Marks layout={layout} on={on} selected={selected} tabId={tabId} uid={uid} money={money} least={1 / view.s} />
+            <g transform={zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined}>
+              <Marks layout={layout} on={on} dim={dim} selected={selected} tabId={tabId} uid={uid} money={money} least={1 / view.s} />
             </g>
-            <Labels labels={labels} on={on} selected={selected} />
+            <Labels labels={labels} on={on} dim={dim} selected={selected} />
           </svg>
         </div>
         <p id={`${uid}-how`} className="ub-sr-only">Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.{zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."}</p>
@@ -236,19 +245,19 @@ const tone = (b: { color?: number; col?: number; fold?: unknown }) => (b.col ===
 const paint = (name: "--node" | "--flow" | "--fan", color?: number) => (color == null ? undefined : ({ [name]: fill(color) } as CSSProperties));
 
 /** Bars, flows and fans. Only redrawn when the layout or the traced path changes, not on every step of a zoom. */
-const Marks = memo(function Marks({ layout, on, selected, tabId, uid, money, least }: { layout: SankeyLayout; on: Set<string>; selected: string | null; tabId?: string; uid: string; money: (v: number) => string; least: number }) {
+const Marks = memo(function Marks({ layout, on, dim, selected, tabId, uid, money, least }: { layout: SankeyLayout; on: Set<string>; dim: ReadonlySet<string>; selected: string | null; tabId?: string; uid: string; money: (v: number) => string; least: number }) {
   const m = layout.metrics, fans = new Map<string, { id: string; color?: number; left: boolean; tone?: string }>();
   const fanOf = (b: Box) => {
-    const left = b.side === "in", key = `${b.fold ? "fold" : b.color ?? "none"}${left ? "l" : "r"}`;
-    if (!fans.has(key)) fans.set(key, { id: `${uid}-${key}`, color: b.fold ? undefined : b.color, left, tone: tone(b) });
+    const left = b.side === "in", key = `${b.color ?? "none"}${left ? "l" : "r"}`;
+    if (!fans.has(key)) fans.set(key, { id: `${uid}-${key}`, color: b.color, left, tone: tone(b) });
     return `url(#${fans.get(key)!.id})`;
   };
   const length = Math.min(m.nodeWidth * FAN, layout.step * 0.3);
   const boxes = layout.boxes.map((b) => {
-    const kind = b.node?.kind, closed = b.openable && !b.opened;
+    const kind = b.node?.kind, closed = b.openable && !b.opened && !b.fold; // a fan beside a fold's count would read as a minus sign
     const hitTop = Math.min(b.slot0, b.y0), hitH = Math.max(b.slot1, b.y1) - hitTop;
     return (
-      <g key={b.id} className="ub-sankey-node" role="button" tabIndex={b.id === tabId ? 0 : -1} data-box={b.id} data-tone={tone(b)} data-on={on.has(b.id) ? "" : undefined}
+      <g key={b.id} className="ub-sankey-node" role="button" tabIndex={b.id === tabId ? 0 : -1} data-box={b.id} data-tone={tone(b)} data-on={on.has(b.id) ? "" : undefined} data-dim={dim.has(b.id) ? "" : undefined}
         aria-label={`${kind ? `${kind}: ` : ""}${b.label}, ${money(b.value)}`} aria-expanded={b.openable ? b.opened : undefined} aria-current={b.id === selected ? "true" : undefined}>
         <rect className="ub-sankey-hit" x={b.x0 - m.nodeWidth * 0.3} y={hitTop} width={m.nodeWidth * 2.2} height={hitH} />
         {closed && <g className="ub-sankey-fan" fill={fanOf(b)}>{fanPaths(b, length, m.line).map((d, i) => <path key={i} d={d} />)}</g>}
@@ -266,7 +275,7 @@ const Marks = memo(function Marks({ layout, on, selected, tabId, uid, money, lea
         ))}
       </defs>
       <g>
-        {layout.flows.map((f) => <path key={f.id} className="ub-sankey-link" data-flow={f.id} data-tone={f.color == null || f.far.fold?.reason === "filter" ? "neutral" : undefined} data-on={on.has(f.near.id) && on.has(f.far.id) ? "" : undefined} d={flowPath(f, least)} style={paint("--flow", f.color)} />)}
+        {layout.flows.map((f) => <path key={f.id} className="ub-sankey-link" data-flow={f.id} data-tone={f.color == null || f.far.fold?.reason === "filter" ? "neutral" : undefined} data-on={on.has(f.near.id) && on.has(f.far.id) ? "" : undefined} data-dim={dim.has(f.far.id) ? "" : undefined} d={flowPath(f, least)} style={paint("--flow", f.color)} />)}
       </g>
       {/* thin rows last, so a small box's hit area is never under a big one's */}
       <g>{boxes}</g>
@@ -274,11 +283,11 @@ const Marks = memo(function Marks({ layout, on, selected, tabId, uid, money, lea
   );
 });
 
-const Labels = memo(function Labels({ labels, on, selected }: { labels: Label[]; on: Set<string>; selected: string | null }) {
+const Labels = memo(function Labels({ labels, on, dim = EMPTY, selected }: { labels: Label[]; on: Set<string>; dim?: ReadonlySet<string>; selected: string | null }) {
   return (
     <g aria-hidden="true">
       {labels.map((l) => (
-        <g key={l.id} className="ub-sankey-label" data-label={l.id} data-tone={tone(l.box)} data-on={on.has(l.id) ? "" : undefined} data-selected={l.id === selected ? "" : undefined} transform={`translate(${Math.round(l.x * 10) / 10} ${Math.round(l.top * 10) / 10})`}>
+        <g key={l.id} className="ub-sankey-label" data-label={l.id} data-tone={tone(l.box)} data-on={on.has(l.id) ? "" : undefined} data-dim={dim.has(l.id) ? "" : undefined} data-selected={l.id === selected ? "" : undefined} transform={`translate(${Math.round(l.x * 10) / 10} ${Math.round(l.top * 10) / 10})`}>
           {l.lines.map((line, i) => (
             <text key={i} y={Math.round((line.y - l.top) * 10) / 10} dominantBaseline="central">
               {line.parts.map((p, j) => <tspan key={p.role} data-role={p.role} dx={j ? "0.45em" : undefined}>{p.text}</tspan>)}
@@ -295,7 +304,7 @@ function tipFor(tree: SankeyTree, box: Box, flow: boolean, money: (v: number) =>
   const up = box.up, hub = tree.root, nouns = box.node?.nouns, n = box.node?.kids.length ?? 0;
   const facts = up ? [{ label: `Of ${hub.label}`, value: share(box.value, hub.value) }] : [];
   if (up && up.id !== hub.id) facts.push({ label: `Of ${up.label}`, value: share(box.value, up.value) });
-  const hint = box.fold ? (box.fold.reason === "filter" ? "Left out by the filter. Click to show them." : "Too small to show at this size. Click to show them.")
+  const hint = box.fold ? (box.fold.reason === "filter" ? "Left out by the filter. Click to show them." : "Put together to leave room for the rest. Click to show each one.")
     : !box.openable ? undefined
     : !box.opened ? `Click to open its ${n} ${nouns?.[n === 1 ? 0 : 1] ?? (n === 1 ? "part" : "parts")}.`
     : box.id === selected ? "Click again to close it." : undefined;
@@ -363,8 +372,8 @@ export function Meters({ tree, node }: { tree: SankeyTree; node: TreeNode }) {
   const { root } = tree, up = node.up;
   return (
     <div className="ub-sankey-meters">
-      {node !== root && <Meter label={`Of ${root.label}`} value={node.value} max={root.value} tone="accent" />}
-      {up && up !== root && <Meter label={`Of ${up.label}`} value={node.value} max={up.value} />}
+      {node !== root && <Meter label={`Of ${root.label}`} value={node.value} max={root.value} series={node.color} />}
+      {up && up !== root && <Meter label={`Of ${up.label}`} value={node.value} max={up.value} series={node.color} />}
     </div>
   );
 }
@@ -403,11 +412,11 @@ function useType(ref: RefObject<HTMLElement | null>): { metrics: SankeyMetrics; 
       };
       const pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
       const get = (name: string) => cs.getPropertyValue(name).trim(), cache = new Map<string, number>();
-      const ui = get("--font-ui"), data = get("--font-data"), strong = get("--font-weight-figure") || "700";
+      const ui = get("--font-ui"), data = get("--font-data"), display = get("--font-display"), strong = get("--font-weight-figure") || "700";
       const measure: Measure = !pen || !ui ? estimate : (text, size, role) => {
         const key = `${role}|${text}`;
         let w = cache.get(key);
-        if (w === undefined) { pen.font = role === "name" ? `600 ${size}px ${ui}` : role === "value" ? `400 ${size}px ${data}` : `${strong} ${size}px ${data}`; w = pen.measureText(text).width * 1.02; cache.set(key, w); }
+        if (w === undefined) { pen.font = role === "name" ? `600 ${size}px ${ui}` : role === "value" ? `400 ${size}px ${data}` : `${strong} ${size}px ${display}`; w = pen.measureText(text).width * 1.02; cache.set(key, w); }
         return w;
       };
       setType({ metrics, measure });
@@ -422,22 +431,26 @@ function useType(ref: RefObject<HTMLElement | null>): { metrics: SankeyMetrics; 
 }
 
 // ---------- zoom and pan ----------
-function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box: Size, active: boolean, anchor: RefObject<string | null>, selected: string | null) {
+function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box: Size, tail: number, active: boolean, anchor: RefObject<string | null>, selected: string | null) {
   const [state, setState] = useState<View>(REST);
   const [dragging, setDragging] = useState(false);
-  const min = Math.min(1, box.w / layout.width, box.h / layout.height);
-  const live = useRef({ view: state, layout, box, active, min });
-  live.current = { ...live.current, layout, box, active, min };
+  const lastX = layout.columns.at(-1)?.x ?? 0;
+  /** The zoom at which every column, and the last one's labels, just fit across. */
+  const across = lastX > 0 ? Math.min(1, Math.max(0.1, (box.w - tail) / lastX)) : 1;
+  const min = Math.min(1, across, box.h / layout.height);
+  const live = useRef({ view: state, layout, box, active, min, across, lastX, tail });
+  live.current = { ...live.current, layout, box, active, min, across, lastX, tail };
   const drag = useRef({ points: new Map<number, [number, number]>(), from: null as null | { x: number; y: number; view: View }, pinch: null as null | { d: number; s: number }, moved: false, until: 0 });
 
-  const set = useCallback((v: View) => {
-    const { layout: l, box: b, min: lo } = live.current, s = clamp(v.s, lo, ZOOM_MAX), w = l.width * s, h = l.height * s;
-    const next = { s, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+  const set = useCallback((v: Omit<View, "sx">) => {
+    const { layout: l, box: b, min: lo, across: a, lastX: x, tail: t } = live.current, s = clamp(v.s, lo, ZOOM_MAX), sx = Math.max(s, a);
+    const w = x * sx + t + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
+    const next = { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
     live.current.view = next; setState(next);
   }, []);
   const to = useCallback((s: number, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
     const v = live.current.view, next = clamp(s, live.current.min, ZOOM_MAX);
-    set({ s: next, tx: x - (x - v.tx) * (next / v.s), ty: y - (y - v.ty) * (next / v.s) });
+    set({ s: next, tx: x - (x - v.tx) * (Math.max(next, live.current.across) / v.sx), ty: y - (y - v.ty) * (next / v.s) });
   }, [set]);
   const pan = useCallback((dx: number, dy: number) => { const v = live.current.view; set({ ...v, tx: v.tx + dx, ty: v.ty + dy }); }, [set]);
 
@@ -449,14 +462,21 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
     if (!active) return;
     const b = layout.boxes.find((x) => x.id === (anchor.current ?? selected)) ?? layout.boxes.find((x) => x.col === 0)!;
     anchor.current = null;
-    if (!prev?.active) { set({ s: 1, tx: b.col === 0 ? 0 : box.w * 0.35 - b.x0, ty: box.h / 2 - (b.y0 + b.y1) / 2 }); return; }
-    const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id);
-    let tx = v.tx + ((was?.x0 ?? b.x0) - b.x0) * v.s;
+    if (!prev?.active) {
+      // start on whole columns: with a box picked, as many as fit counted back from the last one, stretched a little to fill the width
+      const n = layout.columns.length, i = layout.columns.findIndex((c) => c.col === b.col);
+      const steps = Math.max(1, Math.round((box.w - tail) / layout.step)), last = n - 1 - steps, first = b.col === 0 || last < 0 ? 0 : Math.min(last, Math.max(0, i - 1));
+      const s = first && first === last ? clamp((box.w - tail) / (steps * layout.step), 0.7, 1.5) : 1;
+      set({ s, tx: -(layout.columns[first]?.x ?? 0) * s, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
+      return;
+    }
+    const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = Math.max(v.s, across);
+    let tx = v.tx + (was?.x0 ?? b.x0) * v.sx - b.x0 * sx;
     const ty = v.ty + ((was ? was.y0 + was.y1 : b.y0 + b.y1) - (b.y0 + b.y1)) * 0.5 * v.s;
     if (prev.layout !== layout && b.opened && b.col !== 0) {
-      const edge = (b.x0 + (b.side === "in" ? -1 : 2) * layout.step) * v.s + tx;
-      if (b.side === "in" && edge < 0) tx += Math.min(-edge, box.w - (b.x0 + layout.step) * v.s - tx);
-      if (b.side === "out" && edge > box.w) tx -= Math.max(0, Math.min(edge - box.w, b.x0 * v.s + tx));
+      const edge = b.side === "in" ? (b.x0 - layout.step) * sx + tx : b.col + 1 === layout.columns.at(-1)!.col ? (b.x0 + layout.step) * sx + tail + tx : (b.x0 + 2 * layout.step) * sx + tx;
+      if (b.side === "in" && edge < 0) tx += Math.min(-edge, box.w - (b.x0 + layout.step) * sx - tx);
+      if (b.side === "out" && edge > box.w) tx -= Math.max(0, Math.min(edge - box.w, b.x0 * sx + tx));
     }
     set({ s: v.s, tx, ty });
   }, [layout, active, box.w, box.h, set]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -489,7 +509,7 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
     ensure: (id: string) => {
       const b = layout.boxes.find((x) => x.id === id);
       if (!active || !b) return;
-      const v = live.current.view, pad = layout.metrics.line * 2, x0 = b.x0 * v.s + v.tx, x1 = (b.x0 + layout.step * 0.7) * v.s + v.tx, y = ((b.y0 + b.y1) / 2) * v.s + v.ty;
+      const v = live.current.view, pad = layout.metrics.line * 2, x0 = b.x0 * v.sx + v.tx, x1 = b.col === layout.columns.at(-1)!.col ? b.x0 * v.sx + v.tx + tail : (b.x0 + layout.step * 0.7) * v.sx + v.tx, y = ((b.y0 + b.y1) / 2) * v.s + v.ty;
       pan(x0 < pad ? pad - x0 : x1 > box.w ? Math.max(pad - x0, box.w - x1) : 0, y < pad ? pad - y : y > box.h - pad ? box.h - pad - y : 0);
     },
     key: (e: KeyboardEvent): boolean => {
