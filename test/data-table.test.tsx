@@ -65,6 +65,14 @@ describe("automatic filters", () => {
 });
 
 describe("sorting", () => {
+  it("keeps the mark in one box with the word it stands next to", () => {
+    setup({ columns: [{ key: "name", label: "Name of the programme" }, { key: "ministry", label: "Ministry" }, { key: "amount", label: "Largest single amount" }] });
+    const box = (name: string) => within(header(name)).getByRole("button").querySelector("span")!;
+    expect(box("Name of the programme").textContent).toBe("programme"); expect(box("Name of the programme").lastElementChild!.tagName).toBe("svg");
+    expect(box("Ministry").textContent).toBe("Ministry");
+    // over figures it stands before, so the words end where the figures do
+    expect(box("Largest single amount").textContent).toBe("Largest"); expect(box("Largest single amount").firstElementChild!.tagName).toBe("svg");
+  });
   it("numbers biggest first, then smallest, then as given, with blanks last", async () => {
     const user = setup();
     const press = () => user.click(within(header("Amount")).getByRole("button"));

@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import "ui-baseline/css/table.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
@@ -79,6 +79,11 @@ function shapeOf(columns, rows) {
         cols: widths.map((w, i) => ({ "--fix": w.fix, "--flex": w.flex, "--bar": columns[i].bar && columns[i].max > 0 ? 1 : 0 })),
         style: { "--fix-all": sum("fix", false), "--flex-all": sum("flex", false), "--bars": columns.filter((c) => c.bar && c.max > 0).length, "--fix-kept": sum("fix", true), "--flex-kept": sum("flex", true) || 1 },
     };
+}
+/** A heading and its sort mark, which stays with the word it stands next to when the heading wraps: the last one, or the first over figures. */
+function SortLabel({ text, before, icon }) {
+    const words = text.trim().split(/\s+/), word = before ? words.shift() : words.pop(), rest = words.join(" ");
+    return before ? _jsxs(_Fragment, { children: [_jsxs("span", { children: [_jsx(Icon, { name: icon }), word] }), rest && ` ${rest}`] }) : _jsxs(_Fragment, { children: [rest && `${rest} `, _jsxs("span", { children: [word, _jsx(Icon, { name: icon })] })] });
 }
 /** The columns whose filter lives in a shared store, read live. */
 function useLinkedFilters(columns) {
@@ -167,13 +172,17 @@ export function DataTable(props) {
         watch.observe(el.firstElementChild);
         return () => watch.disconnect();
     }, []);
+    // two boxes typed in before the script came report in one go, so the second builds on the first
+    const now = useRef(state);
+    now.current = state;
     const setFilter = (key, f) => {
-        const next = { ...state.filters };
+        const next = { ...now.current.filters };
         if (isOn(f))
             next[key] = f;
         else
             delete next[key];
-        setState({ ...state, filters: next });
+        now.current = { ...now.current, filters: next };
+        setState(now.current);
     };
     // a chart that shared one word, or null, is given the same back
     const share = (c, f) => {
@@ -213,7 +222,7 @@ export function DataTable(props) {
                             return _jsx(SearchInput, { label: c.label, placeholder: `Search ${c.noun ?? plural(c.label)}…`, value: Array.isArray(f) ? f.join(" ") : f ?? "", onValueChange: change }, c.key);
                         }) })), _jsxs("div", { className: "ub-dt-status", style: { "--words": words }, children: [_jsxs("span", { "aria-live": "polite", children: [_jsx("strong", { children: number(shown.length) }), shown.length !== rows.length && ` of ${number(rows.length)}`, " ", noun] }), clearable && _jsx(Button, { size: "sm", variant: "link", onClick: clear, children: "Clear filters" })] })] })), _jsxs("div", { ref: body, className: "ub-dt-body", children: [_jsx("div", { ref: wrap, className: "ub-table-wrap", "data-fixed": "", "data-scroll": scroll === "box" ? "box" : undefined, "data-fits": fits && scroll !== "box" ? "" : undefined, role: "region", "aria-label": caption, tabIndex: fits && scroll !== "box" ? undefined : 0, children: _jsxs("table", { className: "ub-table", "data-sticky-head": "", style: shape.style, children: [_jsx("caption", { className: "ub-sr-only", children: caption }), _jsx("colgroup", { children: columns.map((c, i) => _jsx("col", { "data-narrow": step(c, i)["data-narrow"], style: shape.cols[i] }, c.key)) }), _jsx("thead", { children: _jsx("tr", { children: columns.map((c, i) => {
                                             const on = sort?.key === c.key;
-                                            return _jsx("th", { scope: "col", ...step(c, i), "aria-sort": on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined, children: _jsxs("button", { type: "button", className: "ub-dt-sort", onClick: () => press(c), children: [c.label, _jsx(Icon, { name: on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort" })] }) }, c.key);
+                                            return _jsx("th", { scope: "col", ...step(c, i), "aria-sort": on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined, children: _jsx("button", { type: "button", className: "ub-dt-sort", onClick: () => press(c), children: _jsx(SortLabel, { text: c.label, before: c.type === "number", icon: on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort" }) }) }, c.key);
                                         }) }) }), _jsxs("tbody", { children: [view.map(({ row, id }) => (_jsx("tr", { "data-row": id, children: columns.map((c, i) => (_jsxs("td", { ...step(c, i), "data-fold": i === 0 ? under(row) : undefined, children: [cell(c, row), c.bar && c.max > 0 && _jsx("span", { className: "ub-bar", "aria-hidden": "true", children: _jsx("span", { style: { "--share": `${(Math.abs(asNumber(row[c.key])) || 0) / c.max * 100}%` } }) })] }, c.key))) }, id))), !shown.length && _jsx("tr", { className: "ub-dt-empty", children: _jsxs("td", { colSpan: columns.length, children: [_jsx("p", { children: rows.length ? `No ${noun} match these filters.` : `No ${noun} yet.` }), active.length > 0 && _jsx(Button, { size: "sm", onClick: clear, children: "Clear filters" })] }) })] }), totals && shown.length > 0 && (_jsx("tfoot", { children: _jsx("tr", { children: columns.map((c, i) => _jsx("td", { ...step(c, i), children: c.total ? c.write(shown.reduce((n, r) => n + (asNumber(r.row[c.key]) || 0), 0)) : i === 0 ? (active.length ? `Total of these ${number(shown.length)}` : "Total") : null }, c.key)) }) }))] }) }), pageSize > 0 && shown.length > pageSize && (_jsxs("div", { className: "ub-dt-foot", children: [_jsxs("span", { children: [paged ? `${number((page - 1) * pageSize + 1)}–${number(Math.min(page * pageSize, shown.length))} of ${number(shown.length)}` : `All ${number(shown.length)} shown`, " ", _jsx(Button, { size: "sm", variant: "link", onClick: () => setAll(!all), children: all ? `Show ${pageSize} at a time` : "Show all" })] }), paged && _jsx(Pagination, { count: pages, label: `Pages of ${noun}`, value: page, onValueChange: (n) => { setPaging({ key: filterKey, page: n }); if ((wrap.current?.getBoundingClientRect().top ?? 0) < 0)
                                     wrap.current?.scrollIntoView?.({ block: "start" }); } })] }))] })] }));
 }

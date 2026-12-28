@@ -153,8 +153,8 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 
 /*
   slider: one value or a range. The label and what it reads share a row, so the
-  track has the full width. data-inline puts label, track and readout on one
-  line, for toolbars.
+  track has the full width. data-inline puts label, readout and track on one
+  line, for toolbars: at the end the number would read as part of the next control.
 */
 .ub-slider { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; width: 100%; }
 .ub-slider-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-2); }
@@ -162,7 +162,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-slider[data-inline] { display: flex; flex-wrap: wrap; column-gap: var(--space-2); }
 .ub-slider[data-inline] > .ub-slider-label { flex: none; white-space: nowrap; }
 .ub-slider[data-inline] > .ub-slider-control { flex: 1 1 var(--space-16); min-width: var(--space-16); }
-.ub-slider[data-inline] > .ub-slider-value { flex: none; min-width: var(--slider-value-width, 5ch); }
+.ub-slider[data-inline] > .ub-slider-value { flex: none; min-width: var(--slider-value-width, 5ch); margin-left: 0; text-align: left; }
 .ub-slider[data-inline] > .ub-slider-scale { flex: 1 0 100%; }
 .ub-slider-control { display: flex; align-items: center; min-height: max(var(--size-control-sm), var(--space-6)); padding-inline: calc(var(--size-box) / 2); touch-action: pan-y; cursor: pointer; }
 .ub-slider-track { position: relative; width: 100%; height: var(--size-track); border-radius: var(--radius-bar); background: color-mix(in srgb, var(--color-ink) 24%, transparent); }

@@ -8,7 +8,7 @@ import { series } from "../lib/chart-theme.js";
 import { norm, search, type Option } from "../lib/match.js";
 import type { ValueProps } from "../state/index.js";
 import { Marked, reveal, useAnchored, usePointerMoved } from "./combobox.js";
-import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
+import { asOptions, useControl, useFormValue, useTyped, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
 export interface MultiSelectOption extends Option {
@@ -67,6 +67,8 @@ export function MultiSelect(props: MultiSelectProps) {
   const order = [...pickedRows, ...rest].filter((o) => !o.disabled).map((o) => o.value);
   const active = chosen !== null && order.includes(chosen) ? chosen : rest.find((o) => !o.disabled)?.value ?? null;
   const rowId = (v: string) => `${uid}-${byValue.get(v)!.i}`;
+
+  useTyped(c.id, (text, focused) => { if (focused) { setQuery(text); setOpenState(true); } else input.current!.value = ""; });
 
   // after a render: either bring the highlighted row into view, or hold the list exactly where it was
   const after = useRef<"reveal" | "top" | number | null>(null);

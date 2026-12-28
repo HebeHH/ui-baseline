@@ -77,7 +77,7 @@
   --color-hero-action: var(--color-on-accent);
   --color-on-hero-action: var(--color-accent);
   --border-width-hero-base: 3px;
-  --border-width-hero-stripe: 0;
+  --border-width-hero-stripe: 0px;
   --color-hero-stripe: transparent;
 
   /* feature band: the full-width pull figure. Linocut keeps paper, adds rules */

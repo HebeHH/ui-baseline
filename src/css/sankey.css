@@ -40,6 +40,7 @@
 /* ---------- column heads ---------- */
 .ub-sankey-heads { position: relative; flex: none; height: var(--space-12); overflow: hidden; }
 .ub-sankey-head { position: absolute; inset-block: 0; display: grid; align-content: start; gap: var(--space-px); padding-right: var(--space-3); white-space: nowrap; }
+.ub-sankey-head:last-child { padding-right: 0; } /* its rule ends on the chart's right edge */
 .ub-sankey-head::before { content: ""; height: var(--border-width-emphasis); margin-bottom: var(--space-1-5); background: var(--color-rule-strong); }
 .ub-sankey-head > * { overflow: hidden; text-overflow: ellipsis; }
 .ub-sankey-head strong { font: var(--font-weight-label) var(--text-sm) / var(--leading-snug) var(--font-label); }
@@ -49,7 +50,7 @@
 .ub-sankey-more[data-side="left"] { left: 0; }
 .ub-sankey-more[data-side="right"] { right: 0; }
 .ub-sankey-wide:has(> .ub-sankey-more[data-side="left"]) .ub-sankey-head:first-child > * { margin-left: calc(var(--size-control-sm) + var(--space-2)); }
-.ub-sankey-wide:has(> .ub-sankey-more[data-side="right"]) .ub-sankey-head:last-child { padding-right: calc(var(--size-control-sm) + var(--space-2)); }
+.ub-sankey-wide:has(> .ub-sankey-more[data-side="right"]) .ub-sankey-head:last-child > * { margin-right: calc(var(--size-control-sm) + var(--space-2)); }
 
 /* ---------- flows ---------- */
 .ub-sankey-link { fill: color-mix(in srgb, var(--flow, var(--color-ink)) calc(var(--chart-flow-mix) * 0.72), transparent); cursor: pointer; transition: fill var(--duration-fast) var(--ease-out); }

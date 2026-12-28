@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import "ui-baseline/css/form.css";
-import { createContext, useContext, useEffect, useId, useRef } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { useValue } from "../state/index.js";
 // only reaches controls in the same island; across islands use ids or give the control its own label
@@ -69,6 +69,31 @@ export function useFormValue(id, props, fallback) {
         return () => document.removeEventListener("reset", on);
     }, [id]);
     return [value, set];
+}
+/** What a reader has put in a text box that React hasn't taken over yet: the server's text is still its default. */
+function typedIn(id) {
+    if (typeof document === "undefined")
+        return null;
+    const el = document.getElementById(id);
+    if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !/^(?:checkbox|radio|range|color|file|hidden)$/.test(el.type))))
+        return null;
+    // a half-typed date or number reads as empty, so there is nothing to keep
+    return el.value === el.defaultValue || (!el.value && /^(?:number|date|time|month|week|datetime-local)$/.test(el.type)) ? null : el.value;
+}
+/**
+ * For text boxes: the page is there to type in before its script is. This hands over what was typed by then, once, so
+ * waking up doesn't wipe it. `id` is the box's own.
+ */
+export function useTyped(id, take) {
+    // read while drawing as well as after: React puts a textarea's first text back in between
+    const [early] = useState(() => typedIn(id));
+    const latest = useRef(take);
+    latest.current = take;
+    useLayoutEffect(() => {
+        const text = typedIn(id) ?? early;
+        if (text !== null)
+            latest.current(text, document.activeElement?.id === id);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
 /** Options may be plain words. */
 export const asOptions = (options) => options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));

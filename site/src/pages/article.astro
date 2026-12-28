@@ -29,7 +29,7 @@ const headings = [
   dek={`The government expects ${f.revenue} this year. Most of it goes to 17 ministries, and most of that to five of them.`}>
   <QuerySwitch slot="head" />
 
-  <p>Singapore’s 2026 budget covers the year from April 2026 to March 2027. The government expects to take in {f.revenue}. It plans to spend {f.spending} through its ministries and {f.transfers} on special transfers, which go mostly into funds. That leaves {f.surplus}.</p>
+  <p>Singapore’s 2026 budget covers the year from April 2026 to March 2027. Of the {f.revenue} coming in, {f.spending} goes to the ministries and {f.transfers} to special transfers, mostly into funds. That leaves {f.surplus}.</p>
   <div data-note class="opening"><Print framed /></div>
   <p>These are the original estimates. They show what the government intends to do with the money, not what it has done. They also leave out CPF contributions, which are compulsory savings and not tax, and what households pay themselves for housing and medical care.</p>
 
@@ -37,18 +37,18 @@ const headings = [
   <p>Three taxes bring in half of everything. Corporate income tax raises {f.corporate}, GST {f.gst} and personal income tax {f.personal}: {f.threeTaxes} together, or {f.threeTaxesShare} of revenue.</p>
   <p>The second-largest source is not a tax. {f.nirc} comes from the returns on the country’s invested reserves, more than either GST or personal income tax. Of every S$100 the government takes in, about {f.nircPerHundred} is investment income.</p>
   <aside data-note>The formal name is the Net Investment Returns Contribution, or NIRC. It is the part of the returns that goes to the budget, not everything the reserves earned.</aside>
-  <p>Cars matter too. Vehicle quota premiums, known as COE, raise {f.coe}, and motor vehicle taxes add {f.vehicle}. At {f.cars} together, they come to more than the whole Home Affairs budget.</p>
+  <p>Vehicle quota premiums, known as COE, raise {f.coe}, and motor vehicle taxes add {f.vehicle}. At {f.cars} together, they come to more than the whole Home Affairs budget.</p>
   <div data-width="wide">
     <BarChart bare title="Investment returns come second only to corporate income tax" subtitle="Revenue by source, S$ billion, 2026/27" source={MOF} data={revenueBars} label="source" value="amount" limit={9} format={S} highlight="Investment returns" />
   </div>
 
   <h2 id="ministries">Five ministries take two thirds</h2>
   <p>Defence is the largest ministry, at {f.defence}. Health follows with {f.health}, then Education with {f.education}, Transport with {f.transport} and Home Affairs with {f.home}. The other twelve share {f.rest}, and the four smallest have less than S$1bn each.</p>
-  <PullFigure value={f.five} data-width="wide">goes to five ministries: Defence, Health, Education, Transport and Home Affairs. That is {f.fiveShare} of all ministry spending.</PullFigure>
+  <PullFigure value={f.five} data-width="wide">goes to the five largest ministries. That is {f.fiveShare} of all ministry spending.</PullFigure>
   <p>Grouped by purpose, the order changes. Social development, which takes in health, education, housing and family support, is the largest sector at {f.social}, {f.socialShare} of ministry spending. Security and external relations takes {f.securityShare}, economic development {f.economicShare}, and running the government itself {f.govtShare}.</p>
   <aside data-note>Two ministries, Manpower and Digital Development and Information, are split between sectors by programme.</aside>
   <div data-width="wide">
-    <BarChart bare title="After the first five, budgets fall away quickly" subtitle="Ministry spending, S$ billion, 2026/27" note="Organs of State groups the courts, Parliament and six other offices." source={MOF} data={ministryBars} label="ministry" value="amount" format={S} highlight={topFive} />
+    <BarChart bare title="Defence gets more than the ten smallest ministries together" subtitle="Ministry spending, S$ billion, 2026/27" note="Organs of State groups the courts, Parliament and six other offices." source={MOF} data={ministryBars} label="ministry" value="amount" format={S} highlight={topFive} />
   </div>
 
   <h2 id="programmes">Inside a ministry</h2>
@@ -68,7 +68,7 @@ const headings = [
   <h2 id="left">What is left</h2>
   <p>Without investment returns there would be no surplus. Operating revenue, which is every tax, fee and charge, comes to {f.operating}, which is {f.shortBefore} less than the ministries plan to spend. Add the special transfers and the gap is {f.shortAfter}. The {f.nirc} from the reserves closes it and leaves {f.surplus}.</p>
   <Table caption="Out of every S$100 of revenue" captionShown density="compact" columns={[{ key: "goes", label: "Where it goes" }, { key: "amount", label: "Amount", format: S, total: true }, { key: "per", label: "Out of S$100", format: { kind: "number", digits: 1, prefix: "S$" }, bar: true, total: true }]} rows={hundred} />
-  <Callout title="Two balances, two numbers">The same accounts also give a fiscal position of {f.fiscal}. That is the balance after adjusting for SINGA capitalisation and interest. They are different balances, not two versions of one number. This article uses the {f.surplus} surplus throughout.</Callout>
+  <Callout title="The fiscal position is a different figure">The same accounts also give a fiscal position of {f.fiscal}. That is the balance after adjusting for SINGA capitalisation and interest. This article uses the {f.surplus} surplus throughout.</Callout>
 
   <h2 id="sources">Sources</h2>
   <ol>

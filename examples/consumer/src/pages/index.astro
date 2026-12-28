@@ -1,0 +1,20 @@
+---
+import "../styles/global.css";
+import Page from "ui-baseline/layouts/Page.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import Stat from "ui-baseline/astro/Stat.astro";
+import { MultiSelect } from "ui-baseline/ui/multi-select";
+import { BarChart } from "ui-baseline/charts/bar-chart";
+import Total from "../islands/Total";
+const site = { name: "Proof", nav: [{ label: "Home", href: "/" }] };
+const countries = [{ value: "nz", label: "New Zealand", keywords: ["Aotearoa"] }, { value: "sg", label: "Singapore" }, { value: "nl", label: "Netherlands" }];
+---
+<Page title="Proof" site={site}>
+  <div class="ub-wrap">
+    <Button variant="primary" href="/x">Explore</Button>
+    <Stat label="Ministry spending" value="S$137bn" />
+    <MultiSelect client:visible label="Countries" options={countries} bind="demo.countries" />
+    <Total client:idle />
+    <BarChart data={[{ name: "Health", v: 22.5 }, { name: "Education", v: 16.5 }]} label="name" value="v" title="Two ministries" format={{ kind: "money", symbol: "S$" }} />
+  </div>
+</Page>

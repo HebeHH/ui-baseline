@@ -316,3 +316,44 @@ it("everything renders on the server, and the browser agrees with it", async () 
   heard.mockRestore();
   expect(complaints).toEqual([]);
 });
+
+describe("typing before the script has come", () => {
+  let n = 0;
+  /** The server's page, typed into, and only then woken up. As in Astro, each island has its own prefix for ids. */
+  const wake = async (el: React.ReactElement, type: (host: HTMLElement) => void) => {
+    const host = document.createElement("div"), identifierPrefix = `wake${++n}`;
+    host.innerHTML = renderToString(el, { identifierPrefix });
+    document.body.append(host);
+    type(host);
+    const complaints: unknown[] = [];
+    await act(async () => { hydrateRoot(host, el, { identifierPrefix, onRecoverableError: (e) => complaints.push(e) }); });
+    expect(complaints).toEqual([]);
+    return host;
+  };
+  const box = (host: HTMLElement, name: string) => { const id = [...host.querySelectorAll("label")].find((l) => l.textContent === name)!.htmlFor; return document.getElementById(id) as HTMLInputElement; };
+
+  it("keeps it, and the value follows", async () => {
+    const host = await wake(<><Input label="Name" bind="typed.name" defaultValue="Old" /><Textarea label="Note" bind="typed.note" defaultValue="First words" /><SearchInput label="Find" bind="typed.find" /><InputGroup label="Pay" prefix="$" bind="typed.pay" /><Input label="Untouched" bind="typed.not" defaultValue="Same" /></>,
+      (h) => { box(h, "Name").value = "New"; box(h, "Note").value = "First words, then more"; box(h, "Find").value = "health"; box(h, "Pay").value = "68"; });
+    expect(["name", "note", "find", "pay", "not"].map((k) => getShared(`typed.${k}`))).toEqual(["New", "First words, then more", "health", "68", "Same"]);
+    expect(["Name", "Note", "Find", "Pay", "Untouched"].map((n) => box(host, n).value)).toEqual(["New", "First words, then more", "health", "68", "Same"]);
+    host.remove();
+  });
+  it("filters the table by it, from two boxes at once", async () => {
+    const rows = ["Health Services", "Health Promotion", "Schools", "Courts"].map((name, i) => ({ id: String(i), name, note: `n${i}` }));
+    const host = await wake(<DataTable caption="t" columns={[{ key: "name", label: "Name" }, { key: "note", label: "Note" }]} rows={rows} />, (h) => { const [a, b] = h.querySelectorAll<HTMLInputElement>('input[type="search"]'); a!.value = "health"; b!.value = "n1"; });
+    expect([...host.querySelectorAll<HTMLInputElement>('input[type="search"]')].map((i) => i.value)).toEqual(["health", "n1"]);
+    expect([...host.querySelectorAll("tbody tr[data-row]")].map((r) => r.firstElementChild!.textContent)).toEqual(["Health Promotion"]);
+    host.remove();
+  });
+  it("opens the list on it in a picker, and drops it when the reader has moved on", async () => {
+    const options = Array.from({ length: 20 }, (_, i) => `Option ${i}`), el = <><Combobox label="One" options={options} defaultValue="Option 3" /><MultiSelect label="Many" options={options} /></>;
+    const host = await wake(el, (h) => { const i = box(h, "One"); i.focus(); i.value = "Option 1"; });
+    expect(box(host, "One").value).toBe("Option 1");
+    expect(host.querySelectorAll('[role="option"]')).toHaveLength(11);
+    host.remove();
+    const later = await wake(el, (h) => { box(h, "One").value = "zzz"; box(h, "Many").value = "zzz"; });
+    expect([box(later, "One").value, box(later, "Many").value]).toEqual(["Option 3", ""]);
+    later.remove();
+  });
+});

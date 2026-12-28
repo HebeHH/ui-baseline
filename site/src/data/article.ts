@@ -1,5 +1,5 @@
 /** Every figure the article prints, worked out from the budget file so no number is typed by hand. */
-import { budget, ministries, revenueSources, revenueTotal, sectors, spendingTotal, surplus, transfersTotal } from "./budget-tree.js";
+import { budget, ministries, PROGRAMME_SHORT, revenueSources, revenueTotal, sectors, SHORT, spendingTotal, surplus, transfersTotal } from "./budget-tree.js";
 import { ministryRows } from "./dashboard.js";
 import { money, number, share } from "../../../src/lib/format.js";
 
@@ -49,7 +49,7 @@ export const tree = [
   { id: "all", parent: null, label: "Ministry spending", value: spendingTotal, sector: null },
   ...ministries.flatMap((m) => {
     const programmes = m.parts.flatMap((p) => p.programmes);
-    return [{ id: m.id, parent: "all", label: m.label, value: m.value, sector: ministryRows.find((r) => r.ministry === m.label)!.sector }, ...programmes.map(([id, , label, value]) => ({ id, parent: m.id, label: label.replace(/ Programme$/, ""), value, sector: null }))];
+    return [{ id: m.id, parent: "all", label: m.label, short: SHORT[m.label], value: m.value, sector: ministryRows.find((r) => r.ministry === m.label)!.sector }, ...programmes.map(([id, , label, value]) => { const name = label.replace(/ Programme$/, ""); return { id, parent: m.id, label: name, short: PROGRAMME_SHORT[name]?.at(-1), value, sector: null }; })];
   }),
 ];
 export const sources = budget.meta.sources as { title: string; url: string | null; locator?: string }[];

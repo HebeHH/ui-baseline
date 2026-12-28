@@ -106,11 +106,14 @@
 .ub-dt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: auto; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-dt-foot > .ub-pages { color: var(--color-ink); }
 .ub-dt-status strong { color: var(--color-ink); }
-.ub-dt-sort { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: var(--space-6); border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: inherit; }
-.ub-dt-sort .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); opacity: 0.45; }
+/* running text, not a flex row: in a row the mark stands at the end of the widest line, which is far from a short last
+   word and beside the next column. The word and its mark are one box, so they wrap together */
+.ub-dt-sort { display: inline-block; max-width: 100%; min-height: var(--space-6); padding: max(0px, (var(--space-6) - 1lh) / 2) 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: inherit; }
+.ub-dt-sort > span { display: inline-block; max-width: 100%; }
+.ub-dt-sort .ub-icon { display: inline-block; vertical-align: middle; width: var(--size-icon-sm); height: var(--size-icon-sm); margin: calc(var(--space-px) * -2) 0 0 var(--space-1); opacity: 0.45; }
+.ub-table th[data-num] .ub-dt-sort .ub-icon { margin: calc(var(--space-px) * -2) var(--space-1) 0 0; }
 .ub-dt-sort:hover, .ub-table th[aria-sort] { color: var(--color-ink); }
 .ub-dt-sort:hover .ub-icon, .ub-table th[aria-sort] .ub-icon { opacity: 1; }
-.ub-table th[data-num] .ub-dt-sort { flex-direction: row-reverse; }
 .ub-dt-empty td { text-align: center; padding: var(--space-8) var(--space-4); }
 .ub-dt-empty p { margin-bottom: var(--space-3); }
 .ub-dt tbody .ub-dt-empty:hover td { background-color: transparent; }

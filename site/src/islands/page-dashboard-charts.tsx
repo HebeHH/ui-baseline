@@ -21,7 +21,7 @@ export function SpendingMap({ rows, colors, split, short, height }: { rows: Slim
     for (const r of rows) {
       if (!kept(sectors, r.sector)) continue;
       const id = `${r.ministry}@${r.sector}`, was = sums.get(id);
-      if (was) was.value += r.amount; else sums.set(id, { id, parent: r.sector, label: partName(r.ministry, split), short: partName(short[r.ministry] ?? r.ministry, split.includes(r.ministry) ? [short[r.ministry] ?? r.ministry] : []), sector: r.sector, value: r.amount });
+      if (was) was.value += r.amount; else sums.set(id, { id, parent: r.sector, label: partName(r.ministry, split), short: short[r.ministry] ?? r.ministry, sector: r.sector, value: r.amount });
     }
     const tiles = [...sums.values()];
     return [{ id: "all", parent: null, label: "Ministry spending", sector: null, value: null }, ...[...new Set(tiles.map((t) => t.sector))].map((s) => ({ id: s, parent: "all", label: s, sector: s, value: tiles.reduce((n, t) => n + (t.sector === s ? t.value : 0), 0) })), ...tiles];
@@ -30,11 +30,16 @@ export function SpendingMap({ rows, colors, split, short, height }: { rows: Slim
   return <Treemap data={data} colorBy="sector" colors={colors} levels={2} drill={false} legend="none" height={height} format={S} name="Ministry spending by sector and ministry" highlight={ministries.map((m) => partName(m, split))} onHighlightChange={picked} />;
 }
 
-/** Every ministry stays in place; the ones outside the choice go grey, so the scales never move. */
-export function Concentration({ rows, sectorOf, colors, height }: { rows: { ministry: string; amount: number; largest: number; sector: string }[]; /** Every sector a ministry spends in. */ sectorOf: Record<string, string[]>; colors: Colors; height: number }) {
+/**
+ * Every ministry stays in place; the ones outside the choice go grey, so the scales never move. The dots go by the
+ * ministries' short names, because with those there is room to name every one.
+ */
+export function Concentration({ rows, sectorOf, colors, short, height }: { rows: { ministry: string; amount: number; largest: number; sector: string }[]; /** Every sector a ministry spends in. */ sectorOf: Record<string, string[]>; colors: Colors; short: Record<string, string>; height: number }) {
   const { sectors, ministries, pick } = useChoice();
+  const dots = useMemo(() => rows.map((r) => ({ ...r, ministry: short[r.ministry] ?? r.ministry })), [rows, short]);
   const lit = ministries.length ? ministries : sectors.length ? rows.map((r) => r.ministry).filter((m) => sectorOf[m]!.some((s) => sectors.includes(s))) : [];
-  return <ScatterChart data={rows} x="amount" y="largest" label="ministry" series="sector" colors={colors} legend="none" xScale="log" xFormat={S} format={{ kind: "percent", digits: 0 }} xLabel="Budget (log scale)" yLabel="Share taken by the largest programme" height={height} name="How much of each ministry is one programme" highlight={lit} onHighlightChange={pick} />;
+  const picked = (v: string | string[] | null) => pick([v ?? []].flat().map((n) => rows.find((r) => (short[r.ministry] ?? r.ministry) === n)?.ministry ?? n));
+  return <ScatterChart data={dots} x="amount" y="largest" label="ministry" labels={dots.map((d) => d.ministry)} series="sector" colors={colors} legend="none" xScale="log" xFormat={S} format={{ kind: "percent", digits: 0 }} xLabel="Budget (log scale)" yLabel="Share taken by the largest programme" height={height} name="How much of each ministry is one programme" highlight={lit.map((m) => short[m] ?? m)} onHighlightChange={picked} />;
 }
 
 /** The biggest programmes in whatever is chosen, so a click on a ministry opens it up here. */

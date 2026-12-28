@@ -17,7 +17,7 @@ const area = (name: string, title: string, dek: string) => ({ title, dek, href: 
   lead={{ title, href: to("budget/"), dek: `The budget for April 2026 to March 2027, from each tax to each of ${ministries.length} ministries and what they spend it on.`, action: "Open the whole budget" }}
   seconds={[
     { title: "Follow S$100 through the budget", href: to("story/"), dek: "A hundred coins sort themselves by tax, by sector and by ministry as you scroll." },
-    { title: "The budget as a dashboard", href: to("dashboard/"), dek: "Filter by sector, click a ministry, and every chart and the table follow." },
+    { title: "The budget as a dashboard", href: to("dashboard/"), dek: "Filter by sector or click a ministry, and the charts and the table follow." },
     { title: "Compare two ministries", href: to("compare/"), dek: "Any two side by side, programme by programme, on one scale." },
   ]}
   groups={[
@@ -52,6 +52,8 @@ const area = (name: string, title: string, dek: string) => ({ title, dek, href: 
   .front-picture { --color-chart-halo: var(--color-ground); display: block; padding-block: var(--space-4) var(--space-3); color: var(--color-ink); text-decoration: none; }
   .front-flow-chart { display: block; width: 100%; overflow: visible; }
   .front-flow[data-kind="narrow"] { display: none; }
+  @media (min-width: 1240px) { .front-flow[data-kind="mid"] { display: none; } } /* check-tokens: ok the narrowest window the wide drawing's labels were placed for */
+  @media not (min-width: 1240px) { .front-flow[data-kind="wide"] { display: none; } } /* check-tokens: ok the other half of the line above */
   /* where it runs off the edge it is one thing already divided, not a new flow: a step quieter */
   .front-flow-on > .ub-sankey-link { fill: color-mix(in srgb, var(--flow, var(--color-ink)) calc(var(--chart-flow-mix) * 0.5), transparent); }
   .front-flow .ub-sankey-bar[data-hub] { fill: var(--color-ink); }
@@ -63,7 +65,7 @@ const area = (name: string, title: string, dek: string) => ({ title, dek, href: 
   .front-pair line { stroke: var(--color-chart-axis); stroke-width: var(--border-width-control); }
   .front-end { height: var(--space-12); }
   @media (max-width: 980px) {
-    .front-flow[data-kind="wide"] { display: none; }
+    .front-flow[data-kind="mid"] { display: none; }
     .front-flow[data-kind="narrow"] { display: block; }
   }
 </style>

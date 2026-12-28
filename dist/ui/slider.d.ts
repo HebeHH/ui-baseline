@@ -14,7 +14,7 @@ interface SliderBase extends ControlProps {
     scale?: boolean | number[];
     /** Leave the readout off when something else shows the value. */
     output?: boolean;
-    /** Label, track and readout on one line, for toolbars. */
+    /** Label, readout and track on one line, for toolbars. The readout is beside its own label, not the next control's. */
     inline?: boolean;
 }
 export interface SliderProps extends SliderBase, ValueProps<number> {

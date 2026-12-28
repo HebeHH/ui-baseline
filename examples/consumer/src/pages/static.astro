@@ -1,0 +1,6 @@
+---
+import Page from "ui-baseline/layouts/Page.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import { BarChart } from "ui-baseline/charts/bar-chart";
+---
+<Page title="Static" site={{ name: "Proof", nav: [] }}><Button>Hi</Button><BarChart data={[{ name: "Health", v: 22.5 }]} label="name" value="v" /></Page>

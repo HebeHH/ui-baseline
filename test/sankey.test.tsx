@@ -154,6 +154,7 @@ describe("branches", () => {
 afterEach(cleanup);
 const chart = (p: Partial<SankeyProps> = {}) => render(<Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} width={1400} height={760} {...p} />);
 const box = (name: RegExp | string) => screen.getByRole("button", { name });
+const zoomIn = (times: number) => { for (let i = 0; i < times; i++) fireEvent.click(screen.getByRole("button", { name: /Zoom in/ })); };
 
 describe("Sankey", () => {
   it("draws a complete frame on the server, wide and narrow", () => {
@@ -215,9 +216,11 @@ describe("Sankey", () => {
   it("zooms with the buttons and the keys", () => {
     chart({ mode: "zoom", defaultOpen: deep });
     const zoom = within(screen.getByRole("group", { name: "Zoom" })), level = () => parseInt(zoom.getByRole("status").textContent!);
-    expect(level()).toBe(100);
-    fireEvent.click(zoom.getByRole("button", { name: /Zoom in/ })); expect(level()).toBe(140);
-    fireEvent.keyDown(box(/^Budget 2026/), { key: "0" }); expect(level()).toBeLessThan(100);
+    // it opens on everything, with nothing cropped
+    const start = level(); expect(start).toBeLessThan(100);
+    expect(zoom.getByRole("button", { name: /Zoom out/ })).toHaveProperty("disabled", true);
+    fireEvent.click(zoom.getByRole("button", { name: /Zoom in/ })); expect(Math.abs(level() - start * 1.4)).toBeLessThan(1.5);
+    fireEvent.keyDown(box(/^Budget 2026/), { key: "0" }); expect(level()).toBe(start);
     expect(zoom.getByRole("button", { name: /Zoom out/ })).toHaveProperty("disabled", true);
   });
   it("fills the width when all of it shows, and starts on whole columns beside a picked box", () => {
@@ -231,6 +234,7 @@ describe("Sankey", () => {
   it("in zoom, letting go of a box far from the hub brings the hub back into view", () => {
     const { container } = chart({ mode: "zoom", defaultOpen: deep });
     const y = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!, hub = container.querySelector('[data-box="budget"] .ub-sankey-bar')!; return Number(ty) + Number(s) * (Number(hub.getAttribute("y")) + Number(hub.getAttribute("height")) / 2); };
+    zoomIn(4);
     fireEvent.click(box(/^Transfers to businesses/)); // the foot of the chart
     const svg = container.querySelector("svg.ub-sankey")!;
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 700, pointerType: "mouse", button: 0 });
@@ -251,8 +255,24 @@ describe("Sankey", () => {
     expect(dim).toEqual(expect.arrayContaining(["sec:security", "sec:economic", "tr:t", "surplus"]));
     for (const id of ["budget", "sec:social", "sp:h-O", "rv:operating"]) expect(dim).not.toContain(id);
   });
+  it("shows everything until it is zoomed, whatever opens or closes, and names a column that is half off the edge", () => {
+    const { container, rerender } = chart({ mode: "zoom", defaultOpen: budgetOpen });
+    const lowest = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!; return Number(ty) + Number(s) * Math.max(...[...container.querySelectorAll(".ub-sankey-bar")].map((b) => Number(b.getAttribute("y")) + Number(b.getAttribute("height")))); };
+    const height = Number(container.querySelector("svg.ub-sankey")!.getAttribute("viewBox")!.split(" ")[3]);
+    expect(lowest()).toBeLessThanOrEqual(height + 0.5);
+    fireEvent.click(box(/^Ministry: Health/)); expect(lowest()).toBeLessThanOrEqual(height + 0.5);
+    rerender(<Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} width={1000} height={760} mode="zoom" defaultOpen={budgetOpen} />);
+    expect(lowest()).toBeLessThanOrEqual(height + 0.5);
+    zoomIn(3);
+    const svg = container.querySelector("svg.ub-sankey")!;
+    fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 400, pointerType: "mouse", button: 0 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 300, clientY: 400 }); fireEvent.pointerUp(svg, { pointerId: 1 });
+    const first = container.querySelector<HTMLElement>(".ub-sankey-head")!;
+    expect(parseFloat(first.style.left)).toBe(0); expect(first.textContent).not.toBe("");
+  });
   it("drags without selecting", () => {
     const { container } = chart({ mode: "zoom", defaultOpen: deep });
+    zoomIn(3);
     const svg = container.querySelector("svg.ub-sankey")!, g = svg.querySelector("g")!, was = g.getAttribute("transform");
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 400, pointerType: "mouse", button: 0 });
     fireEvent.pointerMove(svg, { pointerId: 1, clientX: 380, clientY: 340 });

@@ -29,7 +29,7 @@ export function toast(message) {
 toast.close = (id) => send({ id, close: true });
 const ICONS = { info: "info", success: "success", warning: "warning", error: "error" };
 /** Put one on the page, with client:idle. It draws every toast. */
-export function Toaster({ position = "bottom-start", limit = 3, timeout = 5000 }) {
+export function Toaster({ position = "bottom-end", limit = 3, timeout = 5000 }) {
     const [manager] = useState(() => Base.createToastManager());
     useEffect(() => onShared(QUEUE, (queue) => {
         if (!queue?.length)

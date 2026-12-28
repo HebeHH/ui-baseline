@@ -258,6 +258,19 @@ describe("menus", () => {
 });
 
 describe("toast", () => {
+  it("lies bottom right; a popup opened inside a dialog is in the dialog's own portal, which overlay.css lifts over toasts", async () => {
+    const user = userEvent.setup();
+    render(<><Toaster /><Dialog trigger="Open" title="Outer"><Popover trigger="More" title="Inner">Text</Popover></Dialog></>);
+    act(() => { toast({ title: "Here", timeout: 0 }); });
+    await screen.findByText("Here", { selector: "p" });
+    expect(document.querySelector<HTMLElement>(".ub-toast-region")!.dataset.position).toBe("bottom-end");
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(await screen.findByRole("button", { name: "More" }));
+    await screen.findByText("Inner");
+    const portal = document.querySelector(".ub-backdrop")!.parentElement!, popup = document.querySelector(".ub-positioner")!;
+    expect(portal.hasAttribute("data-base-ui-portal")).toBe(true);
+    expect(portal.contains(popup) || !!(portal.compareDocumentPosition(popup) & Node.DOCUMENT_POSITION_FOLLOWING && popup.parentElement!.parentElement === portal.parentElement)).toBe(true);
+  });
   it("shows messages sent from anywhere, even before the Toaster is there", async () => {
     const user = userEvent.setup();
     toast("Showing FY2026/27");

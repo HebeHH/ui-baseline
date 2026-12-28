@@ -58,14 +58,23 @@
 /* ---------- key figures: one strip, the first figure bigger and in the look's colour ---------- */
 /* each figure draws the line on its left and top; the strip clips the ones on its own edge, so
    the lines stay right however the strip wraps */
+.ub-key-figures-box { container-type: inline-size; }
 .ub-key-figures { display: flex; flex-wrap: wrap; overflow: hidden; border-block: var(--border-width-feature) solid var(--color-rule-strong); }
-.ub-key-figures > div { flex: 1 1 calc(var(--space-16) * 2.1); display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-3); margin: calc(var(--border-width-hair) * -1) 0 0 calc(var(--border-width-hair) * -1); border: solid var(--color-rule); border-width: var(--border-width-hair) 0 0 var(--border-width-hair); }
+/* --wide, --mid and --narrow come from KeyFigures.astro: the share of its row each figure takes at that width. The hairline
+   overlaps leave a little to grow into, so a row never spills for a rounding error */
+.ub-key-figures > div { --part: var(--wide, 0.2); flex: 1 1 calc(var(--part) * 100%); display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-3); margin: calc(var(--border-width-hair) * -1) 0 0 calc(var(--border-width-hair) * -1); border: solid var(--color-rule); border-width: var(--border-width-hair) 0 0 var(--border-width-hair); }
 .ub-key-figures dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-key-figures dt > small { display: block; font-size: inherit; }
 .ub-key-figures dd { font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); }
-.ub-key-figures > div:first-child { flex: 1.7 1 calc(var(--space-16) * 3.6); background: var(--color-feature-figure); padding-inline: var(--space-4); }
+.ub-key-figures > div:first-child { background: var(--color-feature-figure); padding-inline: var(--space-4); }
 .ub-key-figures > div:first-child dd { font-size: var(--text-3xl); color: var(--color-on-feature-figure); }
 .ub-key-figures > div:first-child dt { color: var(--color-on-feature-figure); }
+@container (max-width: 980px) { .ub-key-figures > div { --part: var(--mid, 0.25); } }
+@container (max-width: 640px) {
+  .ub-key-figures > div { --part: var(--narrow, 0.5); }
+  .ub-key-figures > div:not(:first-child) { padding-inline: var(--space-2); }
+  .ub-key-figures > div:not(:first-child) dd { font-size: var(--text-md); }
+}
 
 /* ---------- Dashboard ---------- */
 /*
@@ -119,6 +128,14 @@
 /* with pictures: the first is tall with its picture on top, the other two share the space beside it, picture at the end */
 .ub-index-lead[data-picture="under"] { border-bottom: 0; }
 .ub-index-lead[data-picture="under"] > .ub-index-visual { display: block; min-height: 0; overflow: hidden; border-bottom: var(--border-width-section) solid var(--color-rule-strong); }
+/* the title has the whole width of the band and its line of text lies right under it; the button is at the far end of that
+   line. Text beside the title, as in a plain Hero, is taller than one line of title and leaves a hole over it */
+@media not (max-width: 980px) {
+  .ub-index-lead[data-picture="under"] .ub-title-block { grid-column: 1 / -1; }
+  .ub-index-lead[data-picture="under"] .ub-heading { max-width: none; }
+  .ub-index-lead[data-picture="under"] .ub-hero-more { display: contents; }
+  .ub-index-lead[data-picture="under"] .ub-hero-more > .ub-cluster { grid-column: 2; justify-self: end; }
+}
 .ub-index-seconds[data-pictures] { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr; row-gap: var(--space-5); }
 .ub-index-seconds[data-pictures] > .ub-index-item:first-child { grid-row: span 2; }
 .ub-index-seconds[data-pictures] > .ub-index-item:not(:first-child) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--space-5); }
@@ -173,7 +190,8 @@
 
 /* ---------- Article ---------- */
 /*
-  Named columns: rail (contents) · body · notes. "wide" runs from the body's left edge across the
+  Named columns: rail (contents) · body · notes. The rail starts and the notes end on the page's margins, under the
+  masthead's own edges; the text keeps its measure and the notes take the slack. "wide" runs from the body's left edge across the
   notes; "full" runs to both edges of the screen.
     <figure data-width="wide"> or data-width="full"   breaks out of the reading column
     <aside data-note>                                 a margin note beside the paragraph before it
@@ -181,11 +199,11 @@
 .ub-article-grid {
   display: grid;
   grid-template-columns:
-    [full-start] minmax(var(--layout-gutter), 1fr)
+    [full-start] max(var(--layout-gutter), calc((100% - var(--layout-max)) / 2 + var(--layout-gutter)))
     [rail-start] min(var(--rail-width), 18%) [rail-end] var(--space-8)
     [body-start wide-start] minmax(0, calc(var(--space-16) * 10)) [body-end] var(--space-8)
-    [notes-start] min(calc(var(--space-16) * 4.5), 24%) [notes-end wide-end]
-    minmax(var(--layout-gutter), 1fr) [full-end];
+    [notes-start] minmax(min(calc(var(--space-16) * 4.5), 24%), 1fr) [notes-end wide-end]
+    max(var(--layout-gutter), calc((100% - var(--layout-max)) / 2 + var(--layout-gutter))) [full-end];
 }
 .ub-article-head { align-items: last baseline; padding-block: var(--space-6) var(--space-4); }
 .ub-article-head > .ub-title-block { grid-column: wide; }

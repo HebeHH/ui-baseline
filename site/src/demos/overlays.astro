@@ -77,16 +77,16 @@ const rowMenu: MenuEntry[] = [
 
 <Demo title="Sheet" from="ui/sheet · Sheet"><Fragment slot="note">Modal, for filters and longer forms. From the side, or from the bottom on phones. With swipe it has a grip and follows a finger.</Fragment>
   <div class="demo-row">
-    <Sheet client:visible trigger={{ label: "Filters", icon: "filter" }} title="Filter the budget" description="The chart changes as you tick.">
+    <Sheet client:load trigger={{ label: "Filters", icon: "filter" }} title="Filter the budget" description="The chart changes as you tick.">
       <CheckboxGroup client:load label="Ministries" bind="demo.filter" all="All ministries" options={ministries.map((m) => ({ value: m.id, label: m.label, swatch: m.series }))} />
       <CheckboxGroup client:load label="Kind of spending" bind="demo.kinds" options={[{ value: "op", label: "Operating", hint: "Running costs, grants and transfers" }, { value: "dev", label: "Development", hint: "Buildings, roads, rail and equipment" }]} />
       <Button slot="footer" variant="primary" data-close>Show results</Button>
     </Sheet>
-    <Sheet client:visible trigger="Method, from the left" side="left" title="How these figures are put together" kind="Sources and method" path={[{ label: "Singapore" }, { label: "FY2026/27" }]}>
+    <Sheet client:load trigger="Method, from the left" side="left" title="How these figures are put together" kind="Sources and method" path={[{ label: "Singapore" }, { label: "FY2026/27" }]}>
       {data.meta.notes.map((n: string) => <p>{n}</p>)}
       {Object.values(data.meta.basis).map((n) => <p>{n}</p>)}
     </Sheet>
-    <Sheet client:visible trigger="Swipeable, from the bottom" swipe title="Health" kind="Ministry" path={[{ label: "Ministry spending" }, { label: "Social development" }]} accent={series(0)}>
+    <Sheet client:load trigger="Swipeable, from the bottom" swipe title="Health" kind="Ministry" path={[{ label: "Ministry spending" }, { label: "Social development" }]} accent={series(0)}>
       <p class="ub-popover-figure">{money(22.503, S)}</p>
       <Meter label="Of ministry spending" value={22.503} max={total} series={0} />
       <p>Most of it, S$17.6bn, pays for services: hospitals, polyclinics, subsidies and long-term care.</p>
@@ -96,11 +96,11 @@ const rowMenu: MenuEntry[] = [
 
 <Demo title="Dialog" from="ui/dialog · astro/Dialog.astro"><Fragment slot="note">Stops the page for a question or a short form. The Astro one uses the browser's own dialog and a few lines of script.</Fragment>
   <div class="demo-row">
-    <Dialog client:visible trigger="Save this view" title="Save this view" description="It keeps the ministries, the chart type and the year you have chosen." size="sm">
+    <Dialog client:load trigger="Save this view" title="Save this view" description="It keeps the ministries, the chart type and the year you have chosen." size="sm">
       <Input label="Name" name="name" defaultValue="Social spending, FY2026/27" />
       <Fragment slot="footer"><Button variant="ghost" data-close>Cancel</Button><Button variant="primary" data-close>Save view</Button></Fragment>
     </Dialog>
-    <Dialog client:visible trigger="Long text" title="What the budget leaves out" size="md">
+    <Dialog client:load trigger="Long text" title="What the budget leaves out" size="md">
       {[...data.meta.notes, ...Object.values(data.meta.basis), ...data.meta.notes].map((n) => <p>{n}</p>)}
     </Dialog>
     <AstroDialog trigger="With no React" title="Two balances, not one" description="Both are published, and they answer different questions.">
@@ -108,38 +108,38 @@ const rowMenu: MenuEntry[] = [
       <p>Quote the first when comparing with earlier budgets. Quote the second when asking what was added to reserves.</p>
       <Fragment slot="footer"><Button data-close>Close</Button></Fragment>
     </AstroDialog>
-    <AlertDialog client:visible trigger={{ label: "Delete saved view", icon: "trash" }} title="Delete “Social spending, FY2026/27”?" description="Links to it that you have shared will stop working." confirmLabel="Delete view" cancelLabel="Keep it" tone="danger" confirmBind="demo.deleted" />
+    <AlertDialog client:load trigger={{ label: "Delete saved view", icon: "trash" }} title="Delete “Social spending, FY2026/27”?" description="Links to it that you have shared will stop working." confirmLabel="Delete view" cancelLabel="Keep it" tone="danger" confirmBind="demo.deleted" />
   </div>
 </Demo>
 
 <Demo title="Menus" from="ui/dropdown-menu · ui/context-menu"><Fragment slot="note">Commands, settings and a submenu from one list of data. Right-click (or long-press) the table for the same kind of menu.</Fragment>
-  <div class="demo-row"><DropdownMenu client:visible trigger="Figure options" items={view} /><DropdownMenu client:visible trigger={{ label: "More for this figure", icon: "more", iconOnly: true, variant: "ghost" }} items={view.slice(0, 3)} align="end" /><span data-density="compact"><DropdownMenu client:visible trigger="Compact" items={view} /></span><MenuReadout client:load /></div>
-  <ContextMenu client:visible items={rowMenu}>
+  <div class="demo-row"><DropdownMenu client:load trigger="Figure options" items={view} /><DropdownMenu client:load trigger={{ label: "More for this figure", icon: "more", iconOnly: true, variant: "ghost" }} items={view.slice(0, 3)} align="end" /><span data-density="compact"><DropdownMenu client:load trigger="Compact" items={view} /></span><MenuReadout client:load /></div>
+  <ContextMenu client:load items={rowMenu}>
     <table class="ub-table" tabindex="0"><caption class="ub-sr-only">Health programmes</caption><thead><tr><th>Health programme</th><th data-num>S$</th><th data-num>Share</th></tr></thead><tbody>{ministries.find((m) => m.label === "Health")!.programmes.map((p) => <tr><td>{p[2]}</td><td data-num>{money(p[3], S)}</td><td data-num>{share(p[3], 22.503)}</td></tr>)}</tbody></table>
   </ContextMenu>
 </Demo>
 
 <Demo title="Popover" from="ui/popover · astro/Popover.astro"><Fragment slot="note">A small card the reader asked for. The Astro one needs no JavaScript.</Fragment>
   <div class="demo-row">
-    <Popover client:visible trigger={{ label: "What is NIRC?", icon: "info" }} title="Investment returns contribution"><p>The part of the return on past reserves that the constitution lets the government spend: up to half of the expected long-term return. S$28.5bn this year, more than any single tax except corporate income tax.</p></Popover>
-    <Popover client:visible trigger="With a pointer" arrow side="right" align="center" label="Units"><p>Figures are in Singapore dollars. S$1bn is a thousand million.</p></Popover>
-    <Popover client:visible trigger="Long, so it scrolls" size="lg" title="Notes on the figures">{data.meta.notes.map((n: string) => <p>{n}</p>)}{data.meta.notes.map((n: string) => <p>{n}</p>)}</Popover>
+    <Popover client:load trigger={{ label: "What is NIRC?", icon: "info" }} title="Investment returns contribution"><p>The part of the return on past reserves that the constitution lets the government spend: up to half of the expected long-term return. S$28.5bn this year, more than any single tax except corporate income tax.</p></Popover>
+    <Popover client:load trigger="With a pointer" arrow side="right" align="center" label="Units"><p>Figures are in Singapore dollars. S$1bn is a thousand million.</p></Popover>
+    <Popover client:load trigger="Long, so it scrolls" size="lg" title="Notes on the figures">{data.meta.notes.map((n: string) => <p>{n}</p>)}{data.meta.notes.map((n: string) => <p>{n}</p>)}</Popover>
     <AstroPopover trigger="With no JavaScript" title="Budget estimate"><p>What the government planned to spend when the budget was read, before supplementary votes. Actual spending is published about a year after the year ends.</p></AstroPopover>
   </div>
 </Demo>
 
 <Demo title="Tooltip and hover card" from="ui/tooltip · ui/hover-card · astro/Tooltip.astro"><Fragment slot="note">Extras for a pointer or a keyboard. Touch screens skip them, so the page says it too.</Fragment>
   <div class="demo-row">
-    <Tooltip client:visible trigger={{ label: "Fit to view", icon: "zoom-fit", iconOnly: true }} text="Fit the whole chart in view" shortcut="0" />
-    <Tooltip client:visible trigger={{ label: "Zoom in", icon: "plus", iconOnly: true }} text="Zoom in" shortcut="+" side="right" arrow />
+    <Tooltip client:load trigger={{ label: "Fit to view", icon: "zoom-fit", iconOnly: true }} text="Fit the whole chart in view" shortcut="0" />
+    <Tooltip client:load trigger={{ label: "Zoom in", icon: "plus", iconOnly: true }} text="Zoom in" shortcut="+" side="right" arrow />
     <AstroTooltip text="Budget estimates, before supplementary votes"><Button>Basis: estimates</Button></AstroTooltip>
-    <p>Health takes <AstroTooltip term text="S$22.5bn of S$137.3bn">16%</AstroTooltip> of ministry spending; see <HoverCard client:visible href="#docked-sheet" label="the Ministry of Health">
+    <p>Health takes <AstroTooltip term text="S$22.5bn of S$137.3bn">16%</AstroTooltip> of ministry spending; see <HoverCard client:load href="#docked-sheet" label="the Ministry of Health">
       <p class="ub-popover-figure">{money(22.503, S)}</p><p>Three programmes. Services, at S$17.6bn, is the largest.</p>
     </HoverCard>.</p>
   </div>
 </Demo>
 
-<Demo title="Toast" from="ui/toast · toast(), Toaster"><Fragment slot="note">One Toaster on the page; any island or script calls toast(). They stack at the bottom left and keep off the buttons of an open sheet. These buttons are plain HTML.</Fragment>
+<Demo title="Toast" from="ui/toast · toast(), Toaster"><Fragment slot="note">One Toaster on the page; any island or script calls toast(). They stack at the bottom right, under any open menu, and keep off the buttons of an open sheet or dialog. These buttons are plain HTML.</Fragment>
   <div class="demo-row"><Button data-toast="info">Say something</Button><Button data-toast="success">Download CSV</Button><Button data-toast="warning">Old data</Button><Button data-toast="error">Something failed</Button></div>
   <Toaster client:idle />
 </Demo>

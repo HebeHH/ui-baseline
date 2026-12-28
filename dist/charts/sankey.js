@@ -204,7 +204,11 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
     const pct = (v) => `${(v / box.w) * 100}%`;
     const tipBox = at && find(at.id);
     const taller = !zoomed && layout.height > box.h + 1;
-    return (_jsxs("div", { className: "ub-sankey-wide", "data-keep-sheet": "", onPointerLeave: () => setHover(null), children: [_jsx("div", { className: "ub-sankey-heads", "aria-hidden": "true", children: layout.columns.map((c, i) => (_jsxs("div", { className: "ub-sankey-head", "data-hub": c.col === 0 ? "" : undefined, style: { left: pct(c.x * view.sx + view.tx), width: pct(i === layout.columns.length - 1 ? Math.max(c.width * view.sx, box.w - c.x * view.sx - view.tx) : c.width * view.sx) }, children: [_jsx("strong", { children: c.title }), _jsx("span", { children: money(c.total) })] }, c.col))) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: zoom.down, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
+    return (_jsxs("div", { className: "ub-sankey-wide", "data-keep-sheet": "", onPointerLeave: () => setHover(null), children: [_jsx("div", { className: "ub-sankey-heads", "aria-hidden": "true", children: layout.columns.map((c, i) => {
+                    // a column half off the left edge keeps its name in view, over the part that still shows
+                    const x = c.x * view.sx + view.tx, left = Math.max(0, x), right = i === layout.columns.length - 1 ? Math.max(x + c.width * view.sx, box.w) : x + c.width * view.sx;
+                    return right > 0 && (_jsx("div", { className: "ub-sankey-head", "data-hub": c.col === 0 ? "" : undefined, style: { left: pct(left), width: pct(right - left) }, children: right - left >= metrics.line * 3 && _jsxs(_Fragment, { children: [_jsx("strong", { children: c.title }), _jsx("span", { children: money(c.total) })] }) }, c.col));
+                }) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: zoom.down, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
                                 setHover(null); }, children: [_jsx("g", { transform: zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined, children: _jsx(Marks, { layout: layout, on: on, dim: dim, selected: selected, tabId: tabId, uid: uid, money: money, least: 1 / view.s }) }), _jsx(Labels, { labels: labels, on: on, dim: dim, selected: selected })] }) }), _jsxs("p", { id: `${uid}-how`, className: "ub-sr-only", children: ["Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.", zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."] }), zoomed && (_jsxs("div", { className: "ub-sankey-zoom", role: "group", "aria-label": "Zoom", "data-density": "compact", children: [_jsx(IconButton, { icon: "minus", size: "sm", label: "Zoom out (\u2212)", disabled: view.s <= zoom.min + 1e-6, onClick: () => zoom.by(1 / 1.4) }), _jsxs("output", { children: [Math.round(view.s * 100), "%"] }), _jsx(IconButton, { icon: "plus", size: "sm", label: "Zoom in (+)", disabled: view.s >= ZOOM_MAX - 1e-6, onClick: () => zoom.by(1.4) }), _jsx(IconButton, { icon: "zoom-fit", size: "sm", label: "Show everything (0)", disabled: view.s <= zoom.min + 1e-6, onClick: zoom.all })] })), _jsx(Datatip, { content: tipBox && at ? tipFor(tree, tipBox, at.flow, money, selected) : null, x: at?.x ?? 0, y: at?.y ?? 0 })] })] }));
 }
 const byKeyboard = (el) => { try {
@@ -336,21 +340,27 @@ function useType(ref) {
     }, [ref]);
     return type;
 }
-// ---------- zoom and pan ----------
+/** The nearest view to the one asked for that leaves no empty side: what fits is centred, the rest stops at its edges. */
+function settle(v, { layout: l, box: b, min, across, tail }) {
+    const s = clamp(v.s, min, ZOOM_MAX), sx = Math.max(s, across);
+    const w = (l.columns.at(-1)?.x ?? 0) * sx + tail + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
+    return { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+}
+/** Everything, as large as it goes. */
+const ALL = { s: 0, tx: 0, ty: 0 };
 function useZoom(svg, layout, box, tail, active, anchor, selected) {
-    const [state, setState] = useState(REST);
+    const [state, setState] = useState(null); // null until it has been entered: then it starts with everything
     const [dragging, setDragging] = useState(false);
     const lastX = layout.columns.at(-1)?.x ?? 0;
     /** The zoom at which every column, and the last one's labels, just fit across. */
     const across = lastX > 0 ? Math.min(1, Math.max(0.1, (box.w - tail) / lastX)) : 1;
     const min = Math.min(1, across, box.h / layout.height);
-    const live = useRef({ view: state, layout, box, active, min, across, lastX, tail });
-    live.current = { ...live.current, layout, box, active, min, across, lastX, tail };
+    const frame = { layout, box, min, across, tail }, now = state ?? settle(ALL, frame);
+    const live = useRef({ ...frame, view: now, active });
+    live.current = { ...live.current, ...frame, active };
     const drag = useRef({ points: new Map(), from: null, pinch: null, moved: false, until: 0 });
     const set = useCallback((v) => {
-        const { layout: l, box: b, min: lo, across: a, lastX: x, tail: t } = live.current, s = clamp(v.s, lo, ZOOM_MAX), sx = Math.max(s, a);
-        const w = x * sx + t + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
-        const next = { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+        const next = settle(v, live.current);
         live.current.view = next;
         setState(next);
     }, []);
@@ -363,19 +373,14 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
     const before = useRef(null);
     useLayoutEffect(() => {
         const prev = before.current;
-        before.current = { layout, active, selected };
+        before.current = { layout, active, selected, min };
         if (!active)
             return;
         const b = layout.boxes.find((x) => x.id === (anchor.current ?? selected)) ?? layout.boxes.find((x) => x.col === 0);
         anchor.current = null;
-        if (!prev?.active) {
-            // start on whole columns: with a box picked, as many as fit counted back from the last one, stretched a little to fill the width
-            const n = layout.columns.length, i = layout.columns.findIndex((c) => c.col === b.col);
-            const steps = Math.max(1, Math.round((box.w - tail) / layout.step)), last = n - 1 - steps, first = b.col === 0 || last < 0 ? 0 : Math.min(last, Math.max(0, i - 1));
-            const s = first && first === last ? clamp((box.w - tail) / (steps * layout.step), 0.7, 1.5) : 1;
-            set({ s, tx: -(layout.columns[first]?.x ?? 0) * s, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
-            return;
-        }
+        // it opens on everything, and goes on showing everything through a resize, a panel or a new branch until the reader zooms in
+        if (!prev?.active || live.current.view.s <= prev.min + 1e-6)
+            return set(ALL);
         // the panel has closed on a view far from the hub, whose own columns are blank there: go back to where they are
         if (prev.selected && !selected) {
             const { s, sx, tx, ty } = live.current.view, y = ((b.y0 + b.y1) / 2) * s + ty;
@@ -419,9 +424,9 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
     }, [svg, active, to, pan]);
     const gap = (a, b) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
     return {
-        view: active ? state : REST, min, dragging,
+        view: active ? now : REST, min, dragging,
         by: (f) => to(live.current.view.s * f),
-        all: () => set({ s: 0, tx: 0, ty: 0 }),
+        all: () => set(ALL),
         /** Bring a box, and room for its label, into view. */
         ensure: (id) => {
             const b = layout.boxes.find((x) => x.id === id);
@@ -437,7 +442,7 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
             else if (e.key === "-" || e.key === "_")
                 to(live.current.view.s / 1.25);
             else if (e.key === "0")
-                set({ s: 0, tx: 0, ty: 0 });
+                set(ALL);
             else if (e.shiftKey && arrow)
                 pan(arrow[0] * box.w * 0.2, arrow[1] * box.h * 0.2);
             else

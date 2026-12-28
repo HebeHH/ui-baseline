@@ -72,7 +72,7 @@
   --color-on-hero: var(--color-ink);
   --color-hero-action: var(--color-accent);
   --color-on-hero-action: var(--color-on-accent);
-  --border-width-hero-base: 0;
+  --border-width-hero-base: 0px;
   --border-width-hero-stripe: 6px;
   --color-hero-stripe: var(--color-accent);
 
@@ -81,7 +81,7 @@
   --color-on-feature: #f5efe3;
   --color-feature-figure: transparent;
   --color-on-feature-figure: var(--color-accent);
-  --border-width-feature: 0;
+  --border-width-feature: 0px;
 
   /* prints */
   --color-print-ink: var(--color-accent-2);
@@ -95,10 +95,10 @@
   --print-dots: block;
 
   /* shape */
-  --radius-control: 0;
-  --radius-card: 0;
-  --radius-chip: 0;
-  --radius-bar: 0;
+  --radius-control: 0px;
+  --radius-card: 0px;
+  --radius-chip: 0px;
+  --radius-bar: 0px;
   --border-width-section: 1.5px;
   --border-width-emphasis: 3px;
   --border-width-table-head: 1.5px;

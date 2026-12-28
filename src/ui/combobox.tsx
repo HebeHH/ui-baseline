@@ -4,7 +4,7 @@ import "ui-baseline/css/scroll.css";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { markParts, norm, search, type Option } from "../lib/match.js";
 import type { ValueProps } from "../state/index.js";
-import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
+import { asOptions, useControl, useFormValue, useTyped, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
 /* ---------- shared with MultiSelect and the command palette ---------- */
@@ -144,6 +144,8 @@ export function Combobox(props: ComboboxProps) {
   const rows = found.slice(0, limit);
   const shown = open && !(jump && !norm(typed));
   useAnchored(shown, root, drop);
+  // left before the script came, it is as if it had been left after: a search nobody is in is over
+  useTyped(c.id, (text, focused) => { if (focused) { setQuery(text); setActive(0); setOpen(true); } else input.current!.value = jump ? "" : chosen?.label ?? ""; });
   useShortcut(shortcut, () => { input.current?.focus(); input.current?.select(); });
   const showRow = (i: number) => reveal(list.current, list.current?.querySelector(`[data-i="${i}"]`));
   useLayoutEffect(() => { if (shown) showRow(active); }, [active, shown]);

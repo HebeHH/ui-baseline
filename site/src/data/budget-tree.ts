@@ -41,6 +41,19 @@ export const SHORT: Record<string, string> = {
   "Social and Family Development": "Social and Family", "Sustainability and the Environment": "Environment", "Digital Development and Information": "Digital",
   "Culture, Community and Youth": "Culture", "Trade and Industry": "Trade", "Prime Minister’s Office": "PMO",
 };
+/** The same for the programmes big enough to be named in a treemap, longest first: plain words before initials. */
+export const PROGRAMME_SHORT: Record<string, string[]> = {
+  "National Defence": ["Defence"], "Public Housing Development": ["Public housing", "Housing"], "Government Schools and Junior Colleges": ["Government schools", "Schools"],
+  "Land Transport Authority": ["Land transport", "LTA"], "Family and Child Development": ["Family and child", "Families"], "Economic Development Board": ["EDB"],
+  "Ministry of Health Headquarters": ["Health headquarters", "Health HQ"], "Financial Security for Singaporeans": ["Financial security"], "Immigration and Checkpoint Control": ["Immigration", "Borders"],
+  "Agency for Science, Technology and Research": ["Research agency", "A*STAR"], "National Environment Agency": ["Environment agency", "NEA"], "Government-Aided Schools and Junior Colleges": ["Aided schools"],
+  "Home Team Science and Technology Agency": ["Home Team science", "HTX"], "Public Utilities Board": ["Utilities board", "PUB"], "National University of Singapore": ["National University", "NUS"],
+  "Health Promotion and Preventive Healthcare": ["Health promotion", "Prevention"], "Offender Management and Rehabilitation": ["Offender management", "Offenders"], "Info-Communications Media Development Authority": ["Media authority", "IMDA"],
+  "National Parks Board": ["Parks board", "NParks"], "Higher Education and SkillsFuture": ["Higher education"], "Singapore Tourism Board": ["Tourism board", "Tourism"], "Nanyang Technological University": ["NTU"],
+  "Government Technology Agency": ["GovTech"], "School Services and Educational Development": ["School services"], "Institute of Technical Education": ["ITE"], "Inland Revenue Authority of Singapore": ["Inland revenue", "IRAS"],
+  "SkillsFuture Singapore": ["SkillsFuture"], "Special Education Schools": ["Special schools"], "Science Centre Board": ["Science centre"], "National Library Board": ["Libraries"], "Lands and Properties Administration": ["Lands"],
+  "Singapore Institute of Technology": ["SIT"], "Attorney-General’s Chambers": ["AGC"], "Singapore Food Agency": ["Food agency"], "National Heritage Board": ["Heritage board"], "Singapore Management University": ["SMU"],
+};
 /** The Budget book ends every programme with the word; the column says it once. */
 const short = (label: string) => label.replace(/ Programme$/, "");
 

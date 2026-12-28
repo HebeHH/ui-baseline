@@ -2,7 +2,7 @@ import "ui-baseline/css/form.css";
 import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import type { Option } from "../lib/match.js";
 import type { ValueProps } from "../state/index.js";
-import { asOptions, useControl, useFormValue, type ControlProps } from "./field.js";
+import { asOptions, useControl, useFormValue, useTyped, type ControlProps } from "./field.js";
 import { Icon } from "./icon.js";
 
 type Taken = keyof ControlProps | keyof ValueProps<string> | "prefix" | "children";
@@ -16,6 +16,7 @@ export function Input(props: InputProps) {
   const { value: _v, defaultValue: _d, onValueChange: _o, bind: _b, persist: _p, id: _i, label: _l, labelHidden: _lh, hint: _h, error: _e, size: _s, className: _c, numeric, onChange, ...rest } = props;
   const c = useControl(props);
   const [value, set] = useFormValue(c.id, props, "");
+  useTyped(c.id, set);
   return c.frame(<input type="text" {...rest} {...c.aria} {...c.root("ub-input")} id={c.id} data-numeric={numeric ? "" : undefined} value={value} onChange={(e) => { onChange?.(e); set(e.target.value); }} />);
 }
 
@@ -24,6 +25,7 @@ export function Textarea(props: TextareaProps) {
   const { value: _v, defaultValue: _d, onValueChange: _o, bind: _b, persist: _p, id: _i, label: _l, labelHidden: _lh, hint: _h, error: _e, size: _s, className: _c, onChange, ...rest } = props;
   const c = useControl(props);
   const [value, set] = useFormValue(c.id, props, "");
+  useTyped(c.id, set);
   return c.frame(<textarea {...rest} {...c.aria} {...c.root("ub-textarea")} id={c.id} value={value} onChange={(e) => { onChange?.(e); set(e.target.value); }} />);
 }
 
@@ -32,6 +34,7 @@ export function SearchInput(props: InputProps) {
   const { value: _v, defaultValue: _d, onValueChange: _o, bind: _b, persist: _p, id: _i, label, labelHidden: _lh, hint: _h, error: _e, size: _s, className: _c, numeric: _n, onChange, onKeyDown, placeholder, ...rest } = props;
   const c = useControl(props);
   const [value, set] = useFormValue(c.id, props, "");
+  useTyped(c.id, set);
   return c.frame(
     <span {...c.root("ub-search")}>
       <Icon name="search" />
@@ -89,6 +92,7 @@ export function InputGroup(props: InputGroupProps) {
   const { prefix, suffix, select, selectEnd, children, value: _v, defaultValue: _d, onValueChange: _o, bind: _b, persist: _p, id: _i, label: _l, labelHidden: _lh, hint: _h, error: _e, size: _s, className: _c, numeric, onChange, ...rest } = props;
   const c = useControl(props);
   const [value, set] = useFormValue(c.id, props, "");
+  useTyped(c.id, set);
   const root = c.root("ub-input-group");
   if (children) return c.frame(<div {...root}>{children}</div>);
   return c.frame(

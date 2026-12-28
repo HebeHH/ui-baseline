@@ -205,11 +205,15 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
   return (
     <div className="ub-sankey-wide" data-keep-sheet="" onPointerLeave={() => setHover(null)}>
       <div className="ub-sankey-heads" aria-hidden="true">
-        {layout.columns.map((c, i) => (
-          <div key={c.col} className="ub-sankey-head" data-hub={c.col === 0 ? "" : undefined} style={{ left: pct(c.x * view.sx + view.tx), width: pct(i === layout.columns.length - 1 ? Math.max(c.width * view.sx, box.w - c.x * view.sx - view.tx) : c.width * view.sx) }}>
-            <strong>{c.title}</strong><span>{money(c.total)}</span>
-          </div>
-        ))}
+        {layout.columns.map((c, i) => {
+          // a column half off the left edge keeps its name in view, over the part that still shows
+          const x = c.x * view.sx + view.tx, left = Math.max(0, x), right = i === layout.columns.length - 1 ? Math.max(x + c.width * view.sx, box.w) : x + c.width * view.sx;
+          return right > 0 && (
+            <div key={c.col} className="ub-sankey-head" data-hub={c.col === 0 ? "" : undefined} style={{ left: pct(left), width: pct(right - left) }}>
+              {right - left >= metrics.line * 3 && <><strong>{c.title}</strong><span>{money(c.total)}</span></>}
+            </div>
+          );
+        })}
       </div>
       {!zoomed && layout.moreLeft > 0 && <IconButton className="ub-sankey-more" data-side="left" size="sm" variant="default" icon="chevron-left" label={`Show the column to the left (${layout.moreLeft} hidden)`} onClick={() => setStart(layout.start - 1)} />}
       {!zoomed && layout.moreRight > 0 && <IconButton className="ub-sankey-more" data-side="right" size="sm" variant="default" icon="chevron-right" label={`Show the column to the right (${layout.moreRight} hidden)`} onClick={() => setStart(layout.start + 1)} />}
@@ -431,21 +435,30 @@ function useType(ref: RefObject<HTMLElement | null>): { metrics: SankeyMetrics; 
 }
 
 // ---------- zoom and pan ----------
+interface Frame { layout: SankeyLayout; box: Size; min: number; across: number; tail: number }
+/** The nearest view to the one asked for that leaves no empty side: what fits is centred, the rest stops at its edges. */
+function settle(v: Omit<View, "sx">, { layout: l, box: b, min, across, tail }: Frame): View {
+  const s = clamp(v.s, min, ZOOM_MAX), sx = Math.max(s, across);
+  const w = (l.columns.at(-1)?.x ?? 0) * sx + tail + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
+  return { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+}
+/** Everything, as large as it goes. */
+const ALL = { s: 0, tx: 0, ty: 0 };
+
 function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box: Size, tail: number, active: boolean, anchor: RefObject<string | null>, selected: string | null) {
-  const [state, setState] = useState<View>(REST);
+  const [state, setState] = useState<View | null>(null); // null until it has been entered: then it starts with everything
   const [dragging, setDragging] = useState(false);
   const lastX = layout.columns.at(-1)?.x ?? 0;
   /** The zoom at which every column, and the last one's labels, just fit across. */
   const across = lastX > 0 ? Math.min(1, Math.max(0.1, (box.w - tail) / lastX)) : 1;
   const min = Math.min(1, across, box.h / layout.height);
-  const live = useRef({ view: state, layout, box, active, min, across, lastX, tail });
-  live.current = { ...live.current, layout, box, active, min, across, lastX, tail };
+  const frame: Frame = { layout, box, min, across, tail }, now = state ?? settle(ALL, frame);
+  const live = useRef({ ...frame, view: now, active });
+  live.current = { ...live.current, ...frame, active };
   const drag = useRef({ points: new Map<number, [number, number]>(), from: null as null | { x: number; y: number; view: View }, pinch: null as null | { d: number; s: number }, moved: false, until: 0 });
 
   const set = useCallback((v: Omit<View, "sx">) => {
-    const { layout: l, box: b, min: lo, across: a, lastX: x, tail: t } = live.current, s = clamp(v.s, lo, ZOOM_MAX), sx = Math.max(s, a);
-    const w = x * sx + t + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
-    const next = { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+    const next = settle(v, live.current);
     live.current.view = next; setState(next);
   }, []);
   const to = useCallback((s: number, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
@@ -455,21 +468,15 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
   const pan = useCallback((dx: number, dy: number) => { const v = live.current.view; set({ ...v, tx: v.tx + dx, ty: v.ty + dy }); }, [set]);
 
   // the chart changed under the view: hold the box that was pressed where it was, then make room for what it opened
-  const before = useRef<{ layout: SankeyLayout; active: boolean; selected: string | null } | null>(null);
+  const before = useRef<{ layout: SankeyLayout; active: boolean; selected: string | null; min: number } | null>(null);
   useLayoutEffect(() => {
     const prev = before.current;
-    before.current = { layout, active, selected };
+    before.current = { layout, active, selected, min };
     if (!active) return;
     const b = layout.boxes.find((x) => x.id === (anchor.current ?? selected)) ?? layout.boxes.find((x) => x.col === 0)!;
     anchor.current = null;
-    if (!prev?.active) {
-      // start on whole columns: with a box picked, as many as fit counted back from the last one, stretched a little to fill the width
-      const n = layout.columns.length, i = layout.columns.findIndex((c) => c.col === b.col);
-      const steps = Math.max(1, Math.round((box.w - tail) / layout.step)), last = n - 1 - steps, first = b.col === 0 || last < 0 ? 0 : Math.min(last, Math.max(0, i - 1));
-      const s = first && first === last ? clamp((box.w - tail) / (steps * layout.step), 0.7, 1.5) : 1;
-      set({ s, tx: -(layout.columns[first]?.x ?? 0) * s, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
-      return;
-    }
+    // it opens on everything, and goes on showing everything through a resize, a panel or a new branch until the reader zooms in
+    if (!prev?.active || live.current.view.s <= prev.min + 1e-6) return set(ALL);
     // the panel has closed on a view far from the hub, whose own columns are blank there: go back to where they are
     if (prev.selected && !selected) {
       const { s, sx, tx, ty } = live.current.view, y = ((b.y0 + b.y1) / 2) * s + ty;
@@ -507,9 +514,9 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
 
   const gap = (a: [number, number], b: [number, number]) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
   return {
-    view: active ? state : REST, min, dragging,
+    view: active ? now : REST, min, dragging,
     by: (f: number) => to(live.current.view.s * f),
-    all: () => set({ s: 0, tx: 0, ty: 0 }),
+    all: () => set(ALL),
     /** Bring a box, and room for its label, into view. */
     ensure: (id: string) => {
       const b = layout.boxes.find((x) => x.id === id);
@@ -521,7 +528,7 @@ function useZoom(svg: RefObject<SVGSVGElement | null>, layout: SankeyLayout, box
       const arrow = ({ ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] } as Record<string, [number, number]>)[e.key];
       if (e.key === "+" || e.key === "=") to(live.current.view.s * 1.25);
       else if (e.key === "-" || e.key === "_") to(live.current.view.s / 1.25);
-      else if (e.key === "0") set({ s: 0, tx: 0, ty: 0 });
+      else if (e.key === "0") set(ALL);
       else if (e.shiftKey && arrow) pan(arrow[0] * box.w * 0.2, arrow[1] * box.h * 0.2);
       else return false;
       return true;

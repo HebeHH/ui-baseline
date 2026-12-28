@@ -1,5 +1,5 @@
 import "ui-baseline/css/form.css";
-import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import type { Option } from "../lib/match.js";
 import { useValue, type ValueProps } from "../state/index.js";
@@ -123,6 +123,29 @@ export function useFormValue<T>(id: string, props: ValueProps<T>, fallback: T): 
     return () => document.removeEventListener("reset", on);
   }, [id]);
   return [value, set];
+}
+
+/** What a reader has put in a text box that React hasn't taken over yet: the server's text is still its default. */
+function typedIn(id: string): string | null {
+  if (typeof document === "undefined") return null;
+  const el = document.getElementById(id);
+  if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !/^(?:checkbox|radio|range|color|file|hidden)$/.test(el.type)))) return null;
+  // a half-typed date or number reads as empty, so there is nothing to keep
+  return el.value === el.defaultValue || (!el.value && /^(?:number|date|time|month|week|datetime-local)$/.test(el.type)) ? null : el.value;
+}
+/**
+ * For text boxes: the page is there to type in before its script is. This hands over what was typed by then, once, so
+ * waking up doesn't wipe it. `id` is the box's own.
+ */
+export function useTyped(id: string, take: (text: string, focused: boolean) => void) {
+  // read while drawing as well as after: React puts a textarea's first text back in between
+  const [early] = useState(() => typedIn(id));
+  const latest = useRef(take);
+  latest.current = take;
+  useLayoutEffect(() => {
+    const text = typedIn(id) ?? early;
+    if (text !== null) latest.current(text, document.activeElement?.id === id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Options may be plain words. */

@@ -4,7 +4,7 @@ import "ui-baseline/css/combobox.css";
 import "ui-baseline/css/scroll.css";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { markParts, norm, search } from "../lib/match.js";
-import { asOptions, useControl, useFormValue } from "./field.js";
+import { asOptions, useControl, useFormValue, useTyped } from "./field.js";
 import { Icon } from "./icon.js";
 /* ---------- shared with MultiSelect and the command palette ---------- */
 /** The label with the part that was typed marked. */
@@ -129,6 +129,14 @@ export function Combobox(props) {
     const rows = found.slice(0, limit);
     const shown = open && !(jump && !norm(typed));
     useAnchored(shown, root, drop);
+    // left before the script came, it is as if it had been left after: a search nobody is in is over
+    useTyped(c.id, (text, focused) => { if (focused) {
+        setQuery(text);
+        setActive(0);
+        setOpen(true);
+    }
+    else
+        input.current.value = jump ? "" : chosen?.label ?? ""; });
     useShortcut(shortcut, () => { input.current?.focus(); input.current?.select(); });
     const showRow = (i) => reveal(list.current, list.current?.querySelector(`[data-i="${i}"]`));
     useLayoutEffect(() => { if (shown)

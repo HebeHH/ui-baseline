@@ -93,6 +93,7 @@ export function Difference(common: Common) {
             <tbody>{rows.map(([what, x, y, d]) => <tr key={what}><td>{what}</td><td data-num="">{x}</td><td data-num="">{y}</td><td data-num=""><strong>{d}</strong></td></tr>)}</tbody>
           </table>
         </div>
+        <p className="ub-small">Differences are taken before rounding, so the last digit can be one off the rounded figures beside it.</p>
       </div>
       <BarChart bare title="Where the two stand among all 17" subtitle="Ministry spending, S$ billion, 2026/27" table={false} legend="none" data={ministries.map((m) => ({ ministry: m.name, amount: m.total, side: m === a || m === b ? m.name : "" }))}
         label="ministry" value="amount" colorBy="side" colors={{ [a.name]: SLOT.a, [b.name]: SLOT.b }} format={S} />

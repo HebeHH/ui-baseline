@@ -3,6 +3,8 @@
 //   2. a file uses var(--x) that no token file defines and no component sets
 //   3. the two look files don't define exactly the same token names
 //   4. a Tailwind arbitrary value (bg-[#…], p-[13px]) appears
+//   5. a token's value is a bare 0: in calc() that is a number, not a length, and the whole declaration is dropped.
+//      Write 0px (or 0em). Values that are numbers anyway (--z-*, --font-weight-*, --leading-*, …opacity) may be 0
 // Allowed: the two breakpoint widths in @media/@container lines, unitless numbers, %, em, ch, fr, vh/vw,
 // and plain numbers in SVG geometry. A line ending in "check-tokens: ok <reason>" is skipped.
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -22,6 +24,8 @@ const looks = Object.fromEntries(LOOKS.map((l) => [l, readTokens(join(root, `src
 for (const a of LOOKS) for (const b of LOOKS) if (a !== b)
   for (const name of Object.keys(looks[a])) if (!(name in looks[b])) problems.push(`src/tokens/${b}.css  missing ${name} (defined in ${a}.css)`);
 const defined = new Set([...Object.keys(base), ...LOOKS.flatMap((l) => Object.keys(looks[l]))]);
+for (const [file, tokens] of [["base", base], ...Object.entries(looks)])
+  for (const [name, value] of Object.entries(tokens)) if (value === "0" && !/^--(?:z|font-weight|leading)-|opacity|strength/.test(name)) problems.push(`src/tokens/${file}.css  ${name} is a bare 0: write 0px, or calc() with it is invalid`);
 
 const local = new Set();
 for (const f of files) { const s = readFileSync(f, "utf8"); for (const m of s.matchAll(/["'`]?(--[\w-]+)["'`\]]*\s*:/g)) local.add(m[1]); for (const m of s.matchAll(/setProperty\(["'`](--[\w-]+)/g)) local.add(m[1]); }

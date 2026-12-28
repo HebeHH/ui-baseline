@@ -40,6 +40,15 @@
    says when it was one (data-keys). The ring is drawn inside: outside, it stuck out either side of a pinned graphic */
 .ub-scrolly:is([data-keys], :not([data-live])) .ub-scrolly-step:focus-visible > .ub-scrolly-text { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
 
+/* On a narrow window the ground under a pinned graphic, and its line, run to the edges of the window. The column alone
+   isn't enough: a full-width band above it shows either side as it scrolls away. They are shadows, cut off above and
+   below, because a box wider than the page would make it scroll sideways. */
+@media (max-width: 980px) {
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::before,
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--bleed, var(--color-ground)); box-shadow: 0 0 0 100vmax var(--bleed, var(--color-ground)); clip-path: inset(0 -100vmax); pointer-events: none; }
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { --bleed: var(--color-rule-strong); inset: 100% 0 auto; height: var(--border-width-control); }
+}
+
 /* ---------- side ---------- */
 @media not (max-width: 980px) {
   .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: var(--space-8); }
@@ -54,7 +63,7 @@
 
 /* ---------- over ---------- */
 /* the graphic answers as a card comes in at the bottom, not once the card is halfway up and has been read */
-.ub-scrolly[data-variant="over"] { --scrolly-line: 85; --scrolly-top: 0; --scrolly-stage: 100svh; --scrolly-step: 90svh; --scrolly-land: 30svh; display: grid; grid-template-columns: minmax(0, 1fr); }
+.ub-scrolly[data-variant="over"] { --scrolly-line: 85; --scrolly-top: 0px; --scrolly-stage: 100svh; --scrolly-step: 90svh; --scrolly-land: 30svh; display: grid; grid-template-columns: minmax(0, 1fr); }
 .ub-scrolly[data-variant="over"] > * { grid-area: 1 / 1; }
 .ub-scrolly[data-variant="over"] > .ub-scrolly-graphic { z-index: 0; padding-block: 0; border-bottom: 0; }
 /* the column of cards lies over the graphic, so only the cards themselves catch the pointer */

@@ -79,6 +79,11 @@ export declare function useControl({ id: given, label, labelHidden, hint, error,
  * control you hold the value of (`value`) is yours to reset.
  */
 export declare function useFormValue<T>(id: string, props: ValueProps<T>, fallback: T): [T, (next: T) => void];
+/**
+ * For text boxes: the page is there to type in before its script is. This hands over what was typed by then, once, so
+ * waking up doesn't wipe it. `id` is the box's own.
+ */
+export declare function useTyped(id: string, take: (text: string, focused: boolean) => void): void;
 /** Options may be plain words. */
 export declare const asOptions: <T extends Option>(options: ReadonlyArray<T | string>) => T[];
 /** Options sorted into their groups, both in the order they were given. */

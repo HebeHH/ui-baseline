@@ -17,7 +17,7 @@ interface SliderBase extends ControlProps {
   scale?: boolean | number[];
   /** Leave the readout off when something else shows the value. */
   output?: boolean;
-  /** Label, track and readout on one line, for toolbars. */
+  /** Label, readout and track on one line, for toolbars. The readout is beside its own label, not the next control's. */
   inline?: boolean;
 }
 export interface SliderProps extends SliderBase, ValueProps<number> { range?: false }
@@ -71,7 +71,7 @@ export function Slider(props: SliderProps | RangeSliderProps) {
   const words = <Base.Label className="ub-slider-label" onClick={focus}>{label}</Base.Label>;
   return c.frame(
     <Base.Root id={c.id} {...c.root("ub-slider")} data-inline={oneLine ? "" : undefined} data-range={props.range ? "" : undefined} value={value} onValueChange={(v) => set(Array.isArray(v) ? [...v] : (v as number))} min={min} max={max} step={step} largeStep={step * 10} disabled={disabled} name={name} style={{ "--slider-value-width": `${props.range ? widest * 2 + 3 : widest}ch` } as React.CSSProperties}>
-      {oneLine ? inline && words : <div className="ub-slider-head">{words}{readout}</div>}
+      {oneLine ? <>{inline && words}{readout}</> : <div className="ub-slider-head">{words}{readout}</div>}
       <Base.Control className="ub-slider-control">
         <Base.Track className="ub-slider-track">
           <Base.Indicator className="ub-slider-fill" />
@@ -81,7 +81,6 @@ export function Slider(props: SliderProps | RangeSliderProps) {
           ))}
         </Base.Track>
       </Base.Control>
-      {oneLine && readout}
       {marks.length > 0 && (
         <div ref={row} className="ub-slider-scale" aria-hidden="true">
           {marks.map((m) => <span key={m} data-edge={m === min ? "start" : m === max ? "end" : undefined} style={{ "--at": at(m) } as React.CSSProperties}>{write(m)}</span>)}

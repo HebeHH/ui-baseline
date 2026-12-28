@@ -6,7 +6,7 @@ import { norm, type Option } from "../lib/match.js";
 import { columnWidths, foldLine, narrowPlan, type Narrow } from "../lib/table-columns.js";
 import { getShared, onShared, setShared, useValue, type ValueProps } from "../state/index.js";
 import { Button } from "./button.js";
-import { Icon } from "./icon.js";
+import { Icon, type IconName } from "./icon.js";
 import { SearchInput } from "./input.js";
 import { MultiSelect } from "./multi-select.js";
 import { Pagination } from "./pagination.js";
@@ -131,6 +131,12 @@ function shapeOf(columns: Ready[], rows: Row[]) {
   };
 }
 
+/** A heading and its sort mark, which stays with the word it stands next to when the heading wraps: the last one, or the first over figures. */
+function SortLabel({ text, before, icon }: { text: string; before: boolean; icon: IconName }) {
+  const words = text.trim().split(/\s+/), word = before ? words.shift() : words.pop(), rest = words.join(" ");
+  return before ? <><span><Icon name={icon} />{word}</span>{rest && ` ${rest}`}</> : <>{rest && `${rest} `}<span>{word}<Icon name={icon} /></span></>;
+}
+
 /** The columns whose filter lives in a shared store, read live. */
 function useLinkedFilters(columns: Ready[]) {
   const [linked, setLinked] = useState<TableState["filters"]>({});
@@ -213,10 +219,14 @@ export function DataTable(props: DataTableProps) {
     return () => watch.disconnect();
   }, []);
 
+  // two boxes typed in before the script came report in one go, so the second builds on the first
+  const now = useRef(state);
+  now.current = state;
   const setFilter = (key: string, f: string[] | string) => {
-    const next = { ...state.filters };
+    const next = { ...now.current.filters };
     if (isOn(f)) next[key] = f; else delete next[key];
-    setState({ ...state, filters: next });
+    now.current = { ...now.current, filters: next };
+    setState(now.current);
   };
   // a chart that shared one word, or null, is given the same back
   const share = (c: Ready, f: string[] | string) => {
@@ -274,7 +284,7 @@ export function DataTable(props: DataTableProps) {
             <colgroup>{columns.map((c, i) => <col key={c.key} data-narrow={step(c, i)["data-narrow"]} style={shape.cols[i]} />)}</colgroup>
             <thead><tr>{columns.map((c, i) => {
               const on = sort?.key === c.key;
-              return <th key={c.key} scope="col" {...step(c, i)} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}><button type="button" className="ub-dt-sort" onClick={() => press(c)}>{c.label}<Icon name={on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort"} /></button></th>;
+              return <th key={c.key} scope="col" {...step(c, i)} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}><button type="button" className="ub-dt-sort" onClick={() => press(c)}><SortLabel text={c.label} before={c.type === "number"} icon={on ? (sort.dir === "asc" ? "sort-asc" : "sort-desc") : "sort"} /></button></th>;
             })}</tr></thead>
             <tbody>
               {view.map(({ row, id }) => (

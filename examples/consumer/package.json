@@ -1,0 +1,1 @@
+{"name":"proof","type":"module","private":true,"scripts":{"build":"astro build"},"dependencies":{"@astrojs/react":"^7.1.11","@tailwindcss/vite":"^4.3.5","astro":"^7.5.3","react":"^19.3.1","react-dom":"^19.3.1","tailwindcss":"^4.3.5","ui-baseline":"github:HebeHH/ui-baseline"}}

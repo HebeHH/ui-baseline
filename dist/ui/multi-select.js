@@ -8,7 +8,7 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "
 import { series } from "../lib/chart-theme.js";
 import { norm, search } from "../lib/match.js";
 import { Marked, reveal, useAnchored, usePointerMoved } from "./combobox.js";
-import { asOptions, useControl, useFormValue } from "./field.js";
+import { asOptions, useControl, useFormValue, useTyped } from "./field.js";
 import { Icon } from "./icon.js";
 const NONE = [];
 const Swatch = ({ of }) => (of.swatch === undefined ? null : _jsx("span", { className: "ub-swatch", "aria-hidden": "true", style: { background: series(of.swatch) } }));
@@ -47,6 +47,12 @@ export function MultiSelect(props) {
     const order = [...pickedRows, ...rest].filter((o) => !o.disabled).map((o) => o.value);
     const active = chosen !== null && order.includes(chosen) ? chosen : rest.find((o) => !o.disabled)?.value ?? null;
     const rowId = (v) => `${uid}-${byValue.get(v).i}`;
+    useTyped(c.id, (text, focused) => { if (focused) {
+        setQuery(text);
+        setOpenState(true);
+    }
+    else
+        input.current.value = ""; });
     // after a render: either bring the highlighted row into view, or hold the list exactly where it was
     const after = useRef(null);
     useLayoutEffect(() => {

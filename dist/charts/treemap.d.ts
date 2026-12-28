@@ -1,4 +1,5 @@
 import { type LabelLine } from "./axis.js";
+import { type TextStyle } from "./geometry.js";
 import { type ChartProps } from "./plot.js";
 export interface TreemapProps extends Omit<ChartProps, "bind" | "hidden" | "bindHidden" | "selectable"> {
     /**
@@ -9,7 +10,7 @@ export interface TreemapProps extends Omit<ChartProps, "bind" | "hidden" | "bind
     parent?: string;
     label?: string;
     value?: string;
-    /** Field with a shorter name ("MSF") for tiles the full one doesn't fit. Default "short"; rows without one get cut names. */
+    /** Field with a shorter name ("MSF") for tiles the full one doesn't fit. Default "short"; without one a long name is cut, but never to a stub. */
     short?: string;
     /** How many levels to draw at once: 2 puts the parts of each block inside it. */
     levels?: 1 | 2;
@@ -41,6 +42,33 @@ export interface Node {
     kids: Node[];
     up: Node | null;
 }
+interface Tile {
+    node: Node;
+    top: Node;
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number; /** Px taken off the left and right, for the gap between groups. */
+    l: number;
+    r: number; /** A group's name: where its room ends across, and its middle down. */
+    head?: {
+        x1: number;
+        y: number;
+    };
+}
+interface Pack {
+    node: Node;
+    kids: Pack[];
+}
+/**
+ * Every tile and group, across as a share of the width and down in px. When the last and smallest group would be a
+ * column too thin for its own name, it lies along the bottom instead: named above its tiles, or, where those are
+ * lower than a line of text, beside them. Its tiles keep the same scale as all the others either way.
+ */
+export declare function layTiles(pack: Pack, w: number, h: number): {
+    tiles: Tile[];
+    heads: Tile[];
+};
 /** Parts of a whole by area. Good for "a few big, many small"; for close comparisons use bars. */
 export declare function Treemap(props: TreemapProps): import("react").JSX.Element;
 export interface TileLabel {
@@ -49,9 +77,12 @@ export interface TileLabel {
     flat?: boolean;
     pad: number;
 }
+/** A name cut to fit, or null when what is left says nothing: fewer than five letters of a word, or of a name. */
+export declare function cutName(name: string, width: number, max: number, style?: TextStyle): string[] | null;
 /**
- * What a tile says. Every tile that can hold some text gets some, in this order: the name whole (then its short
- * form), at the usual size and then smaller; the name cut short; the figure alone. Only slivers under about
- * 24 by 14 px stay blank. The hover card and the table have the full names.
+ * What a tile says, the first of these that fits: the name whole, at the usual size and then smaller; its short form,
+ * the same way; either of them closer to the edges; the name cut, never to a stub like "Env…"; the figure alone.
+ * A tile with room for none of them stays blank. The hover card and the table have the full names.
  */
 export declare function tileLines({ name, short, v }: Pick<Node, "name" | "short" | "v">, w: number, h: number, fmt: (v: number) => string): TileLabel | null;
+export {};

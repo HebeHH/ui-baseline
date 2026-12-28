@@ -14,7 +14,7 @@ import { LineChart } from "../src/charts/line-chart.js";
 import { ScatterChart } from "../src/charts/scatter-chart.js";
 import { across, SmallMultiples } from "../src/charts/small-multiples.js";
 import { Sparkline } from "../src/charts/sparkline.js";
-import { tileLines, Treemap } from "../src/charts/treemap.js";
+import { cutName, layTiles, tileLines, Treemap } from "../src/charts/treemap.js";
 import { getShared, setShared } from "../src/state/index.js";
 
 const budget = JSON.parse(readFileSync("site/src/data/sg-budget.json", "utf8"));
@@ -162,12 +162,51 @@ describe("geometry", () => {
     expect(tileLines(msf, 110, 130, fmt)!.lines.join(" ")).toContain("Social and Family");
     expect(tileLines(msf, 40, 60, fmt)!.lines[0]).toBe("MSF");
     expect(tileLines({ name: "Headquarters", v: 3.8 }, 60, 90, fmt)!.lines[0]).toMatch(/^Head.*…$/);
-    for (let w = 26; w < 200; w += 7) for (let h = 14; h < 120; h += 5) {
+    for (let w = 54; w < 200; w += 7) for (let h = 14; h < 120; h += 5) {
       const l = tileLines({ name: "Sustainability and the Environment", v: 3.7 }, w, h, fmt)!;
       expect(l, `${w}x${h}`).not.toBeNull();
       expect(l.lines.length * (l.small ? 14 : 15)).toBeLessThanOrEqual(h);
     }
     expect(tileLines(msf, 20, 60, fmt)).toBeNull(); expect(tileLines(msf, 90, 12, fmt)).toBeNull();
+  });
+  it("never cuts a name to a stub, and tries the edge of the tile before cutting", () => {
+    const fmt = (v: number) => `S$${v}bn`;
+    for (const name of ["Finance", "Organs of State", "Digital (part)", "Culture, Community and Youth", "Sustainability and the Environment"]) for (let w = 24; w < 120; w += 3) for (let h = 14; h < 100; h += 9)
+      for (const line of tileLines({ name, v: 1.3 }, w, h, fmt)?.lines ?? []) if (typeof line === "string" && line.endsWith("…")) expect(line.length, `${name} at ${w}x${h}: ${line}`).toBeGreaterThan(5);
+    expect(tileLines({ name: "Law", v: 0.6 }, 30, 60, fmt)!.lines).toEqual(["Law"]);
+    expect(tileLines({ name: "Finance", v: 1.3 }, 30, 60, fmt)).toBeNull();
+    const w = textWidth("Environment", { size: 11 });
+    expect(tileLines({ name: "Sustainability and the Environment", short: "Environment", v: 3.7 }, w + 7, 20, fmt)).toMatchObject({ pad: 3, lines: ["Environment"] });
+    // back to a whole word rather than part of a short piece, and no loose "and"
+    expect(cutName("Security and external relations", 90, 1)).toEqual(["Security…"]);
+    expect(cutName("Finance", 20, 1)).toBeNull();
+  });
+  it("lays a last group too thin for its name along the bottom, at the scale of the rest", () => {
+    const node = (id: string, v: number) => ({ id, name: id, v, group: "", kids: [], up: null });
+    const block = (id: string, ...v: number[]) => ({ node: node(id, v.reduce((a, b) => a + b, 0)), kids: v.map((x, i) => ({ node: node(`${id}${i}`, x), kids: [] })) });
+    const pack = (small: number) => ({ node: node("all", 0), kids: [block("Social development", 22, 16, 10, 6, 4), block("Security", 25, 12), block("Economic development", 16, 11, 3), block("Government administration", ...[4, 3, 2, 2, 1].map((x) => x * small))] });
+    for (const [small, w] of [[0.38, 820], [0.38, 310], [0.6, 820]] as const) {
+      const { tiles, heads } = layTiles(pack(small), w, 384), head = heads.at(-1)!;
+      expect(head).toMatchObject({ x0: 0, x1: 1, y1: 384, l: 0, r: 0 });
+      const own = tiles.filter((t) => t.top.name.startsWith("Government")), first = Math.min(...own.map((t) => t.x0));
+      expect(own).toHaveLength(5);
+      // its name has a place no tile covers
+      if (first > 0.01) expect(head.head!.x1).toBeCloseTo(first); else expect(Math.min(...own.map((t) => t.y0))).toBeGreaterThan(head.y0 + 20);
+      const scale = (t: (typeof tiles)[number]) => ((t.x1 - t.x0) * w * (t.y1 - t.y0)) / t.node.v;
+      for (const t of own) expect(Math.abs(scale(t) / scale(tiles[0]!) - 1), `${small} ${w}`).toBeLessThan(0.2);
+      for (const a of tiles) {
+        expect(a.x1).toBeLessThanOrEqual(1.000001); expect(a.y1).toBeLessThanOrEqual(384.001);
+        for (const b of tiles) if (a !== b) expect(overlaps({ x0: a.x0 + 1e-6, x1: a.x1 - 1e-6, y0: a.y0 + 1e-6, y1: a.y1 - 1e-6 }, b)).toBe(false);
+      }
+    }
+  });
+  it("leaves paper between groups, but none at the chart's own edge", () => {
+    const { container } = render(<Treemap data={tree} format={money} colorBy="sector" levels={2} />);
+    const read = (sel: string) => [...container.querySelectorAll(sel)].map((r) => ({ y: Number(r.getAttribute("y")), end: Number(r.getAttribute("y")) + Number(r.getAttribute("height")) }));
+    const all = read(".ub-tile"), under = read(".ub-tile[data-head]").filter((h) => h.y > 0);
+    expect(Math.min(...all.map((t) => t.y))).toBe(0); expect(Math.max(...all.map((t) => t.end))).toBeCloseTo(380, 1);
+    expect(under.length).toBeGreaterThan(0);
+    for (const u of under) expect(all.some((t) => Math.abs(t.end + 3 - u.y) < 0.05), String(u.y)).toBe(true);
   });
   it("flips the hover card inside its box", () => {
     expect(placeTip(10, 10, 100, 50, 400, 300)).toEqual([24, 24]);
@@ -260,13 +299,13 @@ describe("in the browser", () => {
     fireEvent.click(within(path).getByRole("button"));
     expect(getShared("t.open")).toBeNull();
   });
-  it("names every treemap tile of any size, on the server too", () => {
+  it("names every treemap tile with room for its name or figure, on the server too", () => {
     for (const W of [640, 980]) {
       spy.mockReturnValue(W);
       const still = document.createElement("div"), el = <Treemap data={tree} format={money} colorBy="sector" levels={2} />;
       still.innerHTML = renderToString(el);
       const { container } = render(el), live = visible(container, W)[0]!, was = visible(still, W)[0]!;
-      const boxes = [...live.querySelectorAll(".ub-tile:not([data-head])")].filter((t) => (parseFloat(t.getAttribute("width")!) / 100) * (W - 2) >= 27 && Number(t.getAttribute("height")) >= 15);
+      const boxes = [...live.querySelectorAll(".ub-tile:not([data-head])")].filter((t) => (parseFloat(t.getAttribute("width")!) / 100) * (W - 2) >= 56 && Number(t.getAttribute("height")) >= 15);
       const own = (svg: Element) => textsAt(svg, W).texts;
       for (const b of boxes) {
         const x = (parseFloat(b.getAttribute("x")!) / 100) * (W - 2) + 1, y = Number(b.getAttribute("y")), w = (parseFloat(b.getAttribute("width")!) / 100) * (W - 2), h = Number(b.getAttribute("height"));

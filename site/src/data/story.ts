@@ -6,9 +6,10 @@
  * closest to one more. The exact share is always printed beside the coins.
  */
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
+import { textWidth, wrap } from "../../../src/charts/geometry.js";
 import { money } from "../../../src/lib/format.js";
 import type { CoinGroup, CoinStep } from "../islands/page-story-coins.js";
-import { budget, ministries, ministryParts, revenueSources, revenueTotal, sectors, SERIES, spendingTotal, surplus, transfersTotal, type Row } from "./budget-tree.js";
+import { budget, ministries, ministryParts, PROGRAMME_SHORT, revenueSources, revenueTotal, sectors, SERIES, SHORT as MINISTRY_SHORT, spendingTotal, surplus, transfersTotal, type Row } from "./budget-tree.js";
 
 const sum = (vs: readonly number[]) => vs.reduce((a, b) => a + b, 0);
 /** This many S$bn, out of every S$100 of revenue. */
@@ -122,13 +123,13 @@ const lit = (...labels: string[]) => ({ lit: labels });
 const label = (id: string) => places.find((p) => p.id === id)!.label;
 // `figure` only where no row says the same number: the first row of most steps is the one its title is about
 export const coinSteps: CoinStep[] = [
-  { as: "block", figure: "S$100", caption: `stands for ${sgd(revenueTotal)}`, note: `One coin is S$1 of every S$100, or S$${(revenueTotal / 100).toFixed(2)}bn`, groups: whole, slots: ALL.map(() => TAX) },
-  { as: "rows", caption: "Where each S$100 comes from", ...lit(sourceRows[0]!.label), key: [{ label: "Taxes, fees and charges", slot: TAX }, { label: "Investment returns", slot: INVESTED }], groups: sourceGroups, slots: ALL.map((i) => (invested.includes(i) ? INVESTED : TAX)) },
-  { as: "clusters", caption: "The same S$100, by what it is for", ...lit(label("social")), note: "The same coins, sorted by where they go", groups: byPlace(["social", "security", "economic", "transfers", "govt", "surplus"]), slots: sectorSlots },
-  { as: "rows", caption: "The same S$100, by who gets it", ...lit(defence.label), key: places.map((p) => ({ label: p.short!, slot: SERIES[p.id]! })), groups: ministryRows.map((r, i) => ({ label: r.label, short: r.short, value: dollars(r.value), coins: where((c) => c.row === i) })), slots: sectorSlots },
+  { as: "block", figure: "S$100", caption: `stands for ${sgd(revenueTotal)}`, note: "One coin is S$1 of every S$100", groups: whole, slots: ALL.map(() => TAX) },
+  { as: "rows", caption: "Where the S$100 comes from", ...lit(sourceRows[0]!.label), key: [{ label: "Taxes, fees and charges", slot: TAX }, { label: "Investment returns", slot: INVESTED }], groups: sourceGroups, slots: ALL.map((i) => (invested.includes(i) ? INVESTED : TAX)) },
+  { as: "clusters", caption: "What the S$100 is for", ...lit(label("social")), groups: byPlace(["social", "security", "economic", "transfers", "govt", "surplus"]), slots: sectorSlots },
+  { as: "rows", caption: "Who gets the S$100", ...lit(defence.label), key: places.map((p) => ({ label: p.short!, slot: SERIES[p.id]! })), groups: ministryRows.map((r, i) => ({ label: r.label, short: r.short, value: dollars(r.value), coins: where((c) => c.row === i) })), slots: sectorSlots },
   { as: "rows", figure: dollars(health.value), caption: `goes to Health, ${sgd(health.value)} in all`, ...lit(named(healthParts[0]!.label, 0).label), note: "The ministry's three programmes", groups: deal(healthCoins, healthParts.map((p) => named(p.label, p.value))), rest: rest(healthCoins, health.value), slots: only(healthCoins) },
-  { as: "rows", figure: dollars(transfersTotal), caption: `goes out as transfers and top-ups, ${sgd(transfersTotal)} in all`, ...lit(...funds.map((f) => named(f.label, 0).label)), note: "A share too small for a coin shows only its figure", groups: deal(extraCoins, [...funds.map((f) => named(f.label, f.value)), { label: "Households", value: transferTo.house }, { label: "Businesses", value: transferTo.biz }]), rest: rest(extraCoins, transfersTotal), slots: only(extraCoins) },
-  { as: "bands", caption: "All S$100, and what is left of it", ...lit(label("surplus")), note: "All 100 coins, sorted by where they go", groups: byPlace(["social", "security", "economic", "govt", "transfers", "surplus"]), slots: sectorSlots },
+  { as: "rows", figure: dollars(transfersTotal), caption: "goes to transfers and top-ups", ...lit(...funds.map((f) => named(f.label, 0).label)), note: "A share too small for a coin shows only its figure", groups: deal(extraCoins, [...funds.map((f) => named(f.label, f.value)), { label: "Households", value: transferTo.house }, { label: "Businesses", value: transferTo.biz }]), rest: rest(extraCoins, transfersTotal), slots: only(extraCoins) },
+  { as: "bands", caption: "Where it goes, and what is left", ...lit(label("surplus")), groups: byPlace(["social", "security", "economic", "govt", "transfers", "surplus"]), slots: sectorSlots },
 ];
 for (const s of coinSteps) for (const l of s.lit ?? []) if (!s.groups.some((g) => g.label === l)) throw new Error(`story: no row is called ${l}`);
 // every step must show every coin once
@@ -166,3 +167,36 @@ export const tiles = (width: number, height: number): Tile[] => {
     return { ...leaf, x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0, on: [i < half && "half", (i === 0 || i >= programmes.length - TAIL) && "tail"].filter(Boolean).join(" ") };
   });
 };
+
+/** Several ministries have a programme with one of these names, so it goes with the ministry's. */
+const SHARED = ["Administration", "Services", "Corporate Services"];
+export const fullName = ({ label, ministry }: Pick<Leaf, "label" | "ministry">) => (SHARED.includes(label) ? `${MINISTRY_SHORT[ministry] ?? ministry} ${label.toLowerCase()}` : label);
+/** The three sizes of a tile's text: letters in px, and what the padding takes across and down. The page's CSS has the same. */
+const SET = { big: { size: 21, x: 32, y: 24 }, base: { size: 12, x: 12, y: 8 }, small: { size: 11, x: 6, y: 4 } } as const;
+export interface TileName { /** The windows it is for; none when it is the same in both. */ in?: string; size: keyof typeof SET; text: string; value: string }
+/** What a tile this many px big can say: its whole name if that fits, else a shorter one, with the amount if there is a line left for it. */
+export function nameTile(t: Leaf, w: number, h: number): Omit<TileName, "in"> | null {
+  const amount = sgd(t.value), names = [fullName(t), ...(PROGRAMME_SHORT[t.label] ?? (t.label === "Administration" ? [fullName(t).replace("administration", "admin")] : t.label === "Services" ? [] : [t.label]))];
+  const fits = (text: string, size: keyof typeof SET, withAmount: boolean) => {
+    const s = SET[size], room = w - s.x, rows = Math.floor((h - s.y) / (s.size * 1.25)) - Number(withAmount);
+    return rows > 0 && !!wrap(text, room, Math.min(4, rows), { size: s.size, bold: true }) && (!withAmount || textWidth(amount, { size: s.size, face: "data" }) <= room);
+  };
+  if (w >= 300 && h >= 130 && fits(names[0]!, "big", true)) return { size: "big", text: names[0]!, value: amount };
+  for (const text of names) for (const withAmount of [true, false]) for (const size of ["base", "small"] as const) if (fits(text, size, withAmount)) return { size, text, value: withAmount ? amount : "" };
+  return null;
+}
+/**
+ * The map is laid out twice, for a wide window and a narrow one, and CSS stretches each to the window it gets. Names
+ * depend on px, so each is named twice as well: for the smallest map in each half of its range.
+ */
+export const maps = [
+  { kind: "wide", w: 1320, h: 800, windows: { wide: [1320, 670], mid: [940, 670] } },
+  { kind: "narrow", w: 460, h: 330, windows: { tablet: [600, 330], phone: [320, 270] } },
+].map(({ kind, w, h, windows }) => ({
+  kind, w, h,
+  tiles: tiles(w, h).map((t) => {
+    const names = Object.entries(windows).map(([at, [mw, mh]]) => ({ in: at, ...nameTile(t, (t.w * mw!) / w, (t.h * mh!) / h) })).filter((n): n is TileName => "text" in n);
+    const [a, b] = names, same = a && b && a.text === b.text && a.size === b.size && a.value === b.value;
+    return { ...t, names: same ? [{ ...a, in: undefined }] : names };
+  }),
+}));

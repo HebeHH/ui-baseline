@@ -216,15 +216,19 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 @keyframes ub-fade-in { from { opacity: 0; } }
 
 /* ---------- toast ---------- */
-/* bottom left by default: what a page acts with (Save, Show results, a side sheet's foot) is at the right */
-.ub-toast-region { position: fixed; z-index: var(--z-toast); inset: auto auto var(--space-4) var(--space-4); width: min(var(--sheet-width), calc(100vw - var(--space-8))); display: flex; flex-direction: column; gap: var(--space-2); outline: none; pointer-events: none; }
+/* Bottom right by default, where the fewest pages keep their own controls. It lies under whatever the reader opens
+   (menus, popovers, lists), and over a dialog or sheet only so that what it says of them can be read. */
+.ub-toast-region { position: fixed; z-index: var(--z-dropdown); inset: auto auto var(--space-4) var(--space-4); width: min(var(--sheet-width), calc(100vw - var(--space-8))); display: flex; flex-direction: column; gap: var(--space-2); outline: none; pointer-events: none; }
+:root:has(.ub-backdrop) .ub-toast-region { z-index: var(--z-toast); }
+/* a menu opened from inside that dialog, or by another island in it, still comes out on top: it is later in the page */
+[data-base-ui-portal]:has(> .ub-backdrop) .ub-positioner, [data-base-ui-portal]:has(> .ub-backdrop) ~ [data-base-ui-portal] > .ub-positioner { z-index: var(--z-toast); }
 .ub-toast-region[data-position="bottom"] { left: 50%; translate: -50% 0; }
 .ub-toast-region[data-position="bottom-end"] { inset-inline: auto var(--space-4); }
 .ub-toast-region[data-position="top"] { inset: var(--space-4) var(--space-4) auto auto; flex-direction: column-reverse; }
-/* an error stays up until it is closed, so it must not sit on the buttons of a panel that is open:
-   it takes the other corner from a side panel, and the top when the panel comes from the bottom, as
-   every one does on a phone */
-:root:has(:where(.ub-sheet[data-modal][data-side="right"])) .ub-toast-region { inset-inline: var(--space-4) auto; translate: none; }
+/* an error stays up until it is closed, so it must not sit on the buttons of something that is open: those are at the
+   right end of a dialog's foot and in a side panel, so it takes the other corner, and the top when the panel comes
+   from the bottom, as every one does on a phone */
+:root:has(:where(.ub-dialog-viewport, .ub-sheet[data-modal][data-side="right"], .ub-sheet[data-docked]:not([hidden]))) .ub-toast-region { inset-inline: var(--space-4) auto; translate: none; }
 :root:has(:where(.ub-sheet[data-modal][data-side="left"])) .ub-toast-region { inset-inline: auto var(--space-4); translate: none; }
 :root:has(:where(.ub-sheet[data-drawer], .ub-sheet[data-modal][data-side="bottom"])) .ub-toast-region { inset-block: var(--space-4) auto; flex-direction: column-reverse; }
 .ub-toast { pointer-events: auto; position: relative; color: var(--color-ink); background: var(--color-overlay); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); font: var(--text-sm) / var(--leading-snug) var(--font-ui); transform: translate(var(--toast-swipe-movement-x, 0), var(--toast-swipe-movement-y, 0)); transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
@@ -243,7 +247,7 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 .ub-toast-action { margin-top: var(--space-1-5); }
 .ub-toast-close { grid-area: 1 / 3; margin-block: calc(var(--space-1) * -1); }
 @media (max-width: 640px) {
-  .ub-toast-region, .ub-toast-region[data-position], :root:has(.ub-backdrop) .ub-toast-region[data-position] { inset-inline: var(--space-4); width: auto; translate: none; }
-  :root:has(.ub-backdrop) .ub-toast-region[data-position] { inset-block: var(--space-4) auto; flex-direction: column-reverse; }
+  .ub-toast-region, .ub-toast-region[data-position], :root:has(:is(.ub-backdrop, .ub-sheet[data-docked]:not([hidden]))) .ub-toast-region[data-position] { inset-inline: var(--space-4); width: auto; translate: none; }
+  :root:has(:is(.ub-backdrop, .ub-sheet[data-docked]:not([hidden]))) .ub-toast-region[data-position] { inset-block: var(--space-4) auto; flex-direction: column-reverse; }
 }
 }

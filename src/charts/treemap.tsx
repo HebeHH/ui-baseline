@@ -1,10 +1,11 @@
 import { useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
+import type { CSSProperties } from "react";
+import { hierarchy, treemap, treemapDice, treemapSquarify } from "d3-hierarchy";
 import { formatter, share } from "../lib/format.js";
 import { useMaybeShared, useValue } from "../state/index.js";
 import { Label, type LabelLine, lineWidth } from "./axis.js";
 import { ExpandedHeight } from "./frame.js";
-import { clip, distinct, LINE, num, pct, px, type Row, str, TEXT, textWidth, TICK, wrap } from "./geometry.js";
+import { clip, distinct, LINE, num, pct, px, type Row, str, TEXT, type TextStyle, textWidth, TICK, wrap } from "./geometry.js";
 import { Canvas, ChartBox, chartName, type ChartProps, CONTEXT, Framed, listed, painter, Tiers, useSelection, Variants } from "./plot.js";
 
 export interface TreemapProps extends Omit<ChartProps, "bind" | "hidden" | "bindHidden" | "selectable"> {
@@ -16,7 +17,7 @@ export interface TreemapProps extends Omit<ChartProps, "bind" | "hidden" | "bind
   parent?: string;
   label?: string;
   value?: string;
-  /** Field with a shorter name ("MSF") for tiles the full one doesn't fit. Default "short"; rows without one get cut names. */
+  /** Field with a shorter name ("MSF") for tiles the full one doesn't fit. Default "short"; without one a long name is cut, but never to a stub. */
   short?: string;
   /** How many levels to draw at once: 2 puts the parts of each block inside it. */
   levels?: 1 | 2;
@@ -40,7 +41,7 @@ export interface TreemapProps extends Omit<ChartProps, "bind" | "hidden" | "bind
   fill?: boolean;
 }
 export interface Node { id: string; name: string; short?: string; v: number; group: string; kids: Node[]; up: Node | null }
-interface Tile { node: Node; top: Node; x0: number; x1: number; y0: number; y1: number }
+interface Tile { node: Node; top: Node; x0: number; x1: number; y0: number; y1: number; /** Px taken off the left and right, for the gap between groups. */ l: number; r: number; /** A group's name: where its room ends across, and its middle down. */ head?: { x1: number; y: number } }
 
 function treeOf(data: Row[], f: { id: string; parent: string; label: string; value: string; short: string; colorBy?: string }, rootName: string): Node {
   const byId = new Map(data.map((r) => [str(r[f.id]), { id: str(r[f.id]), name: str(r[f.label]), short: str(r[f.short]) || undefined, v: num(r[f.value]) ?? 0, group: f.colorBy ? str(r[f.colorBy]) : "", kids: [], up: null } as Node]));
@@ -70,6 +71,61 @@ function only(root: Node, names: string[]): Node {
 }
 const find = (n: Node, id: string): Node | null => (n.id === id ? n : n.kids.reduce<Node | null>((hit, k) => hit ?? find(k, id), null));
 const HEAD = 22;
+/** Half the paper left between two groups, in px, so neighbours of one colour don't read as one. */
+const GAP = 1.5;
+
+interface Pack { node: Node; kids: Pack[] }
+type Placed = Pick<Tile, "node" | "x0" | "x1" | "y0" | "y1">;
+type Group = { at: Placed; kids: Placed[]; head?: Tile["head"] };
+/** Squares off the blocks in a box; the ones with parts keep a strip on top for their name. */
+function squares(top: Pack, w: number, h: number): Group[] {
+  const root = hierarchy<Pack>(top, (d) => d.kids).sum((d) => (d.kids.length ? 0 : Math.max(0, d.node.v)));
+  const out = treemap<Pack>().size([w, h]).tile(treemapSquarify.ratio(1.3)).paddingTop((n) => (n.depth === 1 && n.children ? HEAD : 0))(root);
+  const at = (n: (typeof out.children & object)[number]): Placed => ({ node: n.data.node, x0: n.x0, x1: n.x1, y0: n.y0, y1: n.y1 });
+  // a group lower than its name and a line of text is one tile: d3 would push its parts out of the chart
+  return (out.children ?? []).map((t) => ({ at: at(t), kids: t.y1 - t.y0 < HEAD + 14 ? [] : (t.children ?? []).map(at) }));
+}
+const areaOf = (g: Group) => (g.kids.length ? g.kids : [g.at]).reduce((s, t) => s + (t.x1 - t.x0) * (t.y1 - t.y0), 0);
+/**
+ * Every tile and group, across as a share of the width and down in px. When the last and smallest group would be a
+ * column too thin for its own name, it lies along the bottom instead: named above its tiles, or, where those are
+ * lower than a line of text, beside them. Its tiles keep the same scale as all the others either way.
+ */
+export function layTiles(pack: Pack, w: number, h: number): { tiles: Tile[]; heads: Tile[] } {
+  let groups = squares(pack, w, h);
+  const last = groups.at(-1), end = pack.kids.at(-1);
+  if (last && end && groups.length > 2 && last.kids.length) {
+    const wide = last.at.x1 - last.at.x0;
+    if (last.at.y1 - last.at.y0 > 2 * wide && textWidth(last.at.node.name, { bold: true }) > wide - 12) {
+      const most: Pack = { node: pack.node, kids: pack.kids.slice(0, -1) }, sum = (p: Pack) => p.kids.reduce((s, k) => s + Math.max(0, k.node.v), 0);
+      const share = Math.max(0, end.node.v) / sum(pack);
+      let deep = share * (h - HEAD), rest = squares(most, w, h - HEAD - deep), beside = deep < 14;
+      if (beside) {
+        rest = squares(most, w, h - HEAD);
+        deep = (rest.reduce((s, g) => s + areaOf(g), 0) / sum(most)) * end.node.v / w;
+        beside = deep < HEAD;
+      }
+      const x0 = beside ? w * (1 - deep / HEAD) : 0, y0 = beside ? h - HEAD : h - deep;
+      const row = hierarchy<Pack>(end, (d) => d.kids).sum((d) => (d.kids.length ? 0 : Math.max(0, d.node.v)));
+      const kids = (treemap<Pack>().size([w - x0, h - y0]).tile(treemapDice)(row).children ?? []).map((t): Placed => ({ node: t.data.node, x0: x0 + t.x0, x1: x0 + t.x1, y0: y0 + t.y0, y1: y0 + t.y1 }));
+      const top = beside ? y0 : y0 - HEAD;
+      groups = [...rest, { at: { node: end.node, x0: 0, x1: w, y0: top, y1: h }, kids, head: beside ? { x1: x0 / w, y: (y0 + h) / 2 } : undefined }];
+    }
+  }
+  const apart = groups.some((g) => g.kids.length) ? GAP : 0, eps = 1e-6;
+  const tile = (t: Placed, g: Group): Tile => {
+    const edge = (a: number, b: number, end: number) => (apart && Math.abs(a - b) < eps && Math.abs(b - end) > eps ? apart : 0); // on its group's edge, and not the chart's
+    return { node: t.node, top: g.at.node, x0: t.x0 / w, x1: t.x1 / w, y0: t.y0 + edge(t.y0, g.at.y0, 0), y1: t.y1 - edge(t.y1, g.at.y1, h), l: edge(t.x0, g.at.x0, 0), r: edge(t.x1, g.at.x1, w) };
+  };
+  return {
+    tiles: groups.flatMap((g) => (g.kids.length ? g.kids : [g.at]).map((t) => tile(t, g))),
+    heads: groups.filter((g) => g.kids.length).map((g) => { const t = tile(g.at, g); return { ...t, head: g.head ? { ...g.head, y: g.head.y + (t.y0 - g.at.y0) / 2 } : { x1: t.x1, y: t.y0 + (HEAD - (t.y0 - g.at.y0)) / 2 } }; }),
+  };
+}
+/** A tile's rect. The gap is taken off in CSS, because an attribute can't mix a share with px; without it there is only no gap. */
+const rectOf = (t: Tile) => ({ x: pct(t.x0), width: pct(t.x1 - t.x0), y: px(t.y0), height: px(t.y1 - t.y0) });
+const gapOf = (t: Tile) => (t.l || t.r ? ({ x: `calc(${pct(t.x0)} + ${t.l}px)`, width: `calc(${pct(t.x1 - t.x0)} - ${t.l + t.r}px)` } as CSSProperties) : undefined);
+const roomOf = (t: Tile, w: number) => (t.x1 - t.x0) * w - t.l - t.r;
 
 /** With `fill`: what the box leaves under the path, in px. Null on the server, which draws `height`. */
 function useRoom(ref: RefObject<HTMLDivElement | null>, on: boolean | undefined): number | null {
@@ -118,18 +174,10 @@ export function Treemap(props: TreemapProps) {
     const big = kids.filter((k) => k.v > 0 && k.v / total >= minShare), small = kids.filter((k) => k.v > 0 && k.v / total < minShare);
     return small.length < 2 ? [...big, ...small] : [...big, { id: `${up.id}…`, name: `${small.length} smaller`, v: small.reduce((s, k) => s + k.v, 0), group: "", kids: [], up }];
   };
-  type Pack = { node: Node; kids: Pack[] };
   const pack: Pack = { node: here, kids: fold(here.kids, here).map((k) => ({ node: k, kids: levels === 2 && k.kids.length > 1 ? fold(k.kids, k).map((c) => ({ node: c, kids: [] })) : [] })) };
   // The layout is made for one typical width on each side of the breakpoint and stretched to the real one,
   // so tiles don't regroup while a window is resized or when the page hydrates.
-  const lay = (kind: "narrow" | "wide") => {
-    const W = kind === "narrow" ? 310 : 820;
-    const h = hierarchy<Pack>(pack, (d) => d.kids).sum((d) => (d.kids.length ? 0 : Math.max(0, d.node.v)));
-    const out = treemap<Pack>().size([W, H]).tile(treemapSquarify.ratio(1.3)).paddingTop((n) => (n.depth === 1 && n.children ? HEAD : 0))(h);
-    const tile = (n: (typeof out.children & object)[number], top: Node): Tile => ({ node: n.data.node, top, x0: n.x0 / W, x1: n.x1 / W, y0: n.y0, y1: n.y1 });
-    const tops = out.children ?? [];
-    return { tiles: tops.flatMap((t) => (t.children ? t.children.map((c) => tile(c, t.data.node)) : [tile(t, t.data.node)])), heads: tops.filter((t) => t.children).map((t) => tile(t, t.data.node)) };
-  };
+  const lay = (kind: "narrow" | "wide") => layTiles(pack, kind === "narrow" ? 310 : 820, H);
   const canOpen = (t: Tile) => drill && t.top.kids.length > 1 && t.top !== here;
 
   const summary = props.summary ?? (here.kids.length ? `${here.name}, ${fmt(here.v)}, in ${here.kids.length} parts. ${listed(here.kids.slice(0, 5).map((k) => `${k.name} ${fmt(k.v)}`))}${here.kids.length > 5 ? `, and ${here.kids.length - 5} more` : ""}.` : "Nothing to show.");
@@ -160,13 +208,13 @@ export function Treemap(props: TreemapProps) {
             }}>
             {(active) => (
               <>
-                {heads.map((t) => <rect key={t.node.id} className="ub-tile" data-head="" data-quiet={on(t.node) ? undefined : ""} x={pct(t.x0)} width={pct(t.x1 - t.x0)} y={px(t.y0)} height={px(t.y1 - t.y0)} style={{ fill: on(t.node) ? colorOf(t.node) : CONTEXT }} />)}
-                {tiles.map((t, i) => <rect key={t.node.id} className="ub-tile" data-active={active === i ? "" : undefined} data-quiet={on(t.node) ? undefined : ""} x={pct(t.x0)} width={pct(t.x1 - t.x0)} y={px(t.y0)} height={px(t.y1 - t.y0)} style={{ fill: on(t.node) ? colorOf(t.node) : CONTEXT }} />)}
-                <Tiers plan={(w) => [tiles.map((t) => tileLines(t.node, (t.x1 - t.x0) * w, t.y1 - t.y0, fmt)), heads.map((t) => headLine(t, w, fmt))] as const}>
+                {heads.map((t) => <rect key={t.node.id} className="ub-tile" data-head="" data-quiet={on(t.node) ? undefined : ""} {...rectOf(t)} style={{ ...gapOf(t), fill: on(t.node) ? colorOf(t.node) : CONTEXT }} />)}
+                {tiles.map((t, i) => <rect key={t.node.id} className="ub-tile" data-active={active === i ? "" : undefined} data-quiet={on(t.node) ? undefined : ""} {...rectOf(t)} style={{ ...gapOf(t), fill: on(t.node) ? colorOf(t.node) : CONTEXT }} />)}
+                <Tiers plan={(w) => [tiles.map((t) => tileLines(t.node, roomOf(t, w), t.y1 - t.y0, fmt)), heads.map((t) => headLine(t, w, fmt))] as const}>
                   {([inTiles, inHeads]) => (
                     <>
-                      {tiles.map((t, i) => { const l = inTiles[i]; return l && <Label key={t.node.id} className={l.small ? "ub-label ub-tile-small" : "ub-label"} size={l.small ? TICK : TEXT} f={t.x0} dx={l.pad} y={px(l.flat ? (t.y0 + t.y1) / 2 : t.y0 + 4)} at={l.flat ? "middle" : "top"} lines={l.lines} onFill={on(t.node)} />; })}
-                      {heads.map((t, i) => inHeads[i] && <Label key={t.node.id} className="ub-label ub-tile-head" f={t.x0} dx={6} y={px(t.y0 + HEAD / 2)} lines={[inHeads[i]!]} onFill={on(t.node)} />)}
+                      {tiles.map((t, i) => { const l = inTiles[i]; return l && <Label key={t.node.id} className={l.small ? "ub-label ub-tile-small" : "ub-label"} size={l.small ? TICK : TEXT} f={t.x0} dx={t.l + l.pad} y={px(l.flat ? (t.y0 + t.y1) / 2 : t.y0 + 4)} at={l.flat ? "middle" : "top"} lines={l.lines} onFill={on(t.node)} />; })}
+                      {heads.map((t, i) => inHeads[i] && <Label key={t.node.id} className="ub-label ub-tile-head" f={t.x0} dx={t.l + 6} y={px(t.head!.y)} lines={[inHeads[i]!]} onFill={on(t.node)} />)}
                     </>
                   )}
                 </Tiers>
@@ -189,30 +237,50 @@ export function Treemap(props: TreemapProps) {
 }
 
 export interface TileLabel { lines: LabelLine[]; /** Set in the small size. */ small?: boolean; /** One line across the middle: too low for the usual inset. */ flat?: boolean; pad: number }
+const STUB = 5;
+/** A name cut to fit, or null when what is left says nothing: fewer than five letters of a word, or of a name. */
+export function cutName(name: string, width: number, max: number, style?: TextStyle): string[] | null {
+  const lines = clip(name, width, max, style);
+  if (!lines.at(-1)!.endsWith("…")) return lines;
+  const words = name.split(/\s+/);
+  let last = lines.pop()!.slice(0, -1);
+  const at = last.lastIndexOf(" ") + 1;
+  if (last.length - at < STUB && !words.includes(last.slice(at))) last = last.slice(0, at);
+  for (;;) {
+    last = last.replace(/(?:(?:^|\s+)(?:and|of|the|for|in|to|&))+\s*$/i, "").replace(/[\s,(&-]+$/, "");
+    if (last) break;
+    if (!lines.length) return null;
+    last = lines.pop()!;
+  }
+  return last.length >= STUB && textWidth(`${last}…`, style) <= width ? [...lines, `${last}…`] : null;
+}
 /**
- * What a tile says. Every tile that can hold some text gets some, in this order: the name whole (then its short
- * form), at the usual size and then smaller; the name cut short; the figure alone. Only slivers under about
- * 24 by 14 px stay blank. The hover card and the table have the full names.
+ * What a tile says, the first of these that fits: the name whole, at the usual size and then smaller; its short form,
+ * the same way; either of them closer to the edges; the name cut, never to a stub like "Env…"; the figure alone.
+ * A tile with room for none of them stays blank. The hover card and the table have the full names.
  */
 export function tileLines({ name, short, v }: Pick<Node, "name" | "short" | "v">, w: number, h: number, fmt: (v: number) => string): TileLabel | null {
   if (w < 24 || h < 14) return null;
-  const flat = h < LINE + 8, pad = w < 60 ? 3 : 6, width = w - 2 * pad;
+  const flat = h < LINE + 8, names = short ? [name, short] : [name];
   const sizes = flat && h < LINE + 2 ? [true] : [false, true];
   const rows = (small: boolean) => (flat ? 1 : Math.min(5, Math.floor((h - 7) / (small ? LINE - 1 : LINE))));
-  for (const text of short ? [name, short] : [name]) for (const small of sizes) {
-    const size = small ? TICK : TEXT, room = rows(small), lines = wrap(text, width, room, { size });
+  for (const pad of w < 60 ? [3] : [6, 3]) for (const text of names) for (const small of sizes) {
+    const size = small ? TICK : TEXT, room = rows(small), width = w - 2 * pad, lines = wrap(text, width, room, { size });
     if (!lines) continue;
     const own: LabelLine = { value: fmt(v) }, last: LabelLine = { text: lines.at(-1)!, value: fmt(v) };
     return { small, flat, pad, lines: lines.length < room && lineWidth(own, { size }) <= width ? [...lines, own] : lineWidth(last, { size }) <= width ? [...lines.slice(0, -1), last] : lines };
   }
-  const cut = clip(short ?? name, width, rows(true), { size: TICK }), letters = cut.join("").length - 1;
-  if (letters >= 4 && cut.at(-1)!.length > 2) return { small: true, flat, pad, lines: cut };
-  if (textWidth(fmt(v), { size: TICK, face: "data" }) <= width) return { small: true, flat, pad, lines: [{ value: fmt(v) }] };
-  const one = clip(short ?? name, width, 1, { size: TICK });
-  return textWidth(one[0]!, { size: TICK }) <= width ? { small: true, flat, pad, lines: one } : null;
+  const pad = w < 60 ? 3 : 6, width = w - 2 * pad;
+  const cut = cutName(short ?? name, width, rows(true), { size: TICK });
+  if (cut) return { small: true, flat, pad, lines: cut };
+  return textWidth(fmt(v), { size: TICK, face: "data" }) <= width ? { small: true, flat, pad, lines: [{ value: fmt(v) }] } : null;
 }
 function headLine(t: Tile, w: number, fmt: (v: number) => string): LabelLine | null {
-  const width = (t.x1 - t.x0) * w - 12, both: LabelLine = { text: t.node.name, value: fmt(t.node.v) };
-  if (lineWidth(both, { bold: true }) <= width) return both;
-  return width >= 60 ? clip(t.node.name, width, 1, { bold: true })[0]! : null;
+  const width = (t.head!.x1 - t.x0) * w - t.l - t.r - 12, bold = { bold: true };
+  for (const text of t.node.short ? [t.node.name, t.node.short] : [t.node.name]) {
+    const both: LabelLine = { text, value: fmt(t.node.v) };
+    if (lineWidth(both, bold) <= width) return both;
+    if (textWidth(text, bold) <= width) return text;
+  }
+  return cutName(t.node.short ?? t.node.name, width, 1, bold)?.[0] ?? null;
 }

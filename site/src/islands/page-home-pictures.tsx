@@ -3,17 +3,33 @@
 import "ui-baseline/css/sankey.css";
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import type { CSSProperties } from "react";
-import { buildTree, fanPaths, flowPath, layoutSankey, placeLabels, type Box, type SankeyLayout } from "ui-baseline/charts/sankey-layout";
+import { buildTree, flowPath, layoutSankey, placeLabels, type Box, type SankeyLayout } from "ui-baseline/charts/sankey-layout";
 import { fill, series } from "ui-baseline/lib/chart-theme";
 import { formatter } from "ui-baseline/lib/format";
-import { budgetFormat, budgetNodes, budgetOpen, budgetTitles, SERIES, sectors } from "../data/budget-tree";
+import { budgetFormat, budgetNodes, budgetOpen, budgetTitles, SERIES, sectors, SHORT } from "../data/budget-tree";
 import { ministryDetails } from "../data/dashboard";
 import { coinSteps } from "../data/story";
 
-const money = formatter(budgetFormat), tree = buildTree(budgetNodes());
+const money = formatter(budgetFormat);
 const pct = (v: number, of: number) => `${Math.round((v / of) * 1e5) / 1e3}%`;
 const paint = (name: string, color?: number) => (color === undefined ? undefined : ({ [name]: fill(color) } as CSSProperties));
 const OFF = 1200; // how far the money runs on past both edges, for windows wider than the page
+
+/**
+ * A last box's money, divided the way its parts are: a curve, then straight on as far as the flows on the left come in
+ * from. It keeps to the height of its box, so neighbours never overlap on the way out.
+ */
+function runOff(b: Box, curve: number, line: number): string[] {
+  const parts = (b.openable && b.node ? b.node.kids.map((k) => k.flow) : [1]).sort((x, y) => y - x), some = [...parts.slice(0, 5), parts.slice(5).reduce((n, v) => n + v, 0)].filter((v) => v > 0);
+  const all = some.reduce((n, v) => n + v, 0), h = b.y1 - b.y0, span = some.length > 1 ? Math.max(h, line * 0.8) : h, gap = some.length > 1 ? Math.min(line * 0.14, (span * 0.3) / some.length) : 0;
+  const x0 = b.x1, x1 = x0 + curve, xm = x0 + curve / 2, scale = (span - gap * (some.length - 1)) / all;
+  let near = b.y0, far = (b.y0 + b.y1 - span) / 2;
+  return some.map((v) => {
+    const a = near, z = far, aw = (h * v) / all, zw = v * scale;
+    near += aw; far += zw + gap;
+    return `M${x0},${a}C${xm},${a} ${xm},${z} ${x1},${z}H${x1 + OFF}V${z + zw}H${x1}C${xm},${z + zw} ${xm},${a + aw} ${x0},${a + aw}Z`.replace(/\d+\.\d+/g, (n) => String(Math.round(Number(n) * 10) / 10));
+  });
+}
 
 /** The whole budget, cropped by the window: it comes in from the left edge and leaves by the right one, still dividing. */
 function Flow({ layout: l, name }: { layout: SankeyLayout; name: string }) {
@@ -29,7 +45,7 @@ function Flow({ layout: l, name }: { layout: SankeyLayout; name: string }) {
           {l.flows.map((f) => <path key={f.id} className="ub-sankey-link" data-tone={f.color === undefined ? "neutral" : undefined} d={flowPath(f)} style={paint("--flow", f.color)} />)}
           {l.boxes.filter((b) => b.col === last).map((b) => (
             <g key={b.id} className="front-flow-on" style={paint("--flow", b.color)}>
-              {b.openable ? fanPaths(b, W * 0.3, l.metrics.line).map((d, i) => <path key={i} className="ub-sankey-link" d={d} />) : <rect className="ub-sankey-link" x={b.x1} width={W * 0.3} y={b.y0} height={b.y1 - b.y0} />}
+              {runOff(b, W * 0.3, l.metrics.line).map((d, i) => <path key={i} className="ub-sankey-link" d={d} />)}
             </g>
           ))}
           {l.boxes.map((b) => <rect key={b.id} className="ub-sankey-bar" data-hub={b.col === 0 ? "" : undefined} data-tone={tone(b)} x={b.x0} width={b.x1 - b.x0} y={b.y0} height={Math.max(2, b.y1 - b.y0)} style={paint("--node", b.color)} />)}
@@ -43,12 +59,15 @@ function Flow({ layout: l, name }: { layout: SankeyLayout; name: string }) {
     </div>
   );
 }
-/** Drawn twice, for a wide window and for a narrow one; CSS shows the one that fits. */
+const named = (short: Record<string, string>) => buildTree(budgetNodes().map((n) => ({ ...n, label: short[n.label] ?? n.label })));
+const TRANSFERS = { "Special transfers and top-ups": "Transfers and top-ups" };
+/** Which figures there is room for depends on the width, so it is drawn for three and CSS shows the one that fits. Only the widest has room for every name in full. */
 export function BudgetFlow() {
   return (
     <>
-      <Flow name="wide" layout={layoutSankey(tree, { width: 1000, height: 500, open: budgetOpen, titles: budgetTitles })} />
-      <Flow name="narrow" layout={layoutSankey(tree, { width: 340, height: 410, open: [], titles: budgetTitles, start: 0 })} />
+      <Flow name="wide" layout={layoutSankey(named({ "Land betterment and annual tonnage taxes": "Land betterment and tonnage taxes" }), { width: 1200, height: 500, open: budgetOpen, titles: budgetTitles })} />
+      <Flow name="mid" layout={layoutSankey(named({ ...SHORT, ...TRANSFERS, "COE / vehicle quota premiums": "Vehicle quotas (COE)", "Customs, excise and carbon taxes": "Customs, excise, carbon", "Fees and charges excluding COE": "Fees and charges", "Statutory boards’ contributions": "Statutory boards", "Land betterment and annual tonnage taxes": "Land betterment, tonnage" }), { width: 960, height: 500, open: budgetOpen, titles: budgetTitles })} />
+      <Flow name="narrow" layout={layoutSankey(named(TRANSFERS), { width: 320, height: 410, open: [], titles: budgetTitles, start: 0 })} />
     </>
   );
 }

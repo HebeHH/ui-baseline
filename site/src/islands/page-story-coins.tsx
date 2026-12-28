@@ -46,21 +46,26 @@ function rowsOf(step: CoinStep, w: number, h: number, d: number) {
   const across = Math.floor((w - name - gap) / d), most = Math.max(...step.groups.map((g) => g.coins.length));
   if (across < 1) return null;
   const lines = Math.ceil(most / across), text = narrow ? 14 : 20;
-  const rest = step.rest ? { across: Math.floor(w / d), title: narrow ? 20 : 26, gap: narrow ? 6 : 16, high: Math.ceil(step.rest.coins.length / Math.floor(w / d)) * d } : null;
+  const rest = step.rest ? { across: Math.floor(w / d), title: narrow ? 22 : 30, gap: narrow ? 6 : 16, high: Math.ceil(step.rest.coins.length / Math.floor(w / d)) * d } : null;
   const under = rest ? rest.title + rest.gap + rest.high : 0, least = Math.max(text, lines * d * 1.12);
   if (n * least + under > h) return null;
-  // rows open up when there is room, but not so far that they stop reading as a list
-  return { name, gap, lines, rest, row: Math.min((h - under) / n, lines * d * 1.12 + (narrow ? 10 : 28)) };
+  // rows open up when there is room, but not so far that they stop reading as a list. Above a rest block, which stands
+  // at the bottom, they share all the space there is
+  return { name, gap, lines, rest, row: rest && h < Infinity ? (h - under) / n : Math.min((h - under) / n, lines * d * 1.12 + (narrow ? 10 : 28)) };
 }
-/** One coin for every step made of rows: the biggest that fits them all. S$1 never changes size between them. */
-export function rowCoin(steps: readonly CoinStep[], w: number, h: number): number {
-  const all = steps.filter((s) => s.as === "rows" || (s.as === "bands" && w < 560));
+/**
+ * How big the coins of a step made of rows are: the biggest that fits every such step, so S$1 doesn't change size
+ * from one to the next. The steps that look inside one group and leave the rest under it have fewer rows, and one
+ * bigger size of their own.
+ */
+export function rowCoin(steps: readonly CoinStep[], step: CoinStep, w: number, h: number): number {
+  const all = steps.filter((s) => !s.rest === !step.rest && (s.as === "rows" || (s.as === "bands" && w < 560)));
   for (let d = BIGGEST; d > 4; d--) if (all.every((s) => rowsOf(s, w, h, d))) return d;
   return 4;
 }
 
 /** Where every coin and label goes in a box this big. Pure, so it can be tested and drawn without a browser. */
-export function plan(step: CoinStep, w: number, h: number, coin = rowCoin([step], w, h)): Plan {
+export function plan(step: CoinStep, w: number, h: number, coin = rowCoin([step], step, w, h)): Plan {
   const spots: Spot[] = [], tags: Tag[] = [], narrow = w < 560;
   const put = (coin: number, x: number, y: number, d: number) => { spots[coin] = [x, y, d * 0.46]; };
 
@@ -81,7 +86,7 @@ export function plan(step: CoinStep, w: number, h: number, coin = rowCoin([step]
       tags.push({ group, x: 0, y: y - row / 2, w: name, h: row, as: "row" });
     });
     if (step.rest && rest) {
-      const top = step.groups.length * row + rest.gap;
+      const top = Math.max(step.groups.length * row + rest.gap, h - rest.title - rest.high);
       tags.push({ group: step.rest, x: 0, y: top, w, h: rest.title, as: "rest" });
       step.rest.coins.forEach((c, i) => put(c, (i % rest.across + 0.5) * d, top + rest.title + (Math.floor(i / rest.across) + 0.5) * d, d));
     }
@@ -128,7 +133,7 @@ export function CoinField({ steps, bind }: CoinFieldProps) {
   }, []);
 
   const { w, h } = size ?? SERVER, narrow = w < 560;
-  const coin = useMemo(() => rowCoin(steps, w, h), [steps, w, h]);
+  const coin = useMemo(() => rowCoin(steps, step, w, h), [steps, step, w, h]);
   const { spots, tags } = plan(step, w, h, coin);
   const dim = (label: string) => (step.lit && !step.lit.includes(label) ? "" : undefined);
   const back = useMemo(() => new Set(step.groups.filter((g) => step.lit && !step.lit.includes(g.label)).flatMap((g) => g.coins)), [step]);
