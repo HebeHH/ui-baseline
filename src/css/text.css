@@ -1,0 +1,114 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/text.css: headings, kickers, decks, meta, prose, lists, rules, title block.
+
+  Headings take a size by job, not by tag, so the outline stays correct:
+    <h1 class="ub-heading" data-size="hero|page|section|sub|card">
+  hero 40 · page 32 · section 21 · sub 17 · card 17 (tighter)
+*/
+.ub-heading {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+  font-size: var(--text-xl);
+}
+.ub-heading[data-size="hero"] { font-size: var(--text-3xl); max-width: var(--measure-title); }
+.ub-heading[data-size="page"] { font-size: var(--text-2xl); max-width: var(--measure-title); }
+.ub-heading[data-size="section"] { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.ub-heading[data-size="sub"] { font-size: var(--text-md); line-height: var(--leading-snug); }
+.ub-heading[data-size="card"] { font-size: var(--text-md); line-height: var(--leading-snug); }
+@media (max-width: 640px) {
+  .ub-heading[data-size="hero"] { font-size: var(--text-2xl); }
+  .ub-heading[data-size="page"] { font-size: var(--text-xl); }
+}
+
+.ub-kicker { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); color: var(--color-accent-2); }
+.ub-dek { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-normal); color: var(--color-ink-muted); max-width: var(--measure-narrow); text-wrap: pretty; }
+.ub-lede { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-prose); }
+.ub-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) 0; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
+.ub-meta > * + *::before { content: "·"; margin: 0 var(--space-2); }
+.ub-figure-num { font-family: var(--font-data); font-variant-numeric: var(--numeric); font-weight: var(--font-weight-figure); }
+.ub-small { font-size: var(--text-xs); color: var(--color-ink-muted); }
+
+/* title block: kicker, title, deck, meta, in that order; any slot may be left out */
+.ub-title-block { display: grid; gap: var(--space-2); justify-items: start; }
+.ub-title-block > .ub-dek { margin-top: var(--space-1); }
+.ub-title-block > .ub-meta { margin-top: var(--space-1); }
+
+/* section label: the ruled heading over a column or panel, with an optional action link */
+.ub-section-label {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
+  border-bottom: var(--border-width-section) solid var(--color-rule-strong);
+  font: var(--font-weight-label) var(--text-label) / var(--leading-none) var(--font-label);
+}
+/* data-weight="light": a quiet hairline label inside a panel, with an optional count or note on the right in a span */
+.ub-section-label[data-weight="light"] { border-bottom-width: var(--border-width-hair); border-bottom-color: var(--color-rule); padding-bottom: var(--space-1-5); margin-bottom: var(--space-1); }
+.ub-section-label > span { font: var(--font-weight-regular) var(--text-xs) / var(--leading-none) var(--font-ui); color: var(--color-ink-muted); }
+.ub-section-label > a, .ub-section-label > .ub-btn { font: var(--font-weight-medium) var(--text-xs) var(--font-ui); color: var(--color-link); }
+
+/* section breaks */
+.ub-rule { border: 0; border-top: var(--border-width-hair) solid var(--color-rule); margin: var(--space-6) 0; }
+.ub-rule[data-weight="heavy"] { border-top: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-rule[data-weight="emphasis"] { border-top: var(--border-width-emphasis) solid var(--color-rule-strong); }
+.ub-end-mark { display: block; width: var(--space-3); height: var(--space-3); margin: var(--space-6) 0; background: var(--color-accent); }
+
+/* prose: long reading text. Styles plain HTML inside it. */
+.ub-prose { font-family: var(--font-body); font-size: var(--text-prose); line-height: var(--leading-prose); max-width: var(--measure); }
+.ub-prose > * + * { margin-top: var(--space-4); }
+.ub-prose > :is(h2, h3) + * { margin-top: var(--space-2); }
+.ub-prose h2 { font: var(--font-weight-display) var(--text-lg) / var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-display); margin-top: var(--space-8); }
+.ub-prose h3 { font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); margin-top: var(--space-6); }
+.ub-prose a { color: var(--color-link); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: var(--border-width-hair); }
+.ub-prose a:hover { text-decoration-thickness: var(--border-width-focus); }
+.ub-prose strong { font-weight: var(--font-weight-semibold); }
+.ub-prose blockquote { border-left: var(--border-width-current) solid var(--color-accent); padding-left: var(--space-4); color: var(--color-ink-muted); }
+.ub-prose[data-dropcap] > p:first-of-type::first-letter {
+  float: var(--dropcap-float);
+  font-family: var(--dropcap-font);
+  font-weight: var(--dropcap-weight);
+  font-size: var(--dropcap-size);
+  line-height: 0.9;
+  color: var(--dropcap-color);
+  margin: var(--space-1) var(--space-2) 0 0;
+}
+.ub-prose :is(ul, ol) { padding-left: var(--space-6); }
+.ub-prose li + li { margin-top: var(--space-1); }
+.ub-prose li::marker { color: var(--list-marker); font-family: var(--font-data); }
+
+/* lists outside prose */
+.ub-list { display: grid; gap: var(--space-1-5); padding-left: var(--space-5); font-size: var(--text-base); line-height: var(--leading-normal); }
+.ub-list li::marker { color: var(--list-marker); font-family: var(--font-data); font-weight: var(--font-weight-semibold); }
+.ub-list .ub-list { margin-top: var(--space-1-5); gap: var(--space-1); font-size: var(--text-sm); }
+ul.ub-list { list-style: square; }
+ul.ub-list ul.ub-list { list-style: "– "; }
+ol.ub-list { list-style: decimal; }
+ol.ub-list ol.ub-list { list-style: lower-alpha; }
+
+/* topic list: big numbered themes, for "the five things to know" or a latest-stories rail */
+.ub-topic-list { list-style: none; counter-reset: topic; display: grid; }
+.ub-topic-list > li {
+  counter-increment: topic;
+  display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-3) 0; border-bottom: var(--border-width-hair) solid var(--color-rule);
+}
+.ub-topic-list > li::before { content: counter(topic); font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-data); color: var(--color-accent-2); }
+.ub-topic-list .ub-topic-title { display: block; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
+.ub-topic-list .ub-topic-meta { display: block; margin-top: var(--space-0-5); font: var(--text-xs) var(--font-ui); color: var(--color-ink-faint); }
+
+/* inline list: a short run of items inside a sentence or a meta line */
+.ub-inline-list { display: inline; list-style: none; }
+.ub-inline-list > li { display: inline; }
+.ub-inline-list > li + li::before { content: ", "; }
+.ub-inline-list > li:last-child:not(:first-child)::before { content: " and "; }
+
+/* definition rows: label left, value right (key figures, "in numbers") */
+.ub-facts { display: grid; border-top: var(--border-width-section) solid var(--color-rule-strong); }
+.ub-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
+.ub-facts dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-facts dd { font: var(--font-weight-figure) var(--text-md) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); text-align: right; }
+}

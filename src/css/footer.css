@@ -1,0 +1,8 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* ---------- footer ---------- */
+.ub-site-footer { margin-top: var(--space-10); border-top: var(--border-width-section) solid var(--color-rule-strong); padding-block: var(--space-5) var(--space-8); font: var(--text-xs) / var(--leading-normal) var(--font-ui); color: var(--color-ink-muted); }
+.ub-site-footer .ub-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); }
+.ub-site-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.ub-site-footer a { color: inherit; }
+}

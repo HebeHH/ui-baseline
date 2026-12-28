@@ -1,0 +1,18 @@
+---
+// Same markup as ui/button.tsx, with no React and no JavaScript.
+import "ui-baseline/css/button.css";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+interface Props {
+  variant?: "primary" | "secondary" | "default" | "ghost" | "link";
+  size?: "sm" | "md" | "lg";
+  icon?: IconName;
+  iconEnd?: IconName;
+  href?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { variant = "default", size = "md", icon, iconEnd, href, class: cls, ...rest } = Astro.props;
+const Tag = href === undefined ? "button" : "a";
+---
+<Tag class:list={["ub-btn", cls]} data-variant={variant} data-size={size} href={href} type={Tag === "button" ? "button" : undefined} {...rest}>{icon && <Icon name={icon} />}<slot />{iconEnd && <Icon name={iconEnd} />}</Tag>

@@ -1,0 +1,41 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* ---------- ChartFrame: every chart sits in one ---------- */
+/*
+  Order is fixed: head (title, units, tools) → legend (row) → plot → foot
+  (source, notes). The legend can instead sit beside the plot (data-legend="side")
+  or over it (an overlay legend inside .ub-chart-plot).
+*/
+.ub-chart-frame { display: grid; gap: var(--space-3); align-content: start; margin: 0; padding: var(--space-4); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.ub-chart-frame[data-bare] { padding: 0; background: transparent; border: 0; --color-chart-halo: var(--color-ground); }
+/* fill: the plot takes whatever height the frame has (stage layouts); head and foot keep theirs */
+.ub-chart-frame[data-fill] { display: flex; flex-direction: column; height: 100%; }
+.ub-chart-frame[data-fill] > * { flex: none; }
+.ub-chart-frame[data-fill] > .ub-chart-body { flex: 1 1 auto; min-height: 0; }
+.ub-chart-frame[data-fill] .ub-chart-plot { height: 100%; min-height: 0; }
+.ub-chart-frame[data-fill] [data-view-panel="table"] { height: 100%; overflow: auto; }
+.ub-chart-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.ub-chart-title { display: grid; gap: var(--space-0-5); }
+.ub-chart-title > strong { font: var(--font-weight-display) var(--text-md) / var(--leading-snug) var(--font-display); letter-spacing: var(--tracking-display); }
+.ub-chart-title > span { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-chart-tools { display: flex; gap: var(--space-1); align-items: center; }
+.ub-chart-body { display: grid; gap: var(--space-3); }
+.ub-chart-frame[data-legend="side"] .ub-chart-body { grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-16) * 2.2), max-content); align-items: start; }
+@media (max-width: 640px) { .ub-chart-frame[data-legend="side"] .ub-chart-body { grid-template-columns: minmax(0, 1fr); } }
+.ub-chart-plot { position: relative; min-height: calc(var(--space-16) * 2); }
+.ub-chart-plot svg { width: 100%; height: auto; overflow: visible; }
+.ub-chart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-chart-frame [data-view-panel] { display: none; }
+.ub-chart-frame:not([data-view]) [data-view-panel="chart"], .ub-chart-frame[data-view="chart"] [data-view-panel="chart"], .ub-chart-frame[data-view="table"] [data-view-panel="table"] { display: block; }
+.ub-chart-frame:fullscreen { padding: var(--space-8); overflow: auto; }
+
+/* chart marks: SVG reads the chart tokens through these classes */
+.ub-chart text { font-family: var(--font-ui); font-size: var(--text-2xs); fill: var(--color-chart-label); }
+.ub-chart .ub-label { font-size: var(--text-xs); fill: var(--color-ink); }
+.ub-chart .ub-value { font-family: var(--font-data); font-variant-numeric: var(--numeric); fill: var(--color-ink); font-size: var(--text-xs); }
+.ub-chart .ub-grid line { stroke: var(--color-chart-grid); stroke-width: var(--border-width-hair); }
+.ub-chart .ub-axis line, .ub-chart .ub-axis path { stroke: var(--color-chart-axis); stroke-width: var(--border-width-hair); }
+.ub-chart .ub-series-line { fill: none; stroke-width: var(--chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+.ub-chart [data-off] { display: none; }
+.ub-chart .ub-bar { rx: var(--radius-bar); }
+}

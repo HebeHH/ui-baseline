@@ -1,0 +1,166 @@
+/* layer order: Tailwind utilities win over primitives, primitives win over the reset */
+@layer theme, base, ui, components, utilities;
+
+/*
+  tokens/base.css: layer 1, the values every look shares.
+
+  Only files in tokens/ may contain literal values (hex codes, px sizes,
+  font names, durations). Everything in ui/, shells/ and demo/ refers to
+  these names. scripts/check-tokens.mjs fails the check if that slips.
+
+  Names follow Tailwind v4 theme namespaces (--color-*, --font-*, --text-*,
+  --radius-*, --shadow-*, --ease-*, --spacing) so this file can be pasted
+  into an @theme block when the site moves to Astro + Tailwind.
+*/
+:root {
+  color-scheme: light dark;
+
+  /* space: a 4px grid */
+  --spacing: 4px;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* type scale (looks pick which family fills each role) */
+  --text-2xs: 0.6875rem;  /* 11: chart ticks only */
+  --text-xs: 0.75rem;     /* 12: meta, captions, source lines */
+  --text-sm: 0.8125rem;   /* 13: controls, table cells, labels */
+  --text-base: 0.9375rem; /* 15: body in panels */
+  --text-md: 1.0625rem;   /* 17: card titles, lede */
+  --text-lg: 1.3125rem;   /* 21: h3, section titles */
+  --text-xl: 1.625rem;    /* 26: h2 */
+  --text-2xl: 2rem;       /* 32: page title */
+  --text-3xl: 2.5rem;     /* 40: hero title */
+  --text-4xl: 3rem;       /* 48: pull figure */
+
+  --leading-none: 1;
+  --leading-tight: 1.08;
+  --leading-snug: 1.25;
+  --leading-normal: 1.45;
+  --leading-prose: 1.62;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+
+  /* widths */
+  --measure: 68ch;
+  --measure-narrow: 48ch;
+  --measure-title: 22ch;
+  --layout-max: 1360px;
+  --layout-gutter: 20px;
+  --rail-width: 220px;
+  --sheet-width: clamp(300px, 27vw, 380px);  /* docked side panels narrow on mid-size screens so the chart keeps its columns */
+  --dialog-width: 560px;
+  --popover-width: 300px;
+  --listbox-max-height: 320px;
+
+  /* borders shared by both looks (look files add the ones that differ) */
+  --border-width-hair: 1px;
+  --border-width-control: 1.5px;
+  --border-width-focus: 2px;
+  --border-width-current: 3px;
+  --focus-offset: 2px;
+  --radius-round: 999px;
+
+  /* controls: roomy is the default; [data-density="compact"] tightens any container */
+  --size-control: 36px;
+  --size-control-sm: 30px;
+  --size-control-lg: 44px;
+  --size-icon: 18px;
+  --size-icon-sm: 14px;
+  --size-box: 16px;       /* checkbox and radio */
+  --size-switch-w: 34px;
+  --size-switch-h: 20px;
+  --size-thumb: 14px;
+  --size-swatch: 10px;
+  --size-track: 4px;
+  --pad-control-x: 14px;
+  --gap-control: 8px;
+  --text-control: var(--text-sm);
+
+  /* charts (shared geometry) */
+  --chart-tick: 4px;
+  --chart-bar-gap: 6px;
+  --chart-bar-height: 12px;
+  --chart-dot: 3.5px;
+  --chart-node-width: 10px;      /* Sankey nodes */
+  --chart-node-gap: 6px;         /* most space between nodes in a column; shrinks when crowded */
+  --chart-label-room: 190px;     /* label space outside the first and last columns */
+  --chart-label-line: 15px;      /* one line of chart label, for fitting and declutter */
+  --chart-col-min: 200px;        /* narrowest a Sankey column gets before the chart shows fewer columns */
+  --chart-cut-dash: 6px 3px;     /* flows that run off the edge to a column not shown */
+  --chart-col-pitch: 250px;      /* Sankey zoom mode: distance between columns at 100% */
+  --chart-fan-length: 26px;      /* the faded stub flows on a closed branch */
+  --chart-fan-strength: 0.5;     /* their opacity where they leave the node (they fade to nothing) */
+  --chart-fan-rest: 0.75;        /* the whole fan at rest; 1 when its node is hovered or traced */
+  --chart-halo: 3px;             /* ground-coloured outline that lets labels sit over marks */
+  --chart-flow-mix: 42%;         /* how much of its colour a flow shows, at rest */
+  --chart-flow-mix-on: 72%;      /* a traced flow */
+  --chart-flow-mix-faded: 12%;   /* everything else while tracing */
+  --chart-faded-opacity: 0.35;
+
+  /* motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* stacking */
+  --z-sticky: 10;
+  --z-dropdown: 30;
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  /* breakpoints, as documentation: CSS cannot read variables in media queries,
+     so ui/ and shells/ repeat these two numbers and the check script allows them there */
+  --breakpoint-narrow: 640px;
+  --breakpoint-wide: 980px;
+}
+
+/* the two places a person can pin a mode; with neither, the OS setting wins */
+/* a host page may set data-theme or an inline color-scheme (the claude.ai viewer does); data-mode set by our own switch wins, hence !important */
+[data-mode="light"] { color-scheme: light; }
+[data-mode="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-mode="light"] { color-scheme: light !important; }
+:root[data-mode="dark"] { color-scheme: dark !important; }
+
+/* compact density: for figures with many controls. Set it on any container. */
+[data-density="compact"] {
+  --size-control: 28px;
+  --size-control-sm: 24px;
+  --size-control-lg: 34px;
+  --size-icon: 15px;
+  --size-icon-sm: 12px;
+  --size-box: 14px;
+  --size-switch-w: 28px;
+  --size-switch-h: 16px;
+  --size-thumb: 10px;
+  --pad-control-x: 9px;
+  --gap-control: 4px;
+  --text-control: var(--text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; }
+}

@@ -1,0 +1,25 @@
+/* Every primitive at once. Components also import their own file, so with Astro or Vite you rarely need this. */
+@import "./reset.css";
+@import "./surface.css";
+@import "./text.css";
+@import "./button.css";
+@import "./card.css";
+@import "./form.css";
+@import "./multiselect.css";
+@import "./overlay.css";
+@import "./scroll.css";
+@import "./nav.css";
+@import "./table.css";
+@import "./legend.css";
+@import "./datatip.css";
+@import "./bars.css";
+@import "./combobox.css";
+@import "./toolbar.css";
+@import "./masthead.css";
+@import "./hero.css";
+@import "./print.css";
+@import "./layout.css";
+@import "./chart.css";
+@import "./figure.css";
+@import "./footer.css";
+@import "./sankey.css";

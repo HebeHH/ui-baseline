@@ -1,0 +1,46 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  shells/shells.css: layer 3. Page skeletons and recurring compositions,
+  built from primitives and tokens only.
+
+  Surfaces (.ub-on-masthead, .ub-on-hero, .ub-on-feature) remap the ink roles for
+  everything inside them, so a Button or Field dropped into an orange band
+  recolours itself without a variant. That is how one primitive covers both
+  looks: Linocut's hero is an orange band, Halftone's is paper with a stripe,
+  and the tokens say which.
+*/
+.ub-page { min-height: 100vh; background: var(--color-ground); color: var(--color-ink); font: var(--text-base) / var(--leading-normal) var(--font-ui); -webkit-font-smoothing: antialiased; }
+.ub-wrap { max-width: var(--layout-max); margin-inline: auto; padding-inline: var(--layout-gutter); }
+
+/* ---------- surfaces ---------- */
+.ub-on-masthead {
+  --color-ink: var(--color-on-masthead);
+  --color-ink-muted: var(--color-on-masthead-muted);
+  --color-ink-faint: var(--color-on-masthead-muted);
+  --color-rule-strong: var(--color-masthead-field);
+  --color-focus: var(--color-on-masthead);
+  background: var(--color-masthead); color: var(--color-ink);
+}
+.ub-on-hero {
+  --color-ink: var(--color-on-hero);
+  --color-ink-muted: var(--color-on-hero);
+  --color-ink-faint: var(--color-on-hero);
+  --color-rule-strong: var(--color-on-hero);
+  --color-accent-2: var(--color-hero-kicker);
+  --color-link: var(--color-on-hero);
+  --color-accent: var(--color-hero-action);
+  --color-on-accent: var(--color-on-hero-action);
+  --color-print-ink: var(--color-print-ink-hero);
+  --color-print-spot: var(--color-print-spot-hero);
+  --color-print-paper: var(--color-print-paper-hero);
+  background: var(--color-hero); color: var(--color-ink);
+}
+.ub-on-feature {
+  --color-ink: var(--color-on-feature);
+  --color-ink-muted: var(--color-on-feature);
+  --color-rule-strong: var(--color-on-feature);
+  background: var(--color-feature); color: var(--color-ink);
+}
+
+}

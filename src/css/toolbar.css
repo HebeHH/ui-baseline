@@ -1,0 +1,24 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/toolbar.css: a row of controls that steer one figure (search, filters,
+  view switches, reset). Sits on a chart's own surface, compact by default
+  so many controls fit in one line; wraps on narrow screens.
+
+  <div class="ub-toolbar" data-density="compact" role="toolbar" aria-label="Chart controls">
+    <div class="ub-toolbar-group" data-grow> …search… </div>
+    <div class="ub-toolbar-group"> <span class="ub-toolbar-label">Revenue</span> …segmented… </div>
+    <div class="ub-toolbar-end"> <button class="ub-btn" data-variant="ghost">Reset</button> </div>
+  </div>
+
+  Put a component (multiselect, combobox) inside a group, never on the group
+  itself: the group is the flex row, the component fills its share of it.
+*/
+.ub-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ub-toolbar-group { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0; }
+.ub-toolbar-group[data-grow] { flex: 1 1 calc(var(--space-16) * 4); max-width: calc(var(--space-16) * 6); }
+.ub-toolbar-group > .ub-ms, .ub-toolbar-group > .ub-cb { flex: 1 1 auto; min-width: calc(var(--space-16) * 3); }
+.ub-toolbar-label { flex: none; font: var(--font-weight-label) var(--text-2xs) / var(--leading-none) var(--font-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-toolbar-sep { align-self: stretch; width: 0; border-left: var(--border-width-hair) solid var(--color-rule); }
+.ub-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-left: auto; }
+}

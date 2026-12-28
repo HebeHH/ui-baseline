@@ -1,0 +1,101 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/button.css: Button and IconButton.
+
+  <button class="ub-btn" data-variant="primary|secondary|default|ghost|link" data-size="sm|md|lg">
+  Variants by job:
+    primary    the one main action in a view (Explore the budget, Submit)
+    secondary  a strong second action (How it works, Next)
+    default    everyday actions: Reset, Download CSV, Apply
+    ghost      quiet actions inside toolbars and headers: Back, Cancel, icon buttons
+    link       an action that reads as text
+  Intent recipes (same variants, fixed icons and order) are in README.md.
+  Buttons read their colours from --btn-* so a surface (hero, masthead,
+  feature band) can recolour every button inside it by remapping roles.
+*/
+.ub-btn {
+  --btn-bg: var(--color-surface);
+  --btn-ink: var(--color-ink);
+  --btn-border: var(--color-rule-strong);
+  --btn-bg-hover: var(--color-surface-sunk);
+  --btn-border-width: var(--border-width-hair);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--size-control);
+  padding: 0 var(--pad-control-x);
+  border: var(--btn-border-width) solid var(--btn-border);
+  border-radius: var(--radius-control);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.ub-btn:hover { background: var(--btn-bg-hover); }
+.ub-btn[data-variant="primary"] {
+  --btn-bg: var(--color-accent);
+  --btn-ink: var(--color-on-accent);
+  --btn-border: var(--color-accent);
+  --btn-bg-hover: color-mix(in srgb, var(--color-accent) 86%, var(--color-ink));
+}
+.ub-btn[data-variant="secondary"] {
+  --btn-bg: transparent;
+  --btn-border-width: var(--border-width-control);
+  --btn-bg-hover: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.ub-btn[data-variant="ghost"] {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-bg-hover: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.ub-btn[data-variant="link"] {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-ink: var(--color-link);
+  --btn-bg-hover: transparent;
+  min-height: auto;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ub-btn[data-size="sm"] { min-height: var(--size-control-sm); padding: 0 calc(var(--pad-control-x) * 0.7); }
+.ub-btn[data-size="lg"] { min-height: var(--size-control-lg); padding: 0 calc(var(--pad-control-x) * 1.4); font-size: var(--text-base); }
+.ub-btn[aria-pressed="true"] { --btn-bg: var(--color-selected); --btn-ink: var(--color-on-selected); --btn-border: var(--color-selected); --btn-bg-hover: var(--color-selected); }
+.ub-btn:disabled, .ub-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.ub-btn[aria-busy="true"] { cursor: progress; }
+.ub-btn[aria-busy="true"]::after {
+  content: "";
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  border: var(--border-width-focus) solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-round);
+  animation: ub-btn-spin var(--duration-slow) linear infinite;
+  animation-duration: calc(var(--duration-slow) * 3);
+}
+@keyframes ub-btn-spin { to { transform: rotate(1turn); } }
+
+/* icon-only: square, and it must carry aria-label */
+.ub-btn[data-icon-only] { padding: 0; width: var(--size-control); }
+.ub-btn[data-icon-only][data-size="sm"] { width: var(--size-control-sm); }
+.ub-btn[data-icon-only][data-size="lg"] { width: var(--size-control-lg); }
+
+/* a row of commands that belong together */
+.ub-btn-row { display: flex; flex-wrap: wrap; gap: var(--gap-control); align-items: center; }
+.ub-btn-group { display: inline-flex; }
+.ub-btn-group > .ub-btn { border-radius: 0; }
+.ub-btn-group > .ub-btn + .ub-btn { margin-left: calc(var(--btn-border-width) * -1); }
+.ub-btn-group > .ub-btn:first-child { border-start-start-radius: var(--radius-control); border-end-start-radius: var(--radius-control); }
+.ub-btn-group > .ub-btn:last-child { border-start-end-radius: var(--radius-control); border-end-end-radius: var(--radius-control); }
+
+/* copy feedback: the icon swaps to a tick for a moment (ui.js sets data-done) */
+.ub-btn[data-done] .ub-icon:not([data-done-icon]) { display: none; }
+.ub-btn:not([data-done]) [data-done-icon] { display: none; }
+}

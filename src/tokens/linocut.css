@@ -1,0 +1,146 @@
+/*
+  tokens/linocut.css: the Linocut banner look.
+
+  Orange bands carry the headline and a solid carved-ink print; below them
+  everything is cream paper and aubergine ink. Barlow Semi Condensed for
+  headings and figures, Barlow for text and controls. Small 3px corners,
+  heavy 3px section rules.
+
+  Every name here also exists in halftone.css, with the same meaning.
+  Swap the file and the site changes look; no component changes.
+  Colours use light-dark(light, dark): the browser picks the value from
+  color-scheme, which follows the OS unless <html data-mode> pins it.
+*/
+
+:root:not([data-look]), [data-look="linocut"] {
+  /* families by role */
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+  --font-ui: "Barlow", system-ui, sans-serif;
+  --font-data: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-label: var(--font-display);       /* section labels, legend titles */
+  --font-weight-display: var(--font-weight-bold);
+  --font-weight-label: var(--font-weight-bold);
+  --font-weight-figure: var(--font-weight-bold);
+  --tracking-display: var(--tracking-tight);
+  --text-prose: 0.96875rem;                /* 15.5 */
+  --text-label: var(--text-sm);
+  --numeric: tabular-nums lining-nums;
+
+  /* surfaces and ink */
+  --color-ground: light-dark(#f7f1e8, #141012);
+  --color-surface: light-dark(#fffaf3, #1d171a);
+  --color-panel: light-dark(#ebdfcd, #2a2125);       /* side panels beside a chart: clearly not the chart's ground */
+  --color-panel-sunk: light-dark(#e0d0b9, #362b30);  /* hover and tracks inside a panel */
+  --color-panel-edge: var(--color-rule-strong);
+  --border-width-panel: 3px;
+  --color-surface-sunk: light-dark(#f0e6d8, #251d21);
+  --color-ink: light-dark(#2a1420, #f6ece1);
+  --color-ink-muted: light-dark(#5f4a52, #bfaeb3);
+  --color-ink-faint: light-dark(#6e5860, #a8979d);
+  --color-rule: light-dark(#e6d9cb, #33292d);
+  --color-rule-strong: light-dark(#2a1420, #f6ece1);
+
+  /* the accent and what sits on it */
+  --color-accent: light-dark(#f89628, #ff7300);
+  --color-on-accent: light-dark(#2a1420, #1a0c05);
+  --color-accent-text: light-dark(#9f4409, #ff9a4d);  /* orange you can read as text */
+  --color-accent-2: light-dark(#9f4409, #ff9a4d);     /* kickers, list numbers, drop caps */
+  --color-link: var(--color-accent-text);
+  --color-focus: light-dark(#2a1420, #ffe2c4);
+  --color-highlight: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  --color-selected: var(--color-ink);
+  --color-on-selected: var(--color-ground);
+  --color-scrim: color-mix(in srgb, light-dark(#2a1420, #000000) 45%, transparent);
+
+  /* status: only for up/down and warnings, never as a series colour */
+  --color-up: light-dark(#2f6e3c, #8fd39d);
+  --color-down: light-dark(#a3301f, #ff9c8a);
+  --color-warn: light-dark(#8a5a00, #f2c14e);
+
+  /* masthead: the site header bar */
+  --color-masthead: var(--color-accent);
+  --color-on-masthead: var(--color-on-accent);
+  --color-on-masthead-muted: var(--color-on-accent);
+  --color-masthead-mark: var(--color-on-accent);
+  --color-masthead-current: var(--color-on-accent);
+  --color-masthead-field: var(--color-on-accent);
+
+  /* hero: the opening band of a page. Linocut fills it with orange */
+  --color-hero: var(--color-accent);
+  --color-on-hero: var(--color-on-accent);
+  --color-hero-action: var(--color-on-accent);
+  --color-on-hero-action: var(--color-accent);
+  --border-width-hero-base: 3px;
+  --border-width-hero-stripe: 0;
+  --color-hero-stripe: transparent;
+
+  /* feature band: the full-width pull figure. Linocut keeps paper, adds rules */
+  --color-feature: transparent;
+  --color-on-feature: var(--color-ink);
+  --color-feature-figure: var(--color-accent);
+  --color-on-feature-figure: var(--color-on-accent);
+  --border-width-feature: 3px;
+
+  /* prints: the illustration inks, on paper and on the hero band */
+  --color-print-ink: var(--color-ink);
+  --color-print-spot: var(--color-accent);
+  --color-print-paper: var(--color-surface);
+  --color-print-ink-hero: var(--color-on-accent);
+  --color-print-spot-hero: light-dark(#fff4e3, #ffe2c4);
+  --color-print-paper-hero: var(--color-accent);
+
+  /* shape */
+  --radius-control: 3px;
+  --radius-card: 3px;
+  --radius-chip: 3px;
+  --radius-bar: 1px;
+  --border-width-section: 3px;     /* under section labels */
+  --border-width-emphasis: 3px;    /* top of story cards, pull rules */
+  --border-width-table-head: 1.5px;
+  --icon-stroke: 2.25;
+  --icon-linecap: round;
+  --shadow-overlay: 4px 4px 0 var(--color-ink);
+  --shadow-raised: 2px 2px 0 var(--color-rule-strong);
+
+  /* prose signatures */
+  --dropcap-float: none;
+  --dropcap-size: 1em;
+  --dropcap-font: var(--font-body);
+  --dropcap-weight: var(--font-weight-regular);
+  --dropcap-color: var(--color-ink);
+  --color-hero-kicker: var(--color-on-accent);
+  --list-marker: var(--color-accent-text);
+
+  /* charts */
+  --color-chart-grid: var(--color-rule);
+  --color-chart-axis: var(--color-rule-strong);
+  --color-chart-label: var(--color-ink-muted);
+  --color-chart-context: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --color-chart-halo: var(--color-surface);      /* label outline: the surface charts sit on */
+  --color-chart-node-edge: var(--color-ink);   /* outline on Sankey nodes and similar blocks, so light series colours hold their edge */
+  --chart-node-edge: 1.5px;
+  --chart-line-width: 2.25px;
+  --color-series-1: light-dark(#c96f00, #ff7300);
+  --color-series-2: light-dark(#1878b8, #1bbbf0);
+  --color-series-3: light-dark(#2f9655, #7dbf65);
+  --color-series-4: light-dark(#b0549f, #cf8de4);
+  --color-series-5: light-dark(#857f00, #c9a829);
+  --color-series-6: light-dark(#6f62d0, #90a4fd);
+  --color-series-7: light-dark(#00868a, #15c5b2);
+  --color-series-8: light-dark(#cf5460, #f283a2);
+  /* fill-N: the brighter versions, for big filled areas (Sankey blocks, treemap tiles) that carry
+     an ink edge or a label on top. Lines, dots and thin marks use series-N, which is 3:1 on paper. */
+  --color-fill-1: light-dark(#f89628, #ff7300);
+  --color-fill-2: light-dark(#3da7ed, #1bbbf0);
+  --color-fill-3: light-dark(#4fb772, #7dbf65);
+  --color-fill-4: light-dark(#d07cc5, #cf8de4);
+  --color-fill-5: light-dark(#a9a423, #c9a829);
+  --color-fill-6: light-dark(#998ff0, #90a4fd);
+  --color-fill-7: light-dark(#13b4b7, #15c5b2);
+  --color-fill-8: light-dark(#e8777f, #f283a2);
+  --color-on-fill: light-dark(var(--color-ink), var(--color-ground));
+  --color-diverge-neg: light-dark(#3da7ed, #1bbbf0);
+  --color-diverge-mid: var(--color-surface-sunk);
+  --color-diverge-pos: light-dark(#f89628, #ff7300);
+}

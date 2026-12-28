@@ -1,0 +1,11 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* ---------- print slot: where the look's illustration sits ---------- */
+.ub-print { margin: 0; display: grid; place-items: center; aspect-ratio: 3 / 2; background: var(--color-print-paper); color: var(--color-print-ink); }
+.ub-print svg { width: 100%; height: 100%; }
+.ub-print .ub-ink { fill: var(--color-print-ink); }
+.ub-print .ub-spot { fill: var(--color-print-spot); }
+.ub-print .ub-paper { fill: var(--color-print-paper); }
+.ub-print[data-framed] { border: var(--border-width-hair) solid var(--color-rule); }
+
+}

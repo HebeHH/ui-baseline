@@ -1,0 +1,7 @@
+---
+import "ui-baseline/css/reset.css";
+import { iconPaths, type IconName } from "../lib/icons";
+interface Props { name: IconName; size?: "sm" | "md"; label?: string; class?: string }
+const { name, size = "md", label, class: cls } = Astro.props;
+---
+<svg viewBox="0 0 24 24" class:list={["ub-icon", cls]} data-size={size === "sm" ? "sm" : undefined} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}><path d={iconPaths[name]}></path></svg>

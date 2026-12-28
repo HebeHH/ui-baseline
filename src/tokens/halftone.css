@@ -1,0 +1,142 @@
+/*
+  tokens/halftone.css: the Halftone desk look.
+
+  A navy masthead over newsprint cream; the data leads and halftone-dot
+  prints sit beside it. IBM Plex Sans Condensed for headings, Plex Serif
+  for reading, Plex Sans for controls, Plex Mono for figures. Square
+  corners and thin ruled boxes.
+
+  Every name here also exists in linocut.css, with the same meaning.
+*/
+
+:root:not([data-look]), [data-look="halftone"] {
+  /* families by role */
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Serif", Georgia, serif;
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+  --font-label: var(--font-data);
+  --font-weight-display: var(--font-weight-semibold);
+  --font-weight-label: var(--font-weight-semibold);
+  --font-weight-figure: var(--font-weight-semibold);
+  --tracking-display: var(--tracking-tight);
+  --text-prose: 1rem;                      /* 16 */
+  --text-label: var(--text-xs);
+  --numeric: tabular-nums lining-nums;
+
+  /* surfaces and ink */
+  --color-ground: light-dark(#f5efe3, #0d1530);
+  --color-surface: light-dark(#fbf8f1, #131d3d);
+  --color-panel: light-dark(#dde3ed, #1b2753);       /* side panels beside a chart: clearly not the chart's ground */
+  --color-panel-sunk: light-dark(#ccd4e3, #24336a);  /* hover and tracks inside a panel */
+  --color-panel-edge: var(--color-rule-strong);
+  --border-width-panel: 1.5px;
+  --color-surface-sunk: light-dark(#ece4d4, #18234a);
+  --color-ink: light-dark(#14213d, #f3ecdf);
+  --color-ink-muted: light-dark(#48536d, #aeb6cf);
+  --color-ink-faint: light-dark(#5a6580, #98a2bf);
+  --color-rule: light-dark(#d9d1c2, #26315a);
+  --color-rule-strong: light-dark(#14213d, #f3ecdf);
+
+  /* the accent and what sits on it */
+  --color-accent: light-dark(#f89628, #ff7300);
+  --color-on-accent: light-dark(#14213d, #0d1530);
+  --color-accent-text: light-dark(#9f4409, #ff9a4d);
+  --color-accent-2: light-dark(#2747a6, #8fa8ff);     /* press blue: kickers, numbers, drop caps */
+  --color-link: var(--color-accent-2);
+  --color-focus: light-dark(#2747a6, #8fa8ff);
+  --color-highlight: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --color-selected: var(--color-ink);
+  --color-on-selected: var(--color-ground);
+  --color-scrim: color-mix(in srgb, light-dark(#14213d, #000000) 45%, transparent);
+
+  --color-up: light-dark(#2f6e3c, #8fd39d);
+  --color-down: light-dark(#a3301f, #ff9c8a);
+  --color-warn: light-dark(#8a5a00, #f2c14e);
+
+  /* masthead: navy in both modes, darker at night */
+  --color-masthead: light-dark(#14213d, #060c20);
+  --color-on-masthead: #f5efe3;
+  --color-on-masthead-muted: #c9cfdd;
+  --color-masthead-mark: var(--color-accent);
+  --color-masthead-current: var(--color-accent);
+  --color-masthead-field: #56607c;
+
+  /* hero: Halftone keeps paper and marks the opening with an orange stripe */
+  --color-hero: transparent;
+  --color-on-hero: var(--color-ink);
+  --color-hero-action: var(--color-accent);
+  --color-on-hero-action: var(--color-on-accent);
+  --border-width-hero-base: 0;
+  --border-width-hero-stripe: 6px;
+  --color-hero-stripe: var(--color-accent);
+
+  /* feature band: navy slab with an orange figure */
+  --color-feature: light-dark(#14213d, #060c20);
+  --color-on-feature: #f5efe3;
+  --color-feature-figure: transparent;
+  --color-on-feature-figure: var(--color-accent);
+  --border-width-feature: 0;
+
+  /* prints */
+  --color-print-ink: var(--color-accent-2);
+  --color-print-spot: light-dark(#f5762a, #ff7300);
+  --color-print-paper: var(--color-ground);
+  --color-print-ink-hero: var(--color-accent-2);
+  --color-print-spot-hero: light-dark(#f5762a, #ff7300);
+  --color-print-paper-hero: var(--color-ground);
+
+  /* shape */
+  --radius-control: 0;
+  --radius-card: 0;
+  --radius-chip: 0;
+  --radius-bar: 0;
+  --border-width-section: 1.5px;
+  --border-width-emphasis: 3px;
+  --border-width-table-head: 1.5px;
+  --icon-stroke: 1.5;
+  --icon-linecap: square;
+  --shadow-overlay: 3px 3px 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --shadow-raised: none;
+
+  /* prose signatures */
+  --dropcap-float: left;
+  --dropcap-size: 2.9em;
+  --dropcap-font: var(--font-display);
+  --dropcap-weight: var(--font-weight-semibold);
+  --dropcap-color: var(--color-accent-2);
+  --color-hero-kicker: var(--color-accent-2);
+  --list-marker: var(--color-accent-2);
+
+  /* charts */
+  --color-chart-grid: var(--color-rule);
+  --color-chart-axis: var(--color-rule-strong);
+  --color-chart-label: var(--color-ink-muted);
+  --color-chart-context: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  --color-chart-halo: var(--color-surface);      /* label outline: the surface charts sit on */
+  --color-chart-node-edge: var(--color-ink);   /* outline on Sankey nodes and similar blocks, so light series colours hold their edge */
+  --chart-node-edge: 1px;
+  --chart-line-width: 1.5px;
+  --color-series-1: light-dark(#c46f00, #ff7300);
+  --color-series-2: light-dark(#0a79b0, #13b4e8);
+  --color-series-3: light-dark(#458f4a, #77b95f);
+  --color-series-4: light-dark(#a05aa6, #c987dd);
+  --color-series-5: light-dark(#857600, #c3a11f);
+  --color-series-6: light-dark(#6167cc, #889dfc);
+  --color-series-7: light-dark(#00827d, #14beac);
+  --color-series-8: light-dark(#c4586c, #eb7c9c);
+  /* fill-N: the brighter versions, for big filled areas (Sankey blocks, treemap tiles) that carry
+     an ink edge or a label on top. Lines, dots and thin marks use series-N, which is 3:1 on paper. */
+  --color-fill-1: light-dark(#f89628, #ff7300);
+  --color-fill-2: light-dark(#259ed6, #13b4e8);
+  --color-fill-3: light-dark(#5aa75e, #77b95f);
+  --color-fill-4: light-dark(#ba75be, #c987dd);
+  --color-fill-5: light-dark(#a5931b, #c3a11f);
+  --color-fill-6: light-dark(#8388e0, #889dfc);
+  --color-fill-7: light-dark(#10a8a1, #14beac);
+  --color-fill-8: light-dark(#d46e80, #eb7c9c);
+  --color-on-fill: light-dark(var(--color-ink), var(--color-ground));
+  --color-diverge-neg: light-dark(#259ed6, #13b4e8);
+  --color-diverge-mid: var(--color-surface-sunk);
+  --color-diverge-pos: light-dark(#f89628, #ff7300);
+}

@@ -1,0 +1,72 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  charts/sankey.css: how a Sankey looks. Geometry comes from tokens
+  (--chart-node-width, --chart-node-gap, --chart-label-room, --chart-label-line),
+  colour from the series tokens the page hands each node, so both looks and
+  both modes work with no chart code.
+
+  The host fills its box: give it a height (the stage shell does). In zoom
+  mode it clips its canvas and shows the zoom bar.
+*/
+.ub-sankey-host { position: relative; width: 100%; height: 100%; min-height: calc(var(--space-16) * 4); }
+.ub-sankey { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
+.ub-sankey-link { fill: none; stroke: color-mix(in srgb, var(--flow) var(--chart-flow-mix), transparent); transition: stroke var(--duration-fast) var(--ease-out); }
+.ub-sankey-link.is-context-flow { stroke: var(--color-chart-context); }
+.ub-sankey[data-tracing] .ub-sankey-link { stroke: color-mix(in srgb, var(--flow) var(--chart-flow-mix-faded), transparent); }
+.ub-sankey[data-tracing] .ub-sankey-link.is-context-flow { stroke: color-mix(in srgb, var(--color-chart-context) var(--chart-flow-mix-faded), transparent); }
+.ub-sankey-link.is-cut { stroke-dasharray: var(--chart-cut-dash); }
+.ub-sankey[data-tracing] .ub-sankey-link.is-on { stroke: color-mix(in srgb, var(--flow) var(--chart-flow-mix-on), transparent); }
+
+.ub-sankey-node { cursor: pointer; outline: none; }
+.ub-sankey-bar { fill: var(--node); stroke: var(--color-chart-node-edge); stroke-width: var(--chart-node-edge); shape-rendering: crispEdges; vector-effect: non-scaling-stroke; }
+.ub-sankey-node.is-context-node .ub-sankey-bar { fill: var(--color-chart-context); stroke: none; }
+.ub-sankey-hit { fill: transparent; vector-effect: non-scaling-stroke; }
+.ub-sankey[data-tracing] .ub-sankey-node:not(.is-on) .ub-sankey-bar { opacity: var(--chart-faded-opacity); }
+.ub-sankey-node[aria-current="true"] .ub-sankey-bar,
+.ub-sankey-node:focus-visible .ub-sankey-bar { stroke: var(--color-focus); stroke-width: var(--border-width-focus); }
+.ub-sankey-node:focus-visible .ub-sankey-hit { stroke: var(--color-focus); stroke-width: var(--border-width-hair); stroke-dasharray: 2 2; }
+.ub-sankey-node.is-flash .ub-sankey-bar { animation: ub-sankey-flash var(--duration-slow) var(--ease-in-out) 3; }
+@keyframes ub-sankey-flash { 50% { stroke: var(--color-accent); stroke-width: var(--border-width-current); } }
+
+/* labels: ink with a ground-coloured halo so they read over the flows */
+.ub-sankey-label { paint-order: stroke; stroke: var(--color-chart-halo); stroke-width: var(--chart-halo); stroke-linejoin: round; pointer-events: none; transition: opacity var(--duration-fast) var(--ease-out); }
+.ub-sankey-label .ub-label { font: var(--font-weight-medium) var(--text-xs) var(--font-ui); fill: var(--color-ink); }
+.ub-sankey-label .ub-value { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); fill: var(--color-ink-muted); }
+.ub-sankey-label.is-context-label .ub-label { fill: var(--color-ink-muted); }
+.ub-sankey-label.is-selected .ub-label { font-weight: var(--font-weight-bold); }
+.ub-sankey[data-tracing] .ub-sankey-label:not(.is-on) { opacity: var(--chart-faded-opacity); }
+
+/* a closed branch: a short fan of stub flows that fades out (gradient stops read --fan from their gradient) */
+.ub-sankey-fan { opacity: var(--chart-fan-rest); transition: opacity var(--duration-fast) var(--ease-out); }
+.ub-sankey-fan-from { stop-color: var(--fan); stop-opacity: var(--chart-fan-strength); }
+.ub-sankey-fan-to { stop-color: var(--fan); stop-opacity: 0; }
+.ub-sankey-node:hover .ub-sankey-fan, .ub-sankey-node:focus-visible .ub-sankey-fan, .ub-sankey[data-tracing] .ub-sankey-node.is-on .ub-sankey-fan { opacity: 1; }
+.ub-sankey[data-tracing] .ub-sankey-node:not(.is-on) .ub-sankey-fan { opacity: var(--chart-faded-opacity); }
+
+/* "‹ 2 more" at a cut edge when the columns don't all fit */
+.ub-sankey-edge { cursor: pointer; outline: none; }
+.ub-sankey-edge-box { fill: var(--color-surface); stroke: var(--color-rule-strong); stroke-width: var(--border-width-hair); rx: var(--radius-control); }
+.ub-sankey-edge:hover .ub-sankey-edge-box { fill: var(--color-highlight); stroke: var(--color-ink); }
+.ub-sankey-edge:focus-visible .ub-sankey-edge-box { stroke: var(--color-focus); stroke-width: var(--border-width-focus); }
+.ub-sankey-edge-arrow { font: var(--font-weight-bold) var(--text-lg) var(--font-ui); fill: var(--color-ink); }
+.ub-sankey-edge-count { font: var(--text-xs) var(--font-ui); fill: var(--color-ink-muted); }
+
+/* zoom mode: the canvas moves under the pointer; nodes keep their pointer cursor */
+.ub-sankey-host[data-mode="zoom"] .ub-sankey { cursor: grab; touch-action: none; }
+.ub-sankey-host[data-mode="zoom"] .ub-sankey[data-dragging] { cursor: grabbing; }
+.ub-sankey-host[data-mode="zoom"] .ub-sankey[data-dragging] .ub-sankey-node { cursor: grabbing; }
+.ub-sankey-host[data-mode="zoom"] { overflow: hidden; }
+
+/* zoom buttons: a small bar in the bottom-right corner of the chart */
+.ub-sankey-zoom {
+  position: absolute; right: var(--space-2); bottom: var(--space-2); z-index: var(--z-sticky);
+  display: flex; align-items: center; gap: var(--space-0-5);
+  padding: var(--space-0-5); background: var(--color-surface);
+  border: var(--border-width-hair) solid var(--color-rule-strong); border-radius: var(--radius-control);
+  box-shadow: var(--shadow-raised);
+}
+.ub-sankey-zoom[hidden] { display: none; }
+.ub-sankey-zoom .ub-btn { --btn-bg: transparent; --btn-border: transparent; }
+.ub-sankey-zoom-level { min-width: 4.5ch; text-align: center; font: var(--text-2xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
+}

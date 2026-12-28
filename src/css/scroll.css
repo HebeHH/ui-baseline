@@ -1,0 +1,26 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/scroll.css: a scroll cue. A box that scrolls shows a soft shade at the
+  edge where more content is hidden, and none once you reach the end, so a
+  panel never looks finished when it isn't. CSS only (scroll-linked
+  backgrounds); set --scroll-bg if the box sits on something other than a
+  surface.
+
+  <div class="ub-overlay-body ub-scroll-cue">…</div>
+
+  Children must not paint an opaque background over the shade.
+*/
+.ub-scroll-cue {
+  --scroll-bg: var(--color-surface);
+  --scroll-shade: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(var(--scroll-bg) 40%, transparent) top / 100% var(--space-8) no-repeat local,
+    linear-gradient(transparent, var(--scroll-bg) 60%) bottom / 100% var(--space-8) no-repeat local,
+    linear-gradient(var(--scroll-shade), transparent) top / 100% var(--space-3) no-repeat scroll,
+    linear-gradient(transparent, var(--scroll-shade)) bottom / 100% var(--space-3) no-repeat scroll,
+    var(--scroll-bg);
+}
+}

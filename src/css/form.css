@@ -1,0 +1,120 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/form.css: Field, Input, Textarea, Select, InputGroup, Checkbox, Radio,
+  Switch, Segmented, Range, StepSlider, date and time inputs.
+
+  Every control here sizes itself from --size-control and --text-control,
+  so <div data-density="compact"> around a toolbar shrinks all of them at once.
+*/
+.ub-field { display: grid; gap: var(--space-1-5); align-content: start; }
+.ub-field-label { font: var(--font-weight-semibold) var(--text-control) / var(--leading-snug) var(--font-ui); }
+.ub-field-hint { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
+.ub-field-error { font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-down); }
+.ub-field[data-invalid] :is(.ub-input, .ub-textarea, .ub-select, .ub-input-group) { border-color: var(--color-down); }
+fieldset.ub-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.ub-field > legend { padding: 0; margin-bottom: var(--space-1-5); }
+
+/* the shared box of every text-like control */
+.ub-input, .ub-textarea, .ub-select, .ub-input-group {
+  border: var(--border-width-control) solid var(--color-rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-control);
+}
+.ub-input { width: 100%; min-height: var(--size-control); padding: 0 var(--pad-control-x); line-height: var(--leading-snug); }
+.ub-input[data-size="lg"] { min-height: var(--size-control-lg); font-size: var(--text-base); }
+.ub-input[data-size="sm"] { min-height: var(--size-control-sm); }
+.ub-input::placeholder, .ub-textarea::placeholder { color: var(--color-ink-faint); }
+.ub-input:disabled, .ub-textarea:disabled, .ub-select:has(select:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ub-input:focus-visible, .ub-textarea:focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
+.ub-input[type="number"], .ub-input[data-numeric] { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-input[type="date"], .ub-input[type="time"], .ub-input[type="datetime-local"] { font-family: var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-textarea { width: 100%; min-height: calc(var(--size-control) * 2.6); padding: var(--space-2) var(--pad-control-x); line-height: var(--leading-normal); resize: vertical; }
+
+/* search box: icon inside the field */
+.ub-search { position: relative; display: block; }
+.ub-search > .ub-icon { position: absolute; left: var(--pad-control-x); top: 50%; translate: 0 -50%; color: var(--color-ink-faint); pointer-events: none; }
+.ub-search > .ub-input { padding-left: calc(var(--pad-control-x) + var(--size-icon) + var(--space-2)); }
+
+/* native select inside a wrapper that draws the chevron */
+.ub-select { position: relative; display: inline-flex; align-items: center; min-height: var(--size-control); }
+.ub-select > select { appearance: none; border: 0; background: transparent; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 calc(var(--pad-control-x) + var(--size-icon)) 0 var(--pad-control-x); width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.ub-select > select:focus-visible { outline: none; }
+.ub-select:has(select:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); }
+.ub-select > .ub-icon { position: absolute; right: var(--space-2); pointer-events: none; color: var(--color-ink-muted); }
+.ub-select[data-inline] { border-width: var(--border-width-hair); }
+.ub-select[data-inline]::before { content: attr(data-label); padding-left: var(--pad-control-x); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-select[data-inline] > select { padding-left: var(--space-1-5); font-weight: var(--font-weight-semibold); }
+
+/*
+  input group: any row of addon text, select and input reads as one control.
+  <div class="ub-input-group"><span class="ub-input-addon">NZ$</span><input class="ub-input"></div>
+  <div class="ub-input-group"><span class="ub-select"><select>…</select>…</span><input class="ub-input"></div>
+*/
+.ub-input-group { display: flex; align-items: stretch; min-height: var(--size-control); overflow: hidden; }
+.ub-input-group > * { border: 0; border-radius: 0; min-height: 100%; }
+.ub-input-group > * + * { border-left: var(--border-width-hair) solid var(--color-rule); }
+.ub-input-group > .ub-input { flex: 1 1 auto; }
+.ub-input-group > .ub-select { flex: none; background: var(--color-surface-sunk); }
+.ub-input-group > .ub-input-addon { flex: none; display: flex; align-items: center; padding: 0 var(--space-2-5); background: var(--color-surface-sunk); color: var(--color-ink-muted); font-family: var(--font-data); font-size: var(--text-control); }
+.ub-input-group > .ub-btn { border-radius: 0; }
+.ub-input-group:focus-within { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
+.ub-input-group > .ub-input:focus-visible, .ub-input-group .ub-select:has(select:focus-visible) { outline: none; }
+
+/* checkbox and radio: native inputs, redrawn */
+.ub-check { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
+.ub-check > input { appearance: none; margin: 0; flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-bar); background: var(--color-surface); cursor: pointer; }
+.ub-check > input[type="radio"] { border-radius: var(--radius-round); }
+.ub-check > input::after { content: ""; display: block; }
+.ub-check > input[type="checkbox"]:checked { background: var(--color-selected); border-color: var(--color-selected); }
+.ub-check > input[type="checkbox"]:checked::after { width: 45%; height: 25%; border: var(--border-width-focus) solid var(--color-on-selected); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(5%, -20%); }
+.ub-check > input[type="checkbox"]:indeterminate { background: var(--color-selected); border-color: var(--color-selected); }
+.ub-check > input[type="checkbox"]:indeterminate::after { width: 55%; border-top: var(--border-width-focus) solid var(--color-on-selected); }
+.ub-check > input[type="radio"]:checked::after { width: 50%; height: 50%; border-radius: var(--radius-round); background: var(--color-selected); }
+.ub-check > input:disabled { opacity: 0.45; cursor: not-allowed; }
+.ub-check .ub-swatch { margin-left: calc(var(--space-1) * -1); }
+.ub-check-list { display: grid; gap: var(--space-1-5); }
+
+/* switch: <label class="ub-switch"><input type="checkbox" role="switch"> Label</label> */
+.ub-switch { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-control) / var(--leading-snug) var(--font-ui); cursor: pointer; }
+.ub-switch > input { appearance: none; margin: 0; flex: none; position: relative; width: var(--size-switch-w); height: var(--size-switch-h); border-radius: var(--radius-round); background: var(--color-surface-sunk); border: var(--border-width-control) solid var(--color-rule-strong); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+.ub-switch > input::after { content: ""; position: absolute; top: 50%; left: var(--space-0-5); translate: 0 -50%; width: var(--size-thumb); height: var(--size-thumb); border-radius: var(--radius-round); background: var(--color-rule-strong); transition: left var(--duration-base) var(--ease-out); }
+.ub-switch > input:checked { background: var(--color-accent); border-color: var(--color-accent); }
+.ub-switch > input:checked::after { left: calc(100% - var(--size-thumb) - var(--space-0-5)); background: var(--color-on-accent); }
+
+/* segmented: one choice from a few views. Radios underneath. */
+.ub-segmented { display: inline-flex; border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-control); overflow: hidden; }
+.ub-segmented > label { position: relative; display: flex; align-items: center; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 var(--pad-control-x); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-ui); cursor: pointer; }
+.ub-segmented > label + label { border-left: var(--border-width-hair) solid var(--color-rule); }
+.ub-segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ub-segmented > label:has(input:checked) { background: var(--color-selected); color: var(--color-on-selected); }
+.ub-segmented > label:has(input:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
+
+/* range: a numeric slider with its value beside it */
+.ub-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
+.ub-range > input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: var(--size-control-sm); margin: 0; background: transparent; cursor: pointer; --fill: 50%; }
+.ub-range > input[type="range"]::-webkit-slider-runnable-track { height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--color-accent) var(--fill), var(--color-rule) var(--fill)); }
+.ub-range > input[type="range"]::-moz-range-track { height: var(--size-track); border-radius: var(--radius-bar); background: linear-gradient(to right, var(--color-accent) var(--fill), var(--color-rule) var(--fill)); }
+.ub-range > input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: var(--size-box); height: var(--size-box); margin-top: calc((var(--size-track) - var(--size-box)) / 2); border-radius: var(--radius-control); background: var(--color-ink); border: var(--border-width-control) solid var(--color-surface); }
+.ub-range > input[type="range"]::-moz-range-thumb { width: var(--size-box); height: var(--size-box); border-radius: var(--radius-control); background: var(--color-ink); border: var(--border-width-control) solid var(--color-surface); }
+.ub-range > output { min-width: 5ch; text-align: right; font: var(--font-weight-semibold) var(--text-control) var(--font-data); font-variant-numeric: var(--numeric); }
+.ub-range-scale { grid-column: 1; display: flex; justify-content: space-between; font: var(--text-2xs) var(--font-data); color: var(--color-ink-faint); }
+
+/*
+  step slider: a few labelled stops on a line, for ordinal choices
+  ("Much worse … Much better") or glyph scales (sad, neutral, happy).
+  Built on radios, so arrows, Tab and screen readers work natively.
+*/
+.ub-step-slider { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 0; padding: 0; margin: 0; }
+.ub-step-slider::before { content: ""; position: absolute; left: calc(100% / var(--stops, 5) / 2); right: calc(100% / var(--stops, 5) / 2); top: calc(var(--size-control) / 2); height: var(--size-track); translate: 0 -50%; background: var(--color-rule); border-radius: var(--radius-bar); }
+.ub-step-slider > label { position: relative; display: grid; justify-items: center; gap: var(--space-1); cursor: pointer; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: center; }
+.ub-step-slider input { position: absolute; opacity: 0; width: var(--space-px); height: var(--space-px); }
+.ub-step-slider .ub-stop { display: grid; place-items: center; width: var(--size-control); height: var(--size-control); border-radius: var(--radius-round); background: var(--color-surface); border: var(--border-width-control) solid var(--color-rule-strong); font-size: var(--text-md); line-height: var(--leading-none); transition: transform var(--duration-fast) var(--ease-out); }
+.ub-step-slider .ub-stop:empty::after { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-round); background: var(--color-rule-strong); }
+.ub-step-slider > label:has(input:checked) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
+.ub-step-slider > label:has(input:checked) .ub-stop { background: var(--color-accent); border-color: var(--color-on-accent); transform: scale(1.12); }
+.ub-step-slider > label:has(input:focus-visible) .ub-stop { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
+}

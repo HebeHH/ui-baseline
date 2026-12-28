@@ -1,0 +1,18 @@
+@layer theme, base, ui, components, utilities;
+@layer base {
+/* ui/reset.css: the smallest reset the primitives assume. */
+*, *::before, *::after { box-sizing: border-box; }
+* { min-width: 0; }
+body, h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ol, ul { margin: 0; }
+ol, ul { padding: 0; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+table { border-collapse: collapse; }
+[hidden] { display: none !important; }
+:focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.ub-sr-only { position: absolute; width: var(--space-px); height: var(--space-px); padding: 0; margin: calc(var(--space-px) * -1); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ub-icon { width: var(--size-icon); height: var(--size-icon); flex: none; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: var(--icon-linecap); stroke-linejoin: round; }
+.ub-icon[data-size="sm"] { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+}

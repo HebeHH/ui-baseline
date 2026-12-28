@@ -1,0 +1,64 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* ---------- page layouts on a 12-column grid ---------- */
+.ub-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-5); padding-block: var(--space-5); }
+.ub-span-3 { grid-column: span 3; } .ub-span-4 { grid-column: span 4; } .ub-span-5 { grid-column: span 5; } .ub-span-6 { grid-column: span 6; }
+.ub-span-7 { grid-column: span 7; } .ub-span-8 { grid-column: span 8; } .ub-span-9 { grid-column: span 9; } .ub-span-12 { grid-column: 1 / -1; }
+.ub-stack { display: grid; gap: var(--space-3); align-content: start; }
+.ub-stack[data-gap="lg"] { gap: var(--space-5); }
+.ub-cluster { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.ub-cols-2, .ub-cols-3, .ub-cols-4 { display: grid; gap: var(--space-3); }
+.ub-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ub-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ub-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* article: contents rail, reading column, notes rail */
+.ub-layout-article { grid-template-areas: "toc toc body body body body body body side side side side"; }
+.ub-layout-article > .ub-toc { grid-area: toc; align-self: start; }
+.ub-layout-article > .ub-article-body { grid-area: body; display: grid; gap: var(--space-4); }
+.ub-layout-article > .ub-article-side { grid-area: side; display: grid; gap: var(--space-4); align-content: start; }
+/* explorer: filters rail and the main figure */
+.ub-layout-explorer { grid-template-areas: "rail rail rail main main main main main main main main main"; }
+.ub-layout-explorer > .ub-explorer-rail { grid-area: rail; display: grid; gap: var(--space-5); align-content: start; }
+.ub-layout-explorer > .ub-explorer-main { grid-area: main; display: grid; gap: var(--space-5); align-content: start; }
+
+@media (max-width: 980px) {
+  .ub-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: none !important; }
+  .ub-grid > * { grid-column: auto !important; grid-area: auto !important; }
+  .ub-layout-article > .ub-toc { display: none; }
+  .ub-cols-3, .ub-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) { .ub-cols-2, .ub-cols-3, .ub-cols-4 { grid-template-columns: minmax(0, 1fr); } }
+
+/* stage: one figure fills the screen (a Sankey, a map, a treemap).
+   Rows: masthead, a short title strip, the figure's toolbar, then the figure
+   and its docked side sheet sharing the rest of the viewport, then one source line.
+   <div class="ub-layout-stage">
+     <header class="ub-masthead ub-on-masthead" data-variant="compact">…</header>   (any rows above are fine)
+     <div class="ub-stage-head ub-wrap">title-block · legend</div>
+     <div class="ub-stage-tools ub-wrap"><div class="ub-toolbar" data-density="compact">…</div></div>
+     <div class="ub-stage-main ub-wrap"><figure class="ub-chart-frame" data-fill>…</figure><aside class="ub-sheet" data-docked hidden>…</aside></div>
+     <footer class="ub-stage-foot ub-wrap">source</footer>
+   </div> */
+.ub-layout-stage { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--color-ground); color: var(--color-ink); overflow: hidden; }
+.ub-layout-stage > * { flex: none; }
+.ub-layout-stage > .ub-stage-main { flex: 1 1 auto; }
+.ub-layout-stage > .ub-wrap { max-width: none; width: 100%; }
+.ub-stage-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-6); padding-block: var(--space-3) var(--space-2); }
+.ub-stage-head .ub-heading { font-size: var(--text-xl); }
+.ub-stage-tools { padding-block: var(--space-2); border-block: var(--border-width-hair) solid var(--color-rule); }
+/* the chart and its side panel: the panel is a column flush with the page's right edge, from the
+   toolbar's rule to the footer's, so it reads as part of the page, not a box floating on it */
+.ub-stage-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 0; padding-block: 0; padding-inline-end: 0; min-height: 0; overflow: hidden; }
+.ub-stage-main:has(> .ub-sheet[data-docked]:not([hidden])) { grid-template-columns: minmax(0, 1fr) var(--sheet-width); }
+.ub-stage-main > .ub-chart-frame { min-height: 0; padding-block: var(--space-3); padding-inline-end: var(--layout-gutter); }
+.ub-stage-main > .ub-sheet[data-docked] { min-height: 0; }
+.ub-stage-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding-block: var(--space-2); border-top: var(--border-width-hair) solid var(--color-rule); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+.ub-stage-foot a { color: var(--color-link); }
+@media (max-width: 980px) {
+  .ub-layout-stage { height: auto; min-height: 100dvh; overflow: visible; }
+  .ub-layout-stage > .ub-stage-main { min-height: calc(var(--space-16) * 8); }
+  .ub-stage-main, .ub-stage-main:has(> .ub-sheet[data-docked]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}
+
+}

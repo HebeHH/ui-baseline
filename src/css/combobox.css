@@ -1,0 +1,34 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/combobox.css: jump-to search. Type, pick one result, something happens
+  (the chart jumps to it). Unlike the multiselect it holds no value: after a
+  pick the box clears, ready for the next search.
+
+  Looks like the multiselect's list on purpose (same panel, rows, highlight,
+  <mark>), so search feels the same everywhere. Behaviour in combobox.js.
+*/
+.ub-cb { position: relative; display: block; width: 100%; }
+.ub-cb > .ub-search > .ub-input { padding-right: calc(var(--pad-control-x) + var(--size-icon)); }
+.ub-cb > .ub-search > .ub-input::-webkit-search-cancel-button { display: none; }
+.ub-cb-kbd { position: absolute; right: var(--space-2); top: 50%; translate: 0 -50%; font: var(--text-2xs) var(--font-data); color: var(--color-ink-faint); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-bar); pointer-events: none; }
+.ub-cb[data-open] .ub-cb-kbd, .ub-cb:focus-within .ub-cb-kbd { display: none; }
+.ub-cb-panel {
+  position: absolute; z-index: var(--z-dropdown); left: 0; top: calc(100% + var(--space-1));
+  width: max(100%, min(calc(var(--popover-width) * 1.5), 90vw));
+  background: var(--color-surface);
+  border: var(--border-width-control) solid var(--color-rule-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-overlay);
+  font: var(--text-control) / var(--leading-snug) var(--font-ui);
+}
+.ub-cb-list { max-height: var(--listbox-max-height); overflow-y: auto; padding: var(--space-1) 0; margin: 0; list-style: none; }
+.ub-cb-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: baseline; padding: var(--space-1-5) var(--space-3); cursor: pointer; }
+.ub-cb-option .ub-cb-label { min-width: 0; }
+.ub-cb-option .ub-cb-value { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-cb-option .ub-cb-hint { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--color-ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ub-cb-option mark { background: var(--color-highlight); color: inherit; }
+.ub-cb-option.is-active { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
+.ub-cb-empty { padding: var(--space-3); color: var(--color-ink-muted); }
+.ub-cb-foot { padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+}

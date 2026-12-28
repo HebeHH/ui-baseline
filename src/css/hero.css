@@ -1,0 +1,12 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/* ---------- hero: the opening of a page ---------- */
+.ub-hero { border-bottom: var(--border-width-hero-base) solid var(--color-on-hero); }
+.ub-hero-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-5); align-items: center; padding-block: var(--space-6) var(--space-5); }
+.ub-hero-copy { display: grid; gap: var(--space-3); justify-items: start; border-left: var(--border-width-hero-stripe) solid var(--color-hero-stripe); padding-left: calc(var(--border-width-hero-stripe) * 2.5); }
+.ub-hero-copy .ub-dek { color: var(--color-ink-muted); }
+.ub-hero-copy .ub-search { width: min(100%, calc(var(--space-16) * 6.5)); }
+.ub-hero-copy .ub-search .ub-input { min-height: var(--size-control-lg); border-width: var(--border-width-focus); }
+@media (max-width: 980px) { .ub-hero-grid { grid-template-columns: minmax(0, 1fr); } }
+
+}

@@ -1,0 +1,72 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  ui/multiselect.css: the multiselect filter. Behaviour in ui/multiselect.js.
+
+  Closed: the box shows "All <noun>" when nothing is picked, otherwise the
+  picked items as chips, in the order they were picked, with "+N" when
+  they do not fit. Open: every chip shows, the list has a Selected group
+  (same order as the chips) above the rest.
+*/
+.ub-ms { position: relative; display: block; width: 100%; }
+.ub-ms-control {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1);
+  min-height: var(--size-control);
+  padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-1-5);
+  border: var(--border-width-control) solid var(--color-rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font: var(--text-control) / var(--leading-snug) var(--font-ui);
+  cursor: text;
+}
+.ub-ms[data-open] .ub-ms-control, .ub-ms-control:focus-within { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: 0; }
+.ub-ms[data-open] .ub-ms-control { flex-wrap: wrap; }
+.ub-ms-chips { display: contents; }
+.ub-ms-chip {
+  display: inline-flex; align-items: center; gap: var(--space-0-5);
+  max-width: 100%;
+  min-height: calc(var(--size-control) - var(--space-2) - var(--border-width-control) * 2);
+  padding: 0 var(--space-0-5) 0 var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--color-selected); color: var(--color-on-selected);
+  font-weight: var(--font-weight-medium); white-space: nowrap;
+}
+.ub-ms:not([data-open]) .ub-ms-chip { flex: none; }
+.ub-ms-chip > span { overflow: hidden; text-overflow: ellipsis; }
+.ub-ms-chip > button { display: grid; place-items: center; width: var(--size-icon); height: var(--size-icon); padding: 0; border: 0; border-radius: var(--radius-chip); background: transparent; color: inherit; }
+.ub-ms-chip > button:hover { background: color-mix(in srgb, var(--color-on-selected) 22%, transparent); }
+.ub-ms-chip > button .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.ub-ms-more { flex: none; padding: 0 var(--space-1); font-weight: var(--font-weight-semibold); color: var(--color-ink-muted); white-space: nowrap; }
+.ub-ms-input { flex: 1 1 6ch; min-width: 6ch; min-height: calc(var(--size-control) - var(--space-2)); border: 0; outline: 0; background: transparent; padding: 0 var(--space-1); color: var(--color-ink); }
+.ub-ms-input::placeholder { color: var(--color-ink-muted); opacity: 1; }
+.ub-ms:not([data-open]) .ub-ms-input:not(:placeholder-shown) { color: transparent; }
+.ub-ms[data-searchless] .ub-ms-input { caret-color: transparent; cursor: pointer; }
+.ub-ms-caret { flex: none; margin-left: auto; color: var(--color-ink-muted); display: grid; place-items: center; width: var(--size-control-sm); height: calc(var(--size-control) - var(--space-2)); border: 0; background: transparent; padding: 0; }
+.ub-ms[data-open] .ub-ms-caret .ub-icon { transform: rotate(180deg); }
+.ub-ms-clear { flex: none; border: 0; background: transparent; padding: 0 var(--space-1); font: var(--font-weight-semibold) var(--text-xs) var(--font-ui); color: var(--color-link); }
+
+.ub-ms-panel {
+  position: absolute; z-index: var(--z-dropdown); left: 0; right: 0; top: calc(100% + var(--space-1));
+  min-width: min(var(--popover-width), 100vw);
+  background: var(--color-surface);
+  border: var(--border-width-control) solid var(--color-rule-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-overlay);
+  font: var(--text-control) / var(--leading-snug) var(--font-ui);
+}
+.ub-ms-list { max-height: var(--listbox-max-height); overflow-y: auto; padding: var(--space-1) 0; margin: 0; list-style: none; }
+.ub-ms-group { padding: var(--space-2) var(--space-3) var(--space-1); font: var(--font-weight-label) var(--text-2xs) / var(--leading-none) var(--font-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-ink-muted); }
+.ub-ms-group + .ub-ms-option { border-top: 0; }
+.ub-ms-sep { height: 0; margin: var(--space-1) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); }
+.ub-ms-option { display: grid; grid-template-columns: var(--size-box) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--size-control-sm); padding: 0 var(--space-3); cursor: pointer; }
+.ub-ms-option .ub-ms-box { width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-bar); display: grid; place-items: center; }
+.ub-ms-option[aria-selected="true"] .ub-ms-box { background: var(--color-selected); border-color: var(--color-selected); }
+.ub-ms-option[aria-selected="true"] .ub-ms-box::after { content: ""; width: 45%; height: 25%; border: var(--border-width-focus) solid var(--color-on-selected); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(5%, -20%); }
+.ub-ms-option[aria-selected="true"] .ub-ms-label { font-weight: var(--font-weight-semibold); }
+.ub-ms-option mark { background: var(--color-highlight); color: inherit; }
+.ub-ms-hint { font: var(--text-xs) var(--font-data); color: var(--color-ink-faint); }
+.ub-ms-option.is-active { background: var(--color-surface-sunk); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
+.ub-ms-empty { padding: var(--space-3); color: var(--color-ink-muted); }
+.ub-ms-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-ms-foot kbd { font: var(--text-2xs) var(--font-data); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-rule); border-radius: var(--radius-bar); }
+}

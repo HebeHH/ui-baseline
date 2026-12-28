@@ -1,0 +1,14 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+
+/* figure: a non-chart image or stage with caption and credit */
+.ub-figure { margin: 0; display: grid; gap: var(--space-2); }
+.ub-figure > figcaption { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
+
+/* pull figure: one big number with its sentence, full width or in the column */
+.ub-pull-figure { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4); border-block: var(--border-width-feature) solid var(--color-rule-strong); }
+.ub-pull-figure > b { font: var(--font-weight-figure) var(--text-4xl) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); letter-spacing: var(--tracking-tight); background: var(--color-feature-figure); color: var(--color-on-feature-figure); padding: var(--space-1) var(--space-2-5); }
+.ub-pull-figure > span { font: var(--font-weight-medium) var(--text-md) / var(--leading-normal) var(--font-body); }
+@media (max-width: 640px) { .ub-pull-figure { grid-template-columns: minmax(0, 1fr); } }
+
+}
