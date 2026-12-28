@@ -1,1 +1,0 @@
-export{t as Tabs,n as slotFor}from"./tabs.CLRPt5Z6.js";
