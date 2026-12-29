@@ -1,9 +1,8 @@
-import { useContext } from "react";
 import { scaleLinear } from "d3-scale";
 import { area as d3area, line as d3line } from "d3-shape";
 import { formatter, type FormatSpec } from "../lib/format.js";
 import { EndLabels, layoutEnds, Stretch, ticksFor, XTicks, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { distinct, pct, px, textWidth, TICK } from "./geometry.js";
 import { describe, gridOf, gridTable, nearestX } from "./line-chart.js";
 import { Canvas, ChartBox, chartName, type ChartProps, CONTEXT, Framed, painter, useSelection, useShown, Variants } from "./plot.js";
@@ -25,7 +24,7 @@ const TOP = 10, BOTTOM = 24;
 /** Parts of a whole over time. The first series sits on the baseline, where change is easiest to read, so put the important one first. */
 export function AreaChart(props: AreaChartProps) {
   const { data, x, y, series, xFormat, format, height = 280, mode = "stacked", domain, compact, endLabels = !compact, colors } = props;
-  const H = useContext(ExpandedHeight) ?? height;
+  const [tall, onTall] = useTall(), H = tall ?? height;
   const all = distinct(data, series);
   const { shown, hidden, setHidden } = useShown(props, all);
   const pick = useSelection(props, all);
@@ -99,7 +98,7 @@ export function AreaChart(props: AreaChartProps) {
     </ChartBox>
   );
   return (
-    <Framed props={props} parts={{
+    <Framed props={props} onTall={onTall} parts={{
       items: all.filter(Boolean).map((s) => ({ id: s, color: color(s), value: end < 0 ? undefined : grid.get(s, end) ?? undefined })),
       needed: all.length > 1 && (!named || laid.narrow.dropped.length > 0 || hidden.length > 0),
       hidden, onHidden: setHidden, table: gridTable(all, shown, grid, x, y, format),

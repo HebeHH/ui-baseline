@@ -13,7 +13,7 @@ import { Combobox } from "../ui/combobox.js";
 import { MultiSelect } from "../ui/multi-select.js";
 import { DockedSheet } from "../ui/sheet.js";
 import { ToggleGroup } from "../ui/toggle.js";
-import { Meters, Sankey, useBox } from "./sankey.js";
+import { isNarrow, Meters, Sankey, useBox } from "./sankey.js";
 import { buildTree, canOpen, kindLine, nextLevel, openBranch, pathTo, reveal, toggleBranch } from "./sankey-layout.js";
 const NONE = [];
 const MODES = [{ value: "fit", label: "Fit" }, { value: "zoom", label: "Zoom" }];
@@ -28,7 +28,7 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
     const root = useRef(null);
     const tree = useMemo(() => buildTree(nodes), [nodes]);
     const money = useMemo(() => formatter(format), [format]);
-    const size = useBox(root), narrow = size !== null && size.w < 640;
+    const size = useBox(root), narrow = size !== null && isNarrow(size);
     const only = useMemo(() => filter && { from: filter.options.flatMap((o) => o.ids), show: filter.options.filter((o) => picked.includes(o.value)).flatMap((o) => o.ids) }, [filter, picked]);
     const options = useMemo(() => [...tree.byId.values()].filter((n) => n !== tree.root && n.value > 0).sort((a, b) => a.depth - b.depth || b.value - a.value).map((n) => ({
         value: n.id, label: n.label, hint: money(n.value),
@@ -53,7 +53,7 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
     const same = open.length === start.length && open.every((o) => start.includes(o));
     const pristine = same && !selected && !picked.length && mode === defaultMode;
     return (_jsxs("div", { ref: root, className: cx("ub-sankey-explorer", className), "data-height": typeof height === "string" ? height : undefined, style: typeof height === "number" ? { "--sankey-height": `${height}px` } : undefined, children: [_jsxs("div", { className: "ub-toolbar", "data-keep-sheet": "", "data-density": "compact", role: "group", "aria-label": "Chart controls", children: [_jsx("div", { className: "ub-toolbar-group", "data-grow": "", children: _jsx(Combobox, { label: find, labelHidden: true, placeholder: find, options: options, mode: "jump", onSelect: (o) => goTo(o.value) }) }), filter && (_jsx("div", { className: "ub-toolbar-group", "data-grow": "", "data-wide-only": "", children: _jsx(MultiSelect, { label: filter.label, labelHidden: true, summary: "count", noun: filter.noun, options: filter.options, value: picked, onValueChange: filterTo }) })), _jsxs("div", { className: "ub-toolbar-end", children: [_jsx(Button, { "data-wide-only": "", size: "sm", variant: "ghost", icon: "layers", disabled: !next.length, title: next.length ? undefined : "Every branch is open", onClick: () => setOpen(openBranch(open, ...next)), children: "Open next level" }), _jsx(Button, { "data-wide-only": "", size: "sm", variant: "ghost", icon: "collapse", disabled: !open.length, onClick: () => { setOpen([]); if (selected && (tree.byId.get(selected)?.depth ?? 0) > 1)
-                                    setSelected(null); }, children: "Collapse all" }), _jsx(Button, { size: "sm", variant: "ghost", icon: "undo", disabled: pristine, onClick: () => { setOpen(start); setSelected(null); setPicked([]); setMode(defaultMode); }, children: "Reset" }), _jsx("div", { "data-wide-only": "", children: _jsx(ToggleGroup, { label: "Layout", labelHidden: true, options: MODES, value: mode, onValueChange: (v) => setMode(v) }) })] })] }), _jsxs("div", { className: "ub-docked ub-sankey-main", children: [_jsx(Sankey, { label: label, nodes: nodes, format: format, titles: titles, sides: sides, only: only, open: open, onOpenChange: setOpen, selected: selected, onSelectedChange: setSelected, mode: mode }), _jsx(Panel, { tree: tree, id: narrow ? null : selected, open: open, money: money, format: format, goTo: goTo, close: () => setSelected(null), toggle: () => { if (selected)
+                                    setSelected(null); }, children: "Collapse all" }), _jsx(Button, { size: "sm", variant: "ghost", icon: "undo", disabled: pristine, onClick: () => { setOpen(start); setSelected(null); setPicked([]); setMode(defaultMode); }, children: "Reset" }), _jsx("div", { "data-wide-only": "", children: _jsx(ToggleGroup, { label: "Layout", labelHidden: true, options: MODES, value: mode, onValueChange: (v) => setMode(v) }) })] })] }), _jsxs("div", { className: "ub-docked ub-sankey-main", children: [_jsx(Sankey, { label: label, nodes: nodes, format: format, titles: titles, sides: sides, only: only, open: open, onOpenChange: setOpen, selected: selected, onSelectedChange: setSelected, mode: mode, tapTip: false }), _jsx(Panel, { tree: tree, id: narrow ? null : selected, open: open, money: money, format: format, goTo: goTo, close: () => setSelected(null), toggle: () => { if (selected)
                             setOpen(toggleBranch(tree, open, selected)); } })] })] }));
 }
 /** About one box, top to bottom: where it sits, its name, how much, how much of what, what it is made of. */

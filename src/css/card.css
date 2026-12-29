@@ -32,7 +32,7 @@
 .ub-card-link { color: inherit; text-decoration: none; }
 .ub-card-link::after { content: ""; position: absolute; inset: 0; }
 .ub-card:has(.ub-card-link) :is(.ub-card-actions, .ub-card-footer a, .ub-card-body :is(a, button)) { position: relative; z-index: 1; }
-.ub-card:has(.ub-card-link:hover) .ub-heading { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
+@media (hover: hover) { .ub-card:has(.ub-card-link:hover) .ub-heading { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; } }
 .ub-card:has(.ub-card-link:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }
 .ub-card-link:focus-visible { outline: none; }
 
@@ -107,7 +107,7 @@
 .ub-tag[data-tone="down"] { color: var(--color-down); }
 .ub-tag[data-tone="warn"] { color: var(--color-warn); }
 .ub-chip { min-height: var(--size-control-sm); padding: 0 var(--space-2-5); gap: var(--space-1-5); border-color: var(--color-control-edge); color: var(--color-ink); font-size: var(--text-control); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
-.ub-chip:hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+@media (hover: hover) { .ub-chip:hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); } }
 .ub-chip:is([aria-pressed="true"], [aria-current]:not([aria-current="false"])) { background: var(--color-selected); color: var(--color-on-selected); border-color: var(--color-selected); }
 .ub-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 /* on the dark fill a series swatch would lose its edge */
@@ -117,4 +117,5 @@
 .ub-swatch { display: inline-block; flex: none; width: var(--size-swatch); height: var(--size-swatch); background: var(--swatch, currentColor); border-radius: var(--radius-bar); }
 .ub-swatch[data-shape="dot"] { border-radius: var(--radius-round); }
 .ub-swatch[data-shape="line"] { height: var(--border-width-current); width: calc(var(--size-swatch) * 1.6); }
+@media (pointer: coarse) { .ub-card-footer > a { padding-block: var(--hit-pad); margin-block: calc(var(--hit-pad) * -1); } }
 }

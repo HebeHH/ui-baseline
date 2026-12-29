@@ -237,3 +237,39 @@ it("takes one plain word from a chart that shares its name", () => {
   act(() => setShared<unknown>("test.word", null));
   expect(chips()).toEqual([]);
 });
+
+describe("with a keyboard over half the screen", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  /** A control 44 high at `top`, a list that would like 380, and 400 of 700 left to see. */
+  function squeeze(top: number, coarse: boolean) {
+    vi.stubGlobal("innerHeight", 700);
+    vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 400, offsetTop: 0, scale: 1 }));
+    vi.stubGlobal("matchMedia", (q: string) => Object.assign(new EventTarget(), { matches: coarse && /coarse/.test(q) }));
+    let at = top;
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(380);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, at, 300, 44));
+    const into = vi.fn(() => { at = 0; });
+    Element.prototype.scrollIntoView = into;
+    return into;
+  }
+  const drop = () => { const el = document.querySelector<HTMLElement>(".ub-drop")!; return [el.dataset.side, el.style.getPropertyValue("--available-height")]; };
+  it("moves the box to the top of the screen, and the list has all that is left above the keyboard", async () => {
+    const into = squeeze(180, true);
+    const { user, box } = setup();
+    await user.click(box);
+    expect(into).toHaveBeenCalledTimes(1);
+    expect(drop()).toEqual(["bottom", "356px"]);
+  });
+  it("leaves the page alone when there is room for four rows, or a mouse", async () => {
+    const roomy = squeeze(100, true);
+    const first = setup();
+    await first.user.click(first.box);
+    expect(roomy).not.toHaveBeenCalled();
+    expect(drop()).toEqual(["bottom", "256px"]);
+    cleanup(); vi.restoreAllMocks();
+    const mouse = squeeze(180, false);
+    const second = setup();
+    await second.user.click(second.box);
+    expect(mouse).not.toHaveBeenCalled();
+  });
+});

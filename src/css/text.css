@@ -21,7 +21,7 @@
 .ub-heading[data-size="sub"] { font-size: var(--text-md); }
 .ub-heading[data-size="card"] { font-size: var(--text-base); }
 .ub-heading a:not([class]) { color: inherit; text-decoration: none; }
-.ub-heading a:not([class]):hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
+@media (hover: hover) { .ub-heading a:not([class]):hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; } }
 @media (max-width: 640px) {
   .ub-heading[data-size="hero"] { font-size: var(--text-xl); }
   .ub-heading[data-size="page"] { font-size: var(--text-lg); line-height: var(--leading-snug); }
@@ -29,7 +29,7 @@
 
 .ub-kicker { font: var(--font-weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-ui); color: var(--color-accent-2); }
 .ub-kicker a { color: inherit; text-decoration: none; }
-.ub-kicker a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+@media (hover: hover) { .ub-kicker a:hover { text-decoration: underline; text-underline-offset: 0.18em; } }
 .ub-dek { font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-ink-muted); max-width: var(--measure); text-wrap: pretty; }
 .ub-lede { font-family: var(--font-body); font-size: var(--text-md); line-height: var(--leading-normal); max-width: var(--measure); text-wrap: pretty; }
 .ub-small { font-size: var(--text-xs); color: var(--color-ink-muted); }
@@ -89,7 +89,7 @@
 .ub-prose h4:not([class]) { font: var(--font-weight-semibold) var(--text-base) / var(--leading-snug) var(--font-ui); }
 .ub-prose p:not([class]) { text-wrap: pretty; }
 .ub-prose a:not([class]) { color: var(--color-link); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: var(--border-width-hair); }
-.ub-prose a:not([class]):hover { text-decoration-thickness: var(--border-width-focus); }
+@media (hover: hover) { .ub-prose a:not([class]):hover { text-decoration-thickness: var(--border-width-focus); } }
 .ub-prose strong { font-weight: var(--font-weight-semibold); }
 .ub-prose blockquote:not([class]) { padding-left: var(--space-6); color: var(--color-ink-muted); font-style: italic; }
 .ub-prose hr:not([class]) { border: 0; border-top: var(--border-width-hair) solid var(--color-rule); margin-block: var(--space-6); }
@@ -140,7 +140,7 @@ ol.ub-list ol { list-style: lower-alpha; }
 .ub-topic-list > li::before, .ub-topic-item::before { content: counter(topic); font: var(--font-weight-figure) var(--text-md) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-accent-2); }
 .ub-topic-title { display: block; color: inherit; text-decoration: none; font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); }
 a.ub-topic-title::after { content: ""; position: absolute; inset: 0; }
-a.ub-topic-title:hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; }
+@media (hover: hover) { a.ub-topic-title:hover { text-decoration: underline; text-decoration-thickness: var(--border-width-hair); text-underline-offset: 0.15em; } }
 .ub-topic-meta { display: block; margin-top: var(--space-0-5); font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-faint); }
 
 /* inline list: a short run of items inside a sentence. Spans with list roles, because a <ul> can't be in a <p>:
@@ -160,4 +160,5 @@ a.ub-topic-title:hover { text-decoration: underline; text-decoration-thickness: 
 /* a key to press */
 .ub-kbd { display: inline-block; min-width: calc(1em + var(--space-2)); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-ink-faint); border-bottom-width: var(--border-width-focus); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-ink); font: var(--font-weight-medium) var(--text-xs) / var(--leading-normal) var(--font-data); text-align: center; white-space: nowrap; }
 .ub-keys { display: inline-flex; gap: var(--space-0-5); }
+@media (pointer: coarse) { .ub-section-label > a, .ub-section-label-link, .ub-meta > a { padding-block: var(--hit-pad); margin-block: calc(var(--hit-pad) * -1); } }
 }

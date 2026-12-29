@@ -9,7 +9,7 @@
 .ub-tabs { display: grid; gap: var(--space-4); align-content: start; }
 .ub-tabs-list { position: relative; display: flex; overflow: auto hidden; scrollbar-width: thin; box-shadow: inset 0 calc(var(--border-width-control) * -1) 0 var(--color-rule-strong); }
 .ub-tab { flex: none; display: inline-flex; align-items: center; gap: var(--space-1-5); min-height: var(--size-control); padding: 0 var(--pad-control-x); border: 0; background: transparent; color: var(--color-ink-muted); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-ui); white-space: nowrap; }
-.ub-tab:hover { color: var(--color-ink); }
+@media (hover: hover) { .ub-tab:hover { color: var(--color-ink); } }
 /* the accent bar stands on the strip's rule */
 .ub-tab[aria-selected="true"] { color: var(--color-ink); box-shadow: inset 0 calc(var(--border-width-control) * -1) 0 var(--color-rule-strong), inset 0 calc((var(--border-width-current) + var(--border-width-control)) * -1) 0 var(--color-accent); }
 .ub-tab:is(:disabled, [data-disabled]) { opacity: 0.45; cursor: not-allowed; }
@@ -48,7 +48,7 @@
 .ub-toc ol { list-style: none; display: grid; border-left: var(--border-width-focus) solid var(--color-rule); }
 .ub-toc a { display: block; padding: var(--space-1-5) 0 var(--space-1-5) var(--space-3); margin-left: calc(var(--border-width-focus) * -1); color: var(--color-ink-muted); text-decoration: none; border-left: var(--border-width-current) solid transparent; }
 .ub-toc a[data-depth="2"] { padding-left: var(--space-6); font-size: var(--text-xs); }
-.ub-toc a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.2em; }
+@media (hover: hover) { .ub-toc a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.2em; } }
 .ub-toc a[aria-current="true"] { color: var(--color-ink); font-weight: var(--font-weight-semibold); border-left-color: var(--color-accent); }
 .ub-toc[data-sticky] { position: sticky; top: var(--space-4); max-height: calc(100dvh - var(--space-8)); overflow-y: auto; scrollbar-width: thin; }
 
@@ -59,7 +59,7 @@
 .ub-breadcrumb li + li::before { content: "/"; content: "/" / ""; margin-right: var(--space-1); color: var(--color-ink-faint); }
 .ub-breadcrumb[data-sep="chevron"] li + li::before { content: "›"; content: "›" / ""; }
 .ub-breadcrumb :is(a, button) { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.2em; }
-.ub-breadcrumb :is(a, button):hover { color: var(--color-link); text-decoration-color: currentColor; }
+@media (hover: hover) { .ub-breadcrumb :is(a, button):hover { color: var(--color-link); text-decoration-color: currentColor; } }
 .ub-breadcrumb [aria-current] { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
 
 /* ---------- pager: back and next between steps or pages ---------- */
@@ -68,12 +68,13 @@
 .ub-pager a > span { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--text-xs) var(--font-ui); color: var(--color-ink-muted); }
 .ub-pager a > strong { font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display); text-wrap: balance; }
 .ub-pager a[rel="next"] { grid-column: 2; text-align: right; justify-items: end; }
-.ub-pager a:hover strong { text-decoration: underline; text-underline-offset: 0.15em; }
+@media (hover: hover) { .ub-pager a:hover strong { text-decoration: underline; text-underline-offset: 0.15em; } }
 
 /* ---------- main navigation with panels ---------- */
 .ub-navmenu-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 var(--space-1); list-style: none; margin: 0; padding: 0; }
 .ub-navmenu-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-control); padding: 0 var(--space-2-5); border: 0; background: transparent; color: var(--color-ink-muted); font: var(--font-weight-medium) var(--text-sm) / var(--leading-none) var(--font-ui); text-decoration: none; white-space: nowrap; }
-.ub-navmenu-link:is(:hover, [data-popup-open]) { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.ub-navmenu-link[data-popup-open] { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+@media (hover: hover) { .ub-navmenu-link:hover { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 8%, transparent); } }
 .ub-navmenu-link[aria-current="page"], .ub-navmenu-link[data-current] { color: var(--color-ink); box-shadow: inset 0 calc(var(--border-width-current) * -1) 0 var(--color-accent); }
 /* the masthead can be the accent itself, so it brings its own mark */
 .ub-on-masthead .ub-navmenu-link:is([aria-current="page"], [data-current]) { box-shadow: inset 0 calc(var(--border-width-current) * -1) 0 var(--color-masthead-current); }
@@ -84,15 +85,15 @@
 /* keeps the panel open while the pointer crosses the gap */
 .ub-navmenu-positioner::before { content: ""; position: absolute; inset: calc(var(--space-2) * -1) 0 auto; height: var(--space-2); }
 /* it floats, so it stands on the popup ground, and what is in it takes its tones from that (as in overlay.css) */
-.ub-navmenu-popup { --color-surface: var(--color-overlay); --color-surface-sunk: color-mix(in srgb, var(--color-ink) 8%, var(--color-overlay)); --color-rule: color-mix(in srgb, var(--color-ink) 16%, transparent); position: relative; width: var(--popup-width, auto); height: var(--popup-height, auto); color: var(--color-ink); background: var(--color-overlay); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); transition: opacity var(--duration-fast) var(--ease-out), width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out); outline: none; }
+.ub-navmenu-popup { max-height: var(--available-height, 100dvh); --color-surface: var(--color-overlay); --color-surface-sunk: color-mix(in srgb, var(--color-ink) 8%, var(--color-overlay)); --color-rule: color-mix(in srgb, var(--color-ink) 16%, transparent); position: relative; width: var(--popup-width, auto); height: var(--popup-height, auto); color: var(--color-ink); background: var(--color-overlay); border: var(--border-width-control) solid var(--color-rule-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-overlay); transition: opacity var(--duration-fast) var(--ease-out), width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out); outline: none; }
 .ub-navmenu-popup:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 .ub-navmenu-viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
-.ub-navmenu-panel { display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; max-width: min(calc(var(--dialog-width) * 1.4), calc(100vw - var(--space-8))); height: 100%; font: var(--text-sm) / var(--leading-snug) var(--font-ui); transition: opacity var(--duration-base) var(--ease-out); }
+.ub-navmenu-panel { display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; max-width: min(calc(var(--dialog-width) * 1.4), calc(100vw - var(--space-8))); height: 100%; overflow-y: auto; font: var(--text-sm) / var(--leading-snug) var(--font-ui); transition: opacity var(--duration-base) var(--ease-out); }
 .ub-navmenu-panel:has(.ub-navmenu-feature) { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
 .ub-navmenu-panel:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 .ub-navmenu-links { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(calc(var(--space-16) * 3), 1fr)); align-content: start; gap: 0 var(--space-2); list-style: none; margin: 0; padding: var(--space-2); }
 .ub-navmenu-card { display: grid; gap: var(--space-0-5); padding: var(--space-2) var(--space-2-5); color: var(--color-ink); text-decoration: none; }
-.ub-navmenu-card:hover { background: var(--color-surface-sunk); }
+@media (hover: hover) { .ub-navmenu-card:hover { background: var(--color-surface-sunk); } }
 .ub-navmenu-card[aria-current="page"] { box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
 .ub-navmenu-card:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
 .ub-navmenu-card strong { font-weight: var(--font-weight-semibold); }
@@ -113,5 +114,14 @@
   .ub-tabs[data-orientation="vertical"] { grid-template-columns: minmax(0, 1fr); }
   .ub-navmenu-panel:has(.ub-navmenu-feature) { grid-template-columns: minmax(0, 1fr); }
   .ub-navmenu-links { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .ub-toc a { padding-block: max(var(--space-1-5), var(--hit-pad)); }
+  /* a trail on one line takes the room it did; when it wraps, its lines stand far enough apart to hit the right one */
+  .ub-breadcrumb { margin-block: calc(var(--hit-pad) * -1); row-gap: 0; }
+  .ub-breadcrumb li { display: flex; align-items: baseline; padding-block: var(--hit-pad); }
+  .ub-breadcrumb :is(a, button) { padding: var(--hit-pad) var(--space-1-5); margin: calc(var(--hit-pad) * -1) calc(var(--space-1-5) * -1); }
+  .ub-navmenu-card { min-height: var(--size-control); align-content: center; }
+  .ub-navmenu-group > a, .ub-navmenu-feature a { padding-block: max(var(--space-1-5), var(--hit-pad)); }
 }
 }

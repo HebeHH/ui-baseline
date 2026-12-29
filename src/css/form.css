@@ -61,7 +61,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-search:has(> .ub-clear) > .ub-input { padding-right: var(--size-control); }
 .ub-search > .ub-input::-webkit-search-cancel-button { display: none; }
 .ub-clear { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: var(--size-control); height: 100%; padding: 0; border: 0; background: transparent; color: var(--color-ink-muted); }
-.ub-clear:hover { color: var(--color-ink); }
+@media (hover: hover) { .ub-clear:hover { color: var(--color-ink); } }
 .ub-clear:focus-visible { outline-offset: calc(var(--border-width-focus) * -2); }
 .ub-clear .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 
@@ -107,7 +107,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-number > .ub-input-addon:first-child + input { padding-left: var(--space-1); }
 .ub-number > .ub-input-addon:not(:first-child) { padding-left: 0; background: transparent; }
 .ub-number > button { flex: none; display: grid; place-items: center; width: max(var(--space-6), calc(var(--size-control) * 0.8)); padding: 0; border: 0; border-left: var(--border-width-hair) solid var(--color-rule); background: transparent; color: var(--color-ink-muted); }
-.ub-number > button:hover:not([data-disabled]) { background: var(--color-surface-sunk); color: var(--color-ink); }
+@media (hover: hover) { .ub-number > button:hover:not([data-disabled]) { background: var(--color-surface-sunk); color: var(--color-ink); } }
 .ub-number > button[data-disabled] { opacity: 0.4; cursor: not-allowed; }
 .ub-number > button .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 
@@ -147,7 +147,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-segmented > label { position: relative; flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); max-width: 100%; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 var(--pad-control-x); background: var(--color-surface); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-ui); white-space: nowrap; cursor: pointer; }
 .ub-segmented > label[data-icon-only] { padding: 0; min-width: calc(var(--size-control) - var(--border-width-control) * 2); }
 .ub-segmented > label > input { appearance: none; position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-.ub-segmented > label:hover { background: var(--color-surface-sunk); }
+@media (hover: hover) { .ub-segmented > label:hover { background: var(--color-surface-sunk); } }
 .ub-segmented > label:has(> input:checked) { background: var(--color-selected); color: var(--color-on-selected); }
 .ub-segmented > label:has(> input:focus-visible) { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
 .ub-segmented > label:has(> input:checked:focus-visible) { box-shadow: inset 0 0 0 calc(var(--border-width-focus) * 2) var(--color-on-selected); }
@@ -192,7 +192,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-step-slider > label > input { appearance: none; position: absolute; opacity: 0; inset: 0 0 auto; width: 100%; height: var(--stop); margin: 0; cursor: inherit; }
 .ub-stop { display: grid; place-items: center; width: var(--stop); height: var(--stop); border-radius: var(--radius-round); background: var(--color-surface); border: var(--border-width-control) solid var(--color-control-edge); font-size: var(--text-md); line-height: var(--leading-none); transition: background-color var(--duration-fast) var(--ease-out); }
 .ub-stop:empty::after { content: ""; width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-round); background: var(--color-ink-muted); }
-.ub-step-slider > label:hover .ub-stop { background: var(--color-surface-sunk); }
+@media (hover: hover) { .ub-step-slider > label:hover .ub-stop { background: var(--color-surface-sunk); } }
 .ub-step-slider > label:has(> input:checked) { color: var(--color-ink); font-weight: var(--font-weight-semibold); }
 .ub-step-slider > label:has(> input:checked) .ub-stop { background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 0 0 var(--border-width-focus) var(--color-surface), 0 0 0 calc(var(--border-width-focus) * 2) var(--color-ink); }
 .ub-step-slider > label:has(> input:checked) .ub-stop:empty::after { width: var(--space-2-5); height: var(--space-2-5); background: var(--color-on-accent); }
@@ -200,4 +200,9 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 /* data-labels="ends": only the first and last words show; the rest are read out */
 .ub-step-slider[data-labels="ends"] > label:first-of-type .ub-stop-label { justify-self: start; text-align: left; white-space: nowrap; }
 .ub-step-slider[data-labels="ends"] > label:last-of-type .ub-stop-label { justify-self: end; text-align: right; white-space: nowrap; }
+@media (pointer: coarse) {
+  :is(.ub-check, .ub-switch) { min-width: var(--space-8); padding-block: max(var(--space-1), var(--hit-pad)); }
+  .ub-number > button { width: var(--size-control-sm); }
+  .ub-slider-thumb::before { inset: var(--hit-inset); }
+}
 }

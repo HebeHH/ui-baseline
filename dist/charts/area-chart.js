@@ -1,10 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useContext } from "react";
 import { scaleLinear } from "d3-scale";
 import { area as d3area, line as d3line } from "d3-shape";
 import { formatter } from "../lib/format.js";
 import { EndLabels, layoutEnds, Stretch, ticksFor, XTicks, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { distinct, pct, px, textWidth, TICK } from "./geometry.js";
 import { describe, gridOf, gridTable, nearestX } from "./line-chart.js";
 import { Canvas, ChartBox, chartName, CONTEXT, Framed, painter, useSelection, useShown, Variants } from "./plot.js";
@@ -12,7 +11,7 @@ const TOP = 10, BOTTOM = 24;
 /** Parts of a whole over time. The first series sits on the baseline, where change is easiest to read, so put the important one first. */
 export function AreaChart(props) {
     const { data, x, y, series, xFormat, format, height = 280, mode = "stacked", domain, compact, endLabels = !compact, colors } = props;
-    const H = useContext(ExpandedHeight) ?? height;
+    const [tall, onTall] = useTall(), H = tall ?? height;
     const all = distinct(data, series);
     const { shown, hidden, setHidden } = useShown(props, all);
     const pick = useSelection(props, all);
@@ -65,7 +64,7 @@ export function AreaChart(props) {
                 const { placed, room } = laid[kind];
                 return (_jsx(Canvas, { name: chartName(props, `Area chart of ${y} by ${x}`), summary: props.summary ?? describe(all, shown, grid, fmt), height: H, nav: nav, ml: Math.ceil(Math.max(yAxisRoom(tickText), firstTick)), mr: Math.ceil(Math.max(room, lastTick, 6)), children: (active) => (_jsxs(_Fragment, { children: [_jsx(YAxis, { ticks: ticks, labels: tickText, y: scale }), _jsxs(Stretch, { height: H, children: [bands.map((b) => _jsx("path", { className: "ub-area", "data-series": b.s, "data-quiet": pick.on(b.s) ? undefined : "", d: shape(b.at), style: { fill: paint(b.s) } }, b.s)), bands.map((b) => _jsx("path", { className: "ub-area-edge", d: edge(b.at) }, b.s))] }), _jsx(XTicks, { ticks: xs, y: H - BOTTOM, at: compact && xs.length > 1 ? [0, xs.length - 1] : undefined }), active !== null && _jsx("line", { className: "ub-crosshair", x1: pct(xs[active].f), x2: pct(xs[active].f), y1: TOP, y2: H - BOTTOM }), _jsx(EndLabels, { placed: placed })] })) }));
             } }) }));
-    return (_jsx(Framed, { props: props, parts: {
+    return (_jsx(Framed, { props: props, onTall: onTall, parts: {
             items: all.filter(Boolean).map((s) => ({ id: s, color: color(s), value: end < 0 ? undefined : grid.get(s, end) ?? undefined })),
             needed: all.length > 1 && (!named || laid.narrow.dropped.length > 0 || hidden.length > 0),
             hidden, onHidden: setHidden, table: gridTable(all, shown, grid, x, y, format),

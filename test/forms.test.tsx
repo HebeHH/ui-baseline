@@ -20,7 +20,14 @@ import { MultiSelect } from "../src/ui/multi-select.js";
 import { DataTable } from "../src/ui/data-table.js";
 import { getShared, setShared } from "../src/state/index.js";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+/** A screen that can be folded and unfolded: matchMedia for the one width, and a way to change it. */
+function foldable(narrow: boolean) {
+  const media = Object.assign(new EventTarget(), { matches: narrow });
+  vi.stubGlobal("matchMedia", (query: string) => (/max-width/.test(query) ? media : Object.assign(new EventTarget(), { matches: false })));
+  return (next: boolean) => act(() => { media.matches = next; media.dispatchEvent(Object.assign(new Event("change"), { matches: next })); });
+}
 const SECTORS = [{ value: "social", label: "Social development" }, { value: "security", label: "Security" }, { value: "economic", label: "Economic development", keywords: ["trade"] }];
 
 describe("names and descriptions", () => {
@@ -235,6 +242,21 @@ describe("dates", () => {
     await user.click(await screen.findByRole("button", { name: "FY2026/27" }));
     expect(onValueChange).toHaveBeenLastCalledWith(["2026-04-01", "2027-03-31"]);
   });
+});
+
+it("a range half picked survives the phone being folded: one month, on the day picked, still in focus", async () => {
+  const user = userEvent.setup(), onValueChange = vi.fn(), fold = foldable(false);
+  render(<DateRangePicker label="Period" defaultValue={["2026-04-01", "2026-04-02"]} onValueChange={onValueChange} />);
+  await user.click(screen.getByRole("button", { name: /Period/ }));
+  await user.click(await screen.findByRole("button", { name: /20 May 2026/ }));
+  expect(document.querySelectorAll(".ub-cal-month")).toHaveLength(2);
+  fold(true);
+  expect(document.querySelectorAll(".ub-cal-month")).toHaveLength(1);
+  expect((document.activeElement as HTMLElement).dataset.day).toBe("2026-05-20");
+  expect(screen.getByText("Now pick the other end")).toBeTruthy();
+  fold(false);
+  await user.click(screen.getByRole("button", { name: /10 May 2026/ }));
+  expect(onValueChange).toHaveBeenLastCalledWith(["2026-05-10", "2026-05-20"]);
 });
 
 it("two months are each named once", () => {

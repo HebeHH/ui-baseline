@@ -2,7 +2,7 @@ import "ui-baseline/css/chart.css";
 import "ui-baseline/css/button.css";
 import "ui-baseline/css/table.css";
 import "ui-baseline/css/scroll.css";
-import { createContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { formatter, type FormatSpec } from "../lib/format.js";
 import { IconButton } from "../ui/button.js";
@@ -28,6 +28,8 @@ export interface ChartFrameProps {
   table?: ChartTableData;
   /** Adds a full screen button (shown only where the browser can do it). */
   expand?: boolean;
+  /** Told the height the chart should take while the frame fills the screen, and null after. */
+  onTall?: (height: number | null) => void;
   /** loading keeps what is drawn and fades it; empty swaps it for a message. */
   state?: "ready" | "loading" | "empty";
   /** The message for an empty chart. */
@@ -42,9 +44,14 @@ export interface ChartFrameProps {
 
 /** The height a chart should take while its frame fills the screen, else null. Only used inside one island. */
 export const ExpandedHeight = createContext<number | null>(null);
+/** The same for a chart that draws its own frame, and so stands outside it: give `onTall` to Framed. */
+export function useTall(): [number | null, (height: number | null) => void] {
+  const around = useContext(ExpandedHeight), [own, onTall] = useState<number | null>(null);
+  return [own ?? around, onTall];
+}
 
 /** The frame every chart sits in. Order is fixed: title, legend, plot, foot. */
-export function ChartFrame({ title, subtitle, source, note, tools, legend, legendPlacement = "row", table, expand, state = "ready", emptyText = "No figures to show for this choice.", bare, fill, className, children }: ChartFrameProps) {
+export function ChartFrame({ title, subtitle, source, note, tools, legend, legendPlacement = "row", table, expand, onTall, state = "ready", emptyText = "No figures to show for this choice.", bare, fill, className, children }: ChartFrameProps) {
   const id = useId();
   const ref = useRef<HTMLElement>(null);
   const mounted = useMounted();
@@ -53,13 +60,16 @@ export function ChartFrame({ title, subtitle, source, note, tools, legend, legen
     const change = () => {
       const el = ref.current;
       if (!el || document.fullscreenElement !== el) return setTall(null);
-      const plot = el.querySelector<HTMLElement>("[data-view-panel='chart']");
-      // what is left under the title and legend, less the foot
-      setTall(Math.max(240, window.innerHeight - (el.scrollHeight - (plot?.offsetHeight ?? 0)) - 8));
+      const chart = el.querySelector<HTMLElement>("[data-view-panel='chart']"), plot = chart?.offsetHeight ? chart : el.querySelector<HTMLElement>(".ub-chart-body")!; // or the table, if that is showing
+      // what the screen has left after the title, legend and foot. Read from where they end, not scrollHeight, which is never less than the screen
+      const foot = el.lastElementChild!.getBoundingClientRect().bottom - el.getBoundingClientRect().top + el.scrollTop + (parseFloat(getComputedStyle(el).paddingBottom) || 0);
+      setTall(Math.max(240, Math.floor(window.innerHeight - (foot - plot.offsetHeight)) - 8));
     };
     document.addEventListener("fullscreenchange", change);
-    return () => document.removeEventListener("fullscreenchange", change);
+    window.addEventListener("resize", change); // a tablet turned, a fold opened
+    return () => { document.removeEventListener("fullscreenchange", change); window.removeEventListener("resize", change); };
   }, []);
+  useEffect(() => onTall?.(tall), [tall, onTall]);
   // drawn hidden until the script runs, so the switch beside it doesn't jump; gone where the browser can't do it
   const canExpand = expand && (!mounted || document.fullscreenEnabled);
   const toggle = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void ref.current?.requestFullscreen(); };

@@ -95,6 +95,12 @@
   --gap-control: 8px;
   --text-control: var(--text-sm);
   --text-input-min: 0px;  /* smallest text in anything you type into; 16px under a finger, or iPhones zoom the page on focus */
+  /* reach for a finger, used under (pointer: coarse) on marks that are smaller than --size-control-sm:
+     --hit-inset  inset of an invisible ::before or ::after: centred, and never smaller than the mark
+     --hit-pad    padding above and below one line of link text. Pair it with the same margin, negative, where the
+                  line should take no more room than before and nothing else to press is right above or below */
+  --hit-inset: min(0px, (100% - var(--size-control-sm)) / 2);
+  --hit-pad: max(0px, (var(--size-control-sm) - 1lh) / 2);
 
   /* charts (shared geometry) */
   --chart-tick: 4px;
@@ -135,6 +141,7 @@
      so ui/ and shells/ repeat these two numbers and the check script allows them there */
   --breakpoint-narrow: 640px;
   --breakpoint-wide: 980px;
+  --breakpoint-short: 480px;  /* @media (max-height: 480px) and (orientation: landscape): a phone held sideways, 250 to 400px of page */
 }
 
 /* the two places a person can pin a mode; with neither, the OS setting wins */
@@ -160,6 +167,8 @@
   --pad-control-x: 9px;
   --gap-control: 4px;
   --text-control: var(--text-xs);
+  --hit-inset: min(0px, (100% - var(--size-control-sm)) / 2);  /* again, so they follow the sizes above */
+  --hit-pad: max(0px, (var(--size-control-sm) - 1lh) / 2);
 }
 
 /* under a finger (phones, tablets, foldables): controls grow, in both densities. Text stays the size it was, so a

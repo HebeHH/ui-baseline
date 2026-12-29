@@ -3,7 +3,7 @@
  * A hint on hover or focus, in CSS alone. Put the control in it:
  *   <Tooltip text="Budget estimates, not actual spending"><Button>Basis</Button></Tooltip>
  * To explain a word in a sentence, set `term` and the word itself takes focus.
- * Touch screens may never see it, so it can't be the only place something is said.
+ * A finger opens a term's hint with a tap. It never sees the hint of a control, so that can't be the only place something is said.
  */
 import "ui-baseline/css/overlay.css";
 interface Props { text: string; term?: boolean; align?: "start" | "center" | "end"; class?: string }

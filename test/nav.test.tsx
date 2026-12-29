@@ -15,7 +15,14 @@ import { Resizable } from "../src/ui/resizable.js";
 import { Sidebar } from "../src/ui/sidebar.js";
 import { Tabs } from "../src/ui/tabs.js";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+/** A screen that can be folded and unfolded: matchMedia for the one width, and a way to change it. */
+function foldable(narrow: boolean) {
+  const media = Object.assign(new EventTarget(), { matches: narrow });
+  vi.stubGlobal("matchMedia", (query: string) => (/max-width/.test(query) ? media : Object.assign(new EventTarget(), { matches: false })));
+  return (next: boolean) => act(() => { media.matches = next; media.dispatchEvent(Object.assign(new Event("change"), { matches: next })); });
+}
 
 describe("Tabs", () => {
   const tabs = [{ value: "out", label: "Spending", count: "137.3" }, { value: "in", label: "Revenue" }, { value: "method", label: "Method", disabled: true }];
@@ -74,6 +81,19 @@ describe("NavigationMenu", () => {
     const sheet = await screen.findByRole("dialog", { name: "Menu" });
     expect(within(sheet).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/m", "/t", "/s"]);
   });
+  it("lets go of what is open when the screen unfolds or folds, since its button has gone", async () => {
+    const user = userEvent.setup(), fold = foldable(true);
+    render(<NavigationMenu items={items} />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    await screen.findByRole("dialog", { name: "Menu" });
+    fold(false);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.querySelector(".ub-backdrop")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Spending" }));
+    await screen.findByRole("link", { name: /Ministries/ });
+    fold(true);
+    await waitFor(() => expect(screen.queryByRole("link", { name: /Ministries/ })).toBeNull());
+  });
 });
 
 describe("Sidebar", () => {
@@ -87,6 +107,14 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Spending" }).getAttribute("aria-current")).toBe("true");
     await user.click(screen.getByRole("button", { name: "Show labels" }));
     expect(screen.getByRole("link", { name: "By ministry" })).toBeTruthy();
+  });
+  it("closes its sheet when the screen unfolds and the sidebar is back", async () => {
+    const user = userEvent.setup(), fold = foldable(true);
+    render(<Sidebar title="Budget" groups={[{ links: [{ label: "Revenue", href: "/r", icon: "chart" }] }]} />);
+    await user.click(screen.getByRole("button", { name: "Budget" }));
+    await screen.findByRole("dialog", { name: "Budget" });
+    fold(false);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
 

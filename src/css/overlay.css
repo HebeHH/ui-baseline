@@ -14,6 +14,8 @@
   scrolls and shows that it does, and a foot that stays put.
   Classes: .ub-overlay-head (.ub-overlay-path, .ub-overlay-title, .ub-overlay-tools),
   .ub-overlay-body.ub-scroll-cue > .ub-overlay-stack, .ub-overlay-foot.
+  Keyboards: on Android an open one shortens the page, and these follow. An iPhone's covers the page, so while a dialog
+  or sheet is open ui/keyboard.ts puts its height in --keyboard and how far the screen has slid in --keyboard-top.
 */
 
 /* ---------- the shared box ---------- */
@@ -37,6 +39,8 @@
   font: var(--text-sm) / var(--leading-normal) var(--font-ui);
   outline: none;
 }
+/* where the free part of the screen ends, above an open keyboard */
+.ub-dialog-viewport, .ub-drawer-viewport, .ub-sheet { --over-keyboard: calc(var(--keyboard, 0px) - var(--keyboard-top, 0px)); }
 .ub-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); background: var(--color-scrim); transition: opacity var(--duration-base) var(--ease-out); }
 .ub-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 
@@ -79,7 +83,8 @@
 .ub-popover[data-side="bottom"]:is([data-starting-style], [data-ending-style]) { translate: 0 calc(var(--space-1) * -1); }
 .ub-popover-figure { margin: 0; font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); }
 .ub-hover-link { color: var(--color-link); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }
-.ub-hover-link:hover, .ub-hover-link[data-popup-open] { text-decoration-style: solid; }
+.ub-hover-link[data-popup-open] { text-decoration-style: solid; }
+@media (hover: hover) { .ub-hover-link:hover { text-decoration-style: solid; } }
 
 /* optional pointer; off unless asked for */
 .ub-arrow { --arrow: var(--space-2-5); width: var(--arrow); height: var(--arrow); rotate: 45deg; background: var(--color-overlay); border: var(--border-width-control) solid var(--color-rule-strong); }
@@ -92,19 +97,23 @@
 /* Popover.astro: the browser's own popover. Anchored where the browser can, centred where it can't. */
 .ub-popover[popover] { position: fixed; margin: auto; inset: 0; height: fit-content; overflow: visible; }
 .ub-popover[popover]:not(:popover-open) { display: none; }
+/* a phone on its side: no room above or below the button, so it lies over the middle of the screen */
+@position-try --ub-middle { position-area: none; inset: var(--space-2); margin: auto; }
 @supports (position-area: bottom) {
-  .ub-popover[popover] { inset: auto; margin: var(--space-1-5) 0; position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }
+  .ub-popover[popover] { inset: auto; margin: var(--space-1-5) 0; position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, --ub-middle; }
   .ub-popover[popover][data-align="end"] { position-area: bottom span-left; }
   .ub-popover[popover][data-side="top"] { position-area: top span-right; }
 }
 
 /* ---------- dialog ---------- */
-.ub-dialog-viewport { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); }
-.ub-dialog { width: min(var(--dialog-width), 100%); max-height: calc(100dvh - var(--space-8)); transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out); }
+.ub-dialog-viewport { position: fixed; inset: var(--keyboard-top, 0px) 0 var(--over-keyboard); z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); }
+.ub-dialog { width: min(var(--dialog-width), 100%); max-height: calc(100dvh - var(--keyboard, 0px) - var(--space-8)); transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out); }
 .ub-dialog[data-size="sm"] { width: min(calc(var(--dialog-width) * 0.75), 100%); }
 .ub-dialog[data-size="lg"] { width: min(calc(var(--dialog-width) * 1.5), 100%); }
 .ub-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; translate: 0 var(--space-3); }
 .ub-dialog .ub-heading { font-size: var(--text-lg); }
+/* with something to type in, it starts at the top on a touch screen, so it doesn't jump when the keyboard comes */
+@media (pointer: coarse) { .ub-dialog-viewport:has(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), textarea) { align-items: start; } }
 /* an alert is short: no rule under its head, so question and buttons read as one */
 .ub-dialog[data-alert] > .ub-overlay-head { border-bottom: 0; padding-right: var(--space-4); }
 .ub-dialog[data-alert] > .ub-overlay-body > .ub-overlay-stack { padding-top: 0; }
@@ -115,6 +124,7 @@
 dialog.ub-dialog { margin: auto; width: min(var(--dialog-width), calc(100vw - var(--space-8))); max-width: none; }
 dialog.ub-dialog[data-size="sm"] { width: min(calc(var(--dialog-width) * 0.75), calc(100vw - var(--space-8))); }
 dialog.ub-dialog[data-size="lg"] { width: min(calc(var(--dialog-width) * 1.5), calc(100vw - var(--space-8))); }
+@media (pointer: coarse) { dialog.ub-dialog:has(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), textarea) { margin-top: calc(var(--keyboard-top, 0px) + var(--space-4)); } }
 dialog.ub-dialog:not([open]) { display: none; }
 dialog.ub-dialog::backdrop { background: var(--color-scrim); }
 dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease-out); }
@@ -122,20 +132,20 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 
 /* ---------- sheet: modal, from a side ---------- */
 /* from the bottom it is a centred column on a wide screen, not a full-width strip two thirds empty */
-.ub-sheet { --sheet-off: 100% 0; --sheet-bottom: calc(var(--dialog-width) * 1.25); --sheet-bottom-edge: var(--border-width-current) var(--border-width-control) 0; border-radius: 0; box-shadow: none; }
+.ub-sheet { --sheet-max: min(85dvh, calc(100dvh - var(--keyboard, 0px) - var(--space-4))); --sheet-off: 100% 0; --sheet-bottom: calc(var(--dialog-width) * 1.25); --sheet-bottom-edge: var(--border-width-current) var(--border-width-control) 0; border-radius: 0; box-shadow: none; }
 .ub-sheet .ub-overlay-body { flex: 1 1 auto; }
-.ub-sheet[data-modal] { position: fixed; z-index: var(--z-dialog); inset: 0 0 0 auto; width: min(var(--sheet-width), 100vw); border-width: var(--border-width-current) 0 0 var(--border-width-panel); border-top-color: var(--sheet-accent, var(--color-rule-strong)); transition: translate var(--duration-slow) var(--ease-out); }
+.ub-sheet[data-modal] { position: fixed; z-index: var(--z-dialog); inset: var(--keyboard-top, 0px) 0 var(--over-keyboard) auto; width: min(var(--sheet-width), 100vw); border-width: var(--border-width-current) 0 0 var(--border-width-panel); border-top-color: var(--sheet-accent, var(--color-rule-strong)); transition: translate var(--duration-slow) var(--ease-out); }
 .ub-sheet[data-modal][data-size="lg"] { width: min(var(--dialog-width), 100vw); }
-.ub-sheet[data-modal][data-side="left"] { --sheet-off: -100% 0; inset: 0 auto 0 0; border-width: var(--border-width-current) var(--border-width-panel) 0 0; }
-.ub-sheet[data-modal][data-side="bottom"] { --sheet-off: 0 100%; inset: auto 0 0 0; margin-inline: auto; width: min(var(--sheet-bottom), 100%); max-height: 85dvh; border-width: var(--sheet-bottom-edge); }
+.ub-sheet[data-modal][data-side="left"] { --sheet-off: -100% 0; inset: var(--keyboard-top, 0px) auto var(--over-keyboard) 0; border-width: var(--border-width-current) var(--border-width-panel) 0 0; }
+.ub-sheet[data-modal][data-side="bottom"] { --sheet-off: 0 100%; inset: auto 0 var(--over-keyboard) 0; margin-inline: auto; width: min(var(--sheet-bottom), 100%); max-height: var(--sheet-max); border-width: var(--sheet-bottom-edge); }
 .ub-sheet[data-modal]:is([data-starting-style], [data-ending-style]) { translate: var(--sheet-off); }
 @media (max-width: 640px) {
-  .ub-sheet[data-modal], .ub-sheet[data-modal][data-side] { --sheet-off: 0 100%; inset: auto 0 0 0; width: 100%; max-height: 85dvh; border-width: var(--border-width-current) 0 0; }
+  .ub-sheet[data-modal], .ub-sheet[data-modal][data-side] { --sheet-off: 0 100%; inset: auto 0 var(--over-keyboard) 0; width: 100%; max-height: var(--sheet-max); border-width: var(--border-width-current) 0 0; }
 }
 
 /* the swipeable one: the same bottom sheet with a grip, following the finger */
-.ub-drawer-viewport { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; }
-.ub-sheet[data-drawer] { width: min(var(--sheet-bottom), 100%); max-height: 85dvh; border-width: var(--sheet-bottom-edge); border-top-color: var(--sheet-accent, var(--color-rule-strong)); translate: 0 var(--drawer-swipe-movement-y, 0); transition: translate var(--duration-slow) var(--ease-out); touch-action: auto; }
+.ub-drawer-viewport { position: fixed; inset: var(--keyboard-top, 0px) 0 var(--over-keyboard); z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; }
+.ub-sheet[data-drawer] { width: min(var(--sheet-bottom), 100%); max-height: var(--sheet-max); border-width: var(--sheet-bottom-edge); border-top-color: var(--sheet-accent, var(--color-rule-strong)); translate: 0 var(--drawer-swipe-movement-y, 0); transition: translate var(--duration-slow) var(--ease-out); touch-action: auto; }
 .ub-sheet[data-drawer]:is([data-starting-style], [data-ending-style]) { translate: 0 100%; }
 @media (max-width: 640px) { .ub-sheet[data-drawer] { width: 100%; border-width: var(--border-width-current) 0 0; } }
 .ub-sheet[data-drawer][data-swiping] { transition: none; user-select: none; }
@@ -181,7 +191,7 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
   .ub-sheet[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
 }
 @media (max-width: 640px) {
-  .ub-sheet[data-docked] { --docked-from: 0 100%; contain: none; position: fixed; inset: auto 0 0 0; min-width: 100%; height: auto; min-height: 0; max-height: 70dvh; border-width: var(--border-width-current) 0 0; border-top-color: var(--sheet-accent, var(--color-panel-edge)); }
+  .ub-sheet[data-docked] { --docked-from: 0 100%; contain: none; position: fixed; inset: auto 0 var(--over-keyboard) 0; min-width: 100%; height: auto; min-height: 0; max-height: min(max(70dvh, calc(var(--space-16) * 5)), var(--sheet-max)); border-width: var(--border-width-current) 0 0; border-top-color: var(--sheet-accent, var(--color-panel-edge)); }
 }
 
 /* ---------- tooltip ---------- */
@@ -204,7 +214,10 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 .ub-tooltip > [role="tooltip"] { display: none; position: absolute; z-index: var(--z-dialog); bottom: calc(100% + var(--space-1-5)); left: 50%; translate: -50% 0; }
 .ub-tooltip[data-align="start"] > [role="tooltip"] { left: 0; translate: none; }
 .ub-tooltip[data-align="end"] > [role="tooltip"] { left: auto; right: 0; translate: none; }
-.ub-tooltip:hover > [role="tooltip"], .ub-tooltip:has(:focus-visible) > [role="tooltip"] { display: block; animation: ub-fade-in var(--duration-fast) var(--ease-out); }
+.ub-tooltip:has(:focus-visible) > [role="tooltip"] { display: block; animation: ub-fade-in var(--duration-fast) var(--ease-out); }
+@media (hover: hover) { .ub-tooltip:hover > [role="tooltip"] { display: block; animation: ub-fade-in var(--duration-fast) var(--ease-out); } }
+/* a finger: a word opens its hint with a tap, and the next tap elsewhere closes it. A control just does its job */
+@media (hover: none) { .ub-tooltip:has(> .ub-tooltip-term):is(:hover, :focus-within) > [role="tooltip"] { display: block; } }
 /* covers the gap, so the pointer can travel from the control to the hint */
 .ub-tooltip > [role="tooltip"]::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--space-1-5); }
 @supports (position-area: top) {
@@ -249,5 +262,19 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 @media (max-width: 640px) {
   .ub-toast-region, .ub-toast-region[data-position], :root:has(:is(.ub-backdrop, .ub-sheet[data-docked]:not([hidden]))) .ub-toast-region[data-position] { inset-inline: var(--space-4); width: auto; translate: none; }
   :root:has(:is(.ub-backdrop, .ub-sheet[data-docked]:not([hidden]))) .ub-toast-region[data-position] { inset-block: var(--space-4) auto; flex-direction: column-reverse; }
+}
+/* ---------- very little height left ----------
+   A phone on its side with its keyboard open leaves about 130 pixels: less than a head and a foot. Then the whole popup
+   scrolls instead of its body. ui/keyboard.ts sets data-short-screen. */
+:root[data-short-screen] :is(.ub-dialog, .ub-sheet) { overflow-y: auto; overscroll-behavior: contain; }
+:root[data-short-screen] :is(.ub-dialog, .ub-sheet) :is(.ub-overlay-body, .ub-drawer-content) { flex: none; overflow: visible; }
+
+/* ---------- a phone folded like a book ----------
+   The screen is two halves with the hinge between them. What is centred goes on the left half; a side panel stays on
+   its own side and never crosses. Untested on a device. */
+@media (horizontal-viewport-segments: 2) {
+  .ub-dialog-viewport, .ub-drawer-viewport, dialog.ub-dialog, .ub-sheet[data-modal][data-side="bottom"] { right: calc(100vw - env(viewport-segment-right 0 0, 100vw)); }
+  dialog.ub-dialog { max-width: calc(env(viewport-segment-width 0 0, 100vw) - var(--space-8)); }
+  .ub-sheet[data-modal], .ub-sheet[data-drawer] { max-width: env(viewport-segment-width 0 0, 100vw); }
 }
 }

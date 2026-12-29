@@ -35,7 +35,7 @@
 .ub-sankey-host[data-static] .ub-sankey-scroll { position: static; }
 /* only when someone opened a fold that has no room */
 .ub-sankey-scroll[data-taller] { overflow: hidden auto; border-bottom: var(--border-width-hair) solid var(--color-rule); }
-.ub-sankey { display: block; max-width: none; width: var(--sankey-w, 100%); height: var(--sankey-h, auto); user-select: none; }
+.ub-sankey { display: block; max-width: none; width: var(--sankey-w, 100%); height: var(--sankey-h, auto); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- column heads ---------- */
 .ub-sankey-heads { position: relative; flex: none; height: var(--space-12); overflow: hidden; }
@@ -72,7 +72,7 @@
 .ub-sankey-node[data-tone="hub"] .ub-sankey-bar, .ub-sankey-trunk[data-tone="hub"] { fill: var(--color-ink); }
 /* a gathering of small ones is an outline: not one thing, and not a sector's colour */
 .ub-sankey-node[data-tone="fold"] .ub-sankey-bar { fill: var(--color-ground); stroke: var(--color-ink-muted); }
-.ub-sankey-node:hover .ub-sankey-bar { stroke-width: var(--border-width-focus); }
+@media (hover: hover) { .ub-sankey-node:hover .ub-sankey-bar { stroke-width: var(--border-width-focus); } } /* a tap would leave it on */
 .ub-sankey-node:is([aria-current="true"], :focus-visible) .ub-sankey-bar { stroke: var(--color-focus); stroke-width: var(--border-width-current); }
 .ub-sankey-node:focus-visible .ub-sankey-hit { stroke: var(--color-focus); stroke-width: var(--border-width-focus); vector-effect: non-scaling-stroke; }
 .ub-sankey[data-tracing] .ub-sankey-node:not([data-on]) .ub-sankey-bar { opacity: var(--chart-faded-opacity); }
@@ -81,7 +81,8 @@
 .ub-sankey-fan { opacity: var(--chart-fan-rest); transition: opacity var(--duration-fast) var(--ease-out); }
 .ub-sankey-fan-from { stop-color: var(--fan, var(--color-ink-muted)); stop-opacity: 0.7; }
 .ub-sankey-fan-to { stop-color: var(--fan, var(--color-ink-muted)); stop-opacity: 0; }
-.ub-sankey-node:is(:hover, :focus-visible, [data-on]) .ub-sankey-fan { opacity: 1; }
+.ub-sankey-node:is(:focus-visible, [data-on]) .ub-sankey-fan { opacity: 1; }
+@media (hover: hover) { .ub-sankey-node:hover .ub-sankey-fan { opacity: 1; } }
 .ub-sankey[data-tracing] .ub-sankey-node:not([data-on]) .ub-sankey-fan { opacity: var(--chart-faded-opacity); }
 
 /* ---------- labels: on the flows, held clear of them by an outline in the ground's colour ---------- */
@@ -105,9 +106,13 @@
 
 /* ---------- zoom ---------- */
 /* the control has a strip of its own under the canvas: over it, it covered whatever label came last */
-.ub-sankey-host[data-mode="zoom"] .ub-sankey { cursor: grab; touch-action: none; }
+/* One finger pans and two zoom. While everything shows there is nothing to pan, so a finger going up or down scrolls the
+   page as usual; zoomed in, sankey.tsx passes the finger on to the page when the chart is at its top or foot. */
+.ub-sankey-host[data-mode="zoom"] .ub-sankey-area .ub-sankey { cursor: grab; touch-action: none; }
+.ub-sankey-host[data-mode="zoom"] .ub-sankey-area .ub-sankey[data-whole] { touch-action: pan-y; }
 .ub-sankey[data-dragging], .ub-sankey[data-dragging] * { cursor: grabbing !important; }
 .ub-sankey-host[data-mode="zoom"] .ub-sankey-area { margin-bottom: calc(var(--space-6) + var(--space-3)); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+@media (pointer: coarse) { .ub-sankey-host[data-mode="zoom"] .ub-sankey-area { margin-bottom: calc(var(--size-control-sm) + var(--space-3)); } }
 .ub-sankey-zoom { position: absolute; z-index: var(--z-sticky); right: 0; top: calc(100% + var(--space-1-5)); display: flex; align-items: center; background: var(--color-overlay); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-control); }
 .ub-sankey-zoom output { min-width: 5ch; text-align: center; font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
 
@@ -118,7 +123,7 @@
 .ub-sankey-step-head > .ub-sankey-meters { grid-column: 1 / -1; }
 .ub-sankey-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ub-sankey-side > label { justify-content: center; text-align: center; }
-.ub-sankey-steps .ub-sankey { width: 100%; height: auto; touch-action: manipulation; }
+.ub-sankey-steps .ub-sankey { width: 100%; height: auto; }
 .ub-sankey-steps .ub-sankey-label { pointer-events: none; }
 .ub-sankey-steps .ub-sankey .ub-icon { stroke: var(--color-ink-muted); pointer-events: none; }
 .ub-sankey-steps .ub-sankey-node[aria-current="true"] .ub-sankey-hit { fill: var(--color-highlight); }

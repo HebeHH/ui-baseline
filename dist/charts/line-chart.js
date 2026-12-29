@@ -1,10 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useContext } from "react";
 import { scaleLinear } from "d3-scale";
 import { line as d3line } from "d3-shape";
 import { formatter } from "../lib/format.js";
 import { At, EndLabels, Label, layoutEnds, Stretch, ticksFor, XTicks, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { distinct, LINE, num, pct, placeLabels, px, str, TEXT, textWidth, TICK, wrap } from "./geometry.js";
 import { Canvas, ChartBox, chartName, CONTEXT, Framed, listed, painter, Tiers, useSelection, useShown, Variants } from "./plot.js";
 /** Turns long rows into a grid of series by x. */
@@ -25,7 +24,7 @@ const TOP = 10, BOTTOM = 24;
 /** Change over time, one line per series, each named at its end. */
 export function LineChart(props) {
     const { data, x, y, series, xFormat, format, height = 280, zero = true, domain, references, annotations, compact, endLabels = !compact, colors } = props;
-    const H = useContext(ExpandedHeight) ?? height;
+    const [tall, onTall] = useTall(), H = tall ?? height;
     const all = distinct(data, series);
     const { shown, hidden, setHidden } = useShown(props, all);
     const pick = useSelection(props, all);
@@ -75,7 +74,7 @@ export function LineChart(props) {
                                 ? _jsx("line", { className: "ub-reference", x1: "0%", x2: "100%", y1: px(yOf(r.y)), y2: px(yOf(r.y)) }, i)
                                 : _jsx("line", { className: "ub-reference", x1: pct(xAt(xs, r.x)), x2: pct(xAt(xs, r.x)), y1: TOP, y2: H - BOTTOM }, i))), active !== null && _jsx("line", { className: "ub-crosshair", x1: pct(xs[active].f), x2: pct(xs[active].f), y1: TOP, y2: H - BOTTOM }), _jsx(Stretch, { height: H, children: order.map((s) => _jsx("path", { className: "ub-series-line", "data-series": s, d: draw(s), style: { stroke: paint(s) } }, s)) }), order.map((s) => { const i = last(s); return i < 0 ? null : _jsx("circle", { className: "ub-dot", cx: pct(xs[i].f), cy: px(yOf(grid.get(s, i))), r: 3.5, style: { fill: paint(s) } }, s); }), active !== null && order.map((s) => { const v = grid.get(s, active); return v === null ? null : _jsx("circle", { className: "ub-dot", "data-active": "", cx: pct(xs[active].f), cy: px(yOf(v)), r: 4.5, style: { fill: paint(s) } }, s); }), !!(references?.length || annotations?.length) && (_jsx(Tiers, { plan: notes, children: (all) => all.map((n) => (_jsxs("g", { children: [n.lead && _jsx(At, { f: n.f, children: _jsx("path", { className: "ub-note-lead", d: `M0 ${n.lead[0]}L${n.lead[1]} ${n.lead[2]}` }) }), _jsx(Label, { f: n.f, dx: n.dx, y: n.y, lines: n.lines, anchor: "middle", halo: true, quiet: !n.lead })] }, n.key))) })), _jsx(EndLabels, { placed: placed })] })) }));
             } }) }));
-    return (_jsx(Framed, { props: props, parts: {
+    return (_jsx(Framed, { props: props, onTall: onTall, parts: {
             items: all.filter(Boolean).map((s) => ({ id: s, color: color(s), shape: "line", value: last(s) < 0 ? undefined : grid.get(s, last(s)) })),
             needed: all.length > 1 && (!named || laid.narrow.dropped.length > 0 || hidden.length > 0),
             hidden, onHidden: setHidden,

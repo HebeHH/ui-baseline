@@ -1,9 +1,8 @@
-import { useContext } from "react";
 import { scaleLinear } from "d3-scale";
 import { line as d3line } from "d3-shape";
 import { formatter, type FormatSpec } from "../lib/format.js";
 import { At, EndLabels, Label, layoutEnds, Stretch, ticksFor, XTicks, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { type Box, distinct, LINE, num, pct, placeLabels, px, type Row, str, TEXT, textWidth, TICK, wrap } from "./geometry.js";
 import { Canvas, ChartBox, chartName, type ChartProps, CONTEXT, Framed, listed, painter, Tiers, useSelection, useShown, Variants } from "./plot.js";
 
@@ -50,7 +49,7 @@ const TOP = 10, BOTTOM = 24;
 /** Change over time, one line per series, each named at its end. */
 export function LineChart(props: LineChartProps) {
   const { data, x, y, series, xFormat, format, height = 280, zero = true, domain, references, annotations, compact, endLabels = !compact, colors } = props;
-  const H = useContext(ExpandedHeight) ?? height;
+  const [tall, onTall] = useTall(), H = tall ?? height;
   const all = distinct(data, series);
   const { shown, hidden, setHidden } = useShown(props, all);
   const pick = useSelection(props, all);
@@ -133,7 +132,7 @@ export function LineChart(props: LineChartProps) {
     </ChartBox>
   );
   return (
-    <Framed props={props} parts={{
+    <Framed props={props} onTall={onTall} parts={{
       items: all.filter(Boolean).map((s) => ({ id: s, color: color(s), shape: "line" as const, value: last(s) < 0 ? undefined : grid.get(s, last(s))! })),
       needed: all.length > 1 && (!named || laid.narrow.dropped.length > 0 || hidden.length > 0),
       hidden, onHidden: setHidden,

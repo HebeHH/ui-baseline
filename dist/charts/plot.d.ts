@@ -97,12 +97,12 @@ export interface Nav {
         y: number;
         tip: TipContent;
     };
-    /** The point under the pointer, if any. */
-    locate: (f: number, y: number, width: number) => number | null;
+    /** The point under the pointer, if any. A finger may land further from a small mark. */
+    locate: (f: number, y: number, width: number, touch?: boolean) => number | null;
     /** Points stand on a crosshair: the card keeps to one side of that line, so it never covers the dots it is about. */
     crosshair?: boolean;
-    /** Click (with where, in px down) or Enter. */
-    select?: (i: number, y?: number) => void;
+    /** Click (with where, in px down) or Enter. "gone": the marks are now others, so the card about this one closes. */
+    select?: (i: number, y?: number) => void | "gone";
 }
 interface PlotInfo {
     width: number | null;
@@ -138,11 +138,12 @@ export interface FrameParts {
     onHidden?: (ids: string[]) => void;
 }
 /** Wraps a plot in a ChartFrame when it has a title; otherwise hands it back with only its legend. */
-export declare function Framed({ props, parts, children }: {
+export declare function Framed({ props, parts, onTall, children }: {
     props: ChartProps & {
         fill?: boolean;
     };
-    parts: FrameParts;
+    parts: FrameParts; /** From useTall, for a chart whose own height goes into its drawing. */
+    onTall?: (height: number | null) => void;
     children: ReactNode;
 }): import("react").JSX.Element;
 export declare const chartName: (p: ChartProps, fallback: string) => string;

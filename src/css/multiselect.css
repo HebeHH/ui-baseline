@@ -25,7 +25,7 @@
 .ub-ms-chip > button { position: relative; flex: none; display: grid; place-items: center; width: calc(var(--size-icon) + var(--space-1)); height: var(--size-icon); padding: 0; border: 0; background: transparent; color: inherit; }
 .ub-ms-chip > button::after { content: ""; position: absolute; inset: calc(var(--space-1) * -1) 0; }
 .ub-ms-chip > button .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); opacity: 0.75; }
-.ub-ms-chip > button:hover .ub-icon { opacity: 1; }
+@media (hover: hover) { .ub-ms-chip > button:hover .ub-icon { opacity: 1; } }
 .ub-ms-more { flex: none; padding: 0 var(--space-1); font: var(--font-weight-semibold) var(--text-control) / var(--leading-none) var(--font-data); white-space: nowrap; }
 .ub-ms-count { flex: 0 1 auto; padding-left: calc(var(--pad-control-x) - var(--space-1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-semibold); }
 .ub-ms-input { flex: 1 1 0; width: 0; min-width: 1ch; height: 100%; border: 0; outline: 0; background: transparent; padding: 0 var(--space-1); color: var(--color-ink); text-overflow: ellipsis; cursor: inherit; }
@@ -37,7 +37,7 @@
 .ub-ms[data-open] .ub-ms-caret .ub-icon { rotate: 180deg; }
 
 /* in the dropdown: a line that says what is in force, then selected rows, then the rest */
-.ub-ms-status { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-ms-status { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-3); border-bottom: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ub-ms-status[data-some] > span { font-weight: var(--font-weight-semibold); color: var(--color-ink); }
 .ub-ms-status > button { min-height: var(--space-6); padding: 0 var(--space-1); margin-right: calc(var(--space-1) * -1); border: 0; background: transparent; font: var(--font-weight-semibold) var(--text-xs) / var(--leading-none) var(--font-ui); color: var(--color-link); text-decoration: underline; text-underline-offset: 0.2em; }
 .ub-ms-picked:not(:empty) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
@@ -48,4 +48,11 @@
 .ub-ms-tick { flex: none; display: grid; place-items: center; width: var(--size-box); height: var(--size-box); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-bar); background: var(--color-surface); color: transparent; }
 .ub-ms-tick .ub-icon { width: 100%; height: 100%; stroke-width: calc(var(--icon-stroke) * 1.6); }
 .ub-ms-option[aria-selected="true"] .ub-ms-tick { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-on-selected); }
+@media (pointer: coarse) {
+  /* the × reaches over the end of its own chip and the full height of the box; nothing to see changes */
+  .ub-ms-chip > button { align-self: stretch; height: auto; }
+  .ub-ms-chip > button::after { inset: calc(var(--space-1) * -1) calc(var(--space-0-5) * -1) calc(var(--space-1) * -1) calc(var(--space-2) * -1); }
+  .ub-ms-caret { width: var(--size-control-sm); }
+  .ub-ms-status > button { min-height: var(--size-control-sm); padding-inline: var(--space-2); margin-right: calc(var(--space-2) * -1); }
+}
 }

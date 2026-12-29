@@ -1,10 +1,10 @@
-import { useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { CSSProperties } from "react";
 import { hierarchy, treemap, treemapDice, treemapSquarify } from "d3-hierarchy";
 import { formatter, share } from "../lib/format.js";
 import { useMaybeShared, useValue } from "../state/index.js";
 import { Label, type LabelLine, lineWidth } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { clip, distinct, LINE, num, pct, px, type Row, str, TEXT, type TextStyle, textWidth, TICK, wrap } from "./geometry.js";
 import { Canvas, ChartBox, chartName, type ChartProps, CONTEXT, Framed, listed, painter, Tiers, useSelection, Variants } from "./plot.js";
 
@@ -147,7 +147,7 @@ function useRoom(ref: RefObject<HTMLDivElement | null>, on: boolean | undefined)
 export function Treemap(props: TreemapProps) {
   const { data, id = "id", parent = "parent", label = "label", value = "value", short = "short", levels = 1, colorBy, open, onOpenChange, bind, bindHighlight, rootName = "All", minShare = 0.004, height = 380, format, colors } = props;
   const room = useRef<HTMLDivElement>(null);
-  const filled = useRoom(room, props.fill), expanded = useContext(ExpandedHeight);
+  const filled = useRoom(room, props.fill), [expanded, onTall] = useTall();
   const H = expanded ?? filled ?? height;
   const fmt = formatter(format);
   const whole = treeOf(data, { id, parent, label, value, short, colorBy }, rootName);
@@ -196,7 +196,7 @@ export function Treemap(props: TreemapProps) {
           <Canvas name={chartName(props as ChartProps, "Treemap")} summary={summary} height={H} ml={1} mr={1}
             nav={{
               count: tiles.length,
-              at: (i) => { const t = tiles[i]!; return { f: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2, tip: { kicker: t.node !== t.top ? t.top.name : t.top.group || undefined, swatch: colorOf(t.node), title: t.node.name, figure: fmt(t.node.v), facts: [{ label: `Of ${here === root ? "the total" : here.name}`, value: share(t.node.v, here.v) }], hint: canOpen(t) ? `Click to open ${t.top.name}` : undefined } }; },
+              at: (i) => { const t = tiles[i]!; return { f: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2, tip: { kicker: t.node !== t.top ? t.top.name : t.top.group || undefined, swatch: colorOf(t.node), title: t.node.name, figure: fmt(t.node.v), facts: [{ label: `Of ${here === root ? "the total" : here.name}`, value: share(t.node.v, here.v) }], hint: canOpen(t) ? `Press to open ${t.top.name}` : undefined } }; },
               locate: (f, y) => {
                 const i = tiles.findIndex((t) => f >= t.x0 && f < t.x1 && y >= t.y0 && y < t.y1);
                 if (i >= 0) return i;
@@ -204,7 +204,7 @@ export function Treemap(props: TreemapProps) {
                 const h = heads.find((t) => f >= t.x0 && f < t.x1 && y >= t.y0 && y < t.y1);
                 return h ? tiles.findIndex((t) => t.top === h.node) : null;
               },
-              select: drill || pick.toggle ? (i) => { const t = tiles[i]!; if (canOpen(t)) setOpen(t.top.id); else pick.toggle?.(t.node.name); } : undefined,
+              select: drill || pick.toggle ? (i) => { const t = tiles[i]!; if (canOpen(t)) { setOpen(t.top.id); return "gone"; } pick.toggle?.(t.node.name); } : undefined,
             }}>
             {(active) => (
               <>
@@ -226,7 +226,7 @@ export function Treemap(props: TreemapProps) {
     </ChartBox>
   );
   return (
-    <Framed props={props as ChartProps & { fill?: boolean }} parts={{
+    <Framed props={props as ChartProps & { fill?: boolean }} onTall={onTall} parts={{
       items: colorBy ? groups.map((g) => ({ id: g, color: color(g), value: root.kids.filter((k) => k.group === g).reduce((s, k) => s + k.v, 0) })) : [], needed: !!colorBy,
       table: {
         columns: [{ key: "n", label: here === root ? "Part" : `Part of ${here.name}` }, ...(colorBy && here === root ? [{ key: "g", label: colorBy.charAt(0).toUpperCase() + colorBy.slice(1) }] : []), { key: "v", label: "Amount", format: format ?? { kind: "number" as const } }, { key: "s", label: "Share", format: { kind: "percent" as const } }],

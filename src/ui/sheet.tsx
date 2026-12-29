@@ -5,7 +5,8 @@ import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type Rea
 import { cx } from "../lib/cx.js";
 import { useValue, type ValueProps } from "../state/index.js";
 import { IconButton } from "./button.js";
-import { closeButton, closers, OverlayBody, OverlayFoot, OverlayHead, Scoped, triggerElement, useOpen, type OpenProps, type PathStep, type TriggerProp } from "./dialog.js";
+import { closeButton, closers, KeyboardWatch, OverlayBody, OverlayFoot, OverlayHead, Scoped, triggerElement, useOpen, type OpenProps, type PathStep, type TriggerProp } from "./dialog.js";
+import { watchKeyboard } from "./keyboard.js";
 
 const accentStyle = (accent?: string) => (accent ? ({ "--sheet-accent": accent } as CSSProperties) : undefined);
 
@@ -42,6 +43,7 @@ export function Sheet({ trigger, title, kind, description, actions, path, side =
   const Part = swipe ? Swipe : Base;
   const inner = (
     <>
+      <KeyboardWatch />
       <OverlayHead title={title} kind={kind} description={description} path={path} actions={actions} as={{ Title: Part.Title, Description: Part.Description }} close={closeButton(Part.Close, closeLabel)} />
       <OverlayBody>{children}</OverlayBody>
       {footer != null && <OverlayFoot>{footer}</OverlayFoot>}
@@ -145,6 +147,8 @@ export function DockedSheet({ items, path, title, kind, accent, children, action
     }
     was.current = shown;
   }, [shown]);
+
+  useEffect(() => (shown ? watchKeyboard() : undefined), [shown]);
 
   // content written in an .astro page holds every item; show the open one, from its top
   useLayoutEffect(() => {

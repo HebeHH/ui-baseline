@@ -1,15 +1,14 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useContext } from "react";
 import { scaleLinear, scaleLog, scaleSqrt } from "d3-scale";
 import { formatter } from "../lib/format.js";
 import { Label, ticksFor, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { distinct, fitLine, LINE, num, pct, placeLabels, px, str, textWidth, TICK } from "./geometry.js";
 import { Canvas, ChartBox, chartName, CONTEXT, Framed, listed, painter, Tiers, useSelection, useShown } from "./plot.js";
 /** Two measures against each other, one dot per thing. */
 export function ScatterChart(props) {
     const { data, x, y, label, size, series, format, xFormat, sizeFormat, xLabel, yLabel, sizeLabel = size, xScale = "linear", yScale = "linear", zero, trend, trendLabel = "Trend", labels = "auto", height = 340, colors } = props;
-    const H = useContext(ExpandedHeight) ?? height;
+    const [tall, onTall] = useTall(), H = tall ?? height;
     const kinds = distinct(data, series);
     const { shown, hidden, setHidden } = useShown(props, kinds);
     const pick = useSelection(props, [...new Set([...kinds.filter(Boolean), ...distinct(data, label)])]);
@@ -77,7 +76,7 @@ export function ScatterChart(props) {
                 count: points.length,
                 at: (k) => { const p = points[byX[k]]; return { f: p.f, y: p.py, tip: { kicker: p.group || undefined, swatch: p.group ? color(p.group) : undefined, title: p.name, facts: [{ label: yLabel ?? y, value: fy(p.y) }, { label: xLabel ?? x, value: fx(p.x) }, ...(size ? [{ label: sizeLabel, value: fs(p.n) }] : [])] } }; },
                 // the closest dot within reach, so small ones are easy to hit
-                locate: (f, py, w) => { let best = null, near = Infinity; byX.forEach((i, k) => { const p = points[i], d = Math.hypot((p.f - f) * w, p.py - py) - p.r; if (d < near && d <= 14) {
+                locate: (f, py, w, touch) => { let best = null, near = Infinity; byX.forEach((i, k) => { const p = points[i], d = Math.hypot((p.f - f) * w, p.py - py) - p.r; if (d < near && d <= (touch ? 24 : 14)) {
                     near = d;
                     best = k;
                 } }); return best; },
@@ -86,7 +85,7 @@ export function ScatterChart(props) {
                 const lit = active === null ? null : points[byX[active]];
                 return (_jsxs(_Fragment, { children: [yLabel && _jsx(Label, { className: "ub-tick", size: TICK, f: 0, dx: -Math.ceil(Math.max(yAxisRoom(yText), 24)), y: 0, at: "top", lines: [yLabel] }), _jsx(YAxis, { ticks: yt, labels: yText, y: (v) => Y(v) }), _jsx("line", { className: "ub-baseline", x1: "0%", x2: "100%", y1: low, y2: low }), _jsx(Tiers, { plan: xPlan, children: (ticks) => ticks.map((t) => (_jsxs("g", { className: "ub-axis", children: [_jsx("line", { x1: pct(t.f), x2: pct(t.f), y1: low, y2: low + 4 }), _jsx(Label, { className: "ub-tick", size: TICK, f: t.f, y: low + 6, at: "top", anchor: "middle", lines: [t.text] })] }, t.text))) }), xLabel && _jsx(Label, { className: "ub-tick", size: TICK, f: 1, y: H, at: "bottom", anchor: "end", lines: [xLabel] }), line && _jsx("line", { className: "ub-reference", x1: pct(line.a.f), y1: px(line.a.y), x2: pct(line.b.f), y2: px(line.b.y) }), points.map((p) => _jsx("circle", { className: "ub-point", "data-quiet": on(p) ? undefined : "", "data-active": lit?.name === p.name ? "" : undefined, cx: pct(p.f), cy: px(p.py), r: px(p.r), style: { fill: on(p) ? color(p.group) : CONTEXT } }, p.name)), line && _jsx(Label, { className: "ub-label", halo: true, quiet: true, f: 1, dx: -2, y: px(trendY), anchor: "end", lines: [trendLabel] }), _jsx(Tiers, { plan: plan, children: (got) => got.map((g) => { const p = points[g.i]; return _jsx(Label, { halo: true, f: p.f, dx: g.dx, y: px(p.py + g.dy), anchor: g.anchor, lines: [p.name], quiet: !on(p) }, p.name); }) })] }));
             } }) }));
-    return (_jsx(Framed, { props: props, parts: {
+    return (_jsx(Framed, { props: props, onTall: onTall, parts: {
             items: kinds.filter(Boolean).map((k) => ({ id: k, color: color(k), shape: "dot" })), needed: kinds.length > 1, hidden, onHidden: setHidden,
             table: {
                 columns: [{ key: "n", label: cap(label) }, ...(series ? [{ key: "g", label: cap(series) }] : []), { key: "x", label: xLabel ?? cap(x), format: xFormat ?? NUMBER }, { key: "y", label: yLabel ?? cap(y), format: format ?? NUMBER }, ...(size ? [{ key: "s", label: cap(sizeLabel), format: sizeFormat ?? NUMBER }] : [])],

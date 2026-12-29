@@ -31,6 +31,8 @@ export interface ChartFrameProps {
     table?: ChartTableData;
     /** Adds a full screen button (shown only where the browser can do it). */
     expand?: boolean;
+    /** Told the height the chart should take while the frame fills the screen, and null after. */
+    onTall?: (height: number | null) => void;
     /** loading keeps what is drawn and fades it; empty swaps it for a message. */
     state?: "ready" | "loading" | "empty";
     /** The message for an empty chart. */
@@ -44,5 +46,7 @@ export interface ChartFrameProps {
 }
 /** The height a chart should take while its frame fills the screen, else null. Only used inside one island. */
 export declare const ExpandedHeight: import("react").Context<number | null>;
+/** The same for a chart that draws its own frame, and so stands outside it: give `onTall` to Framed. */
+export declare function useTall(): [number | null, (height: number | null) => void];
 /** The frame every chart sits in. Order is fixed: title, legend, plot, foot. */
-export declare function ChartFrame({ title, subtitle, source, note, tools, legend, legendPlacement, table, expand, state, emptyText, bare, fill, className, children }: ChartFrameProps): import("react").JSX.Element;
+export declare function ChartFrame({ title, subtitle, source, note, tools, legend, legendPlacement, table, expand, onTall, state, emptyText, bare, fill, className, children }: ChartFrameProps): import("react").JSX.Element;

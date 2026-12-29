@@ -38,7 +38,8 @@
   white-space: nowrap;
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
-.ub-btn:hover { background: var(--btn-bg-hover); }
+@media (hover: hover) { .ub-btn:hover { background: var(--btn-bg-hover); } }
+.ub-btn:active { background: var(--btn-bg-hover); }
 .ub-btn[data-variant="primary"] {
   --btn-bg: var(--color-accent);
   --btn-ink: var(--color-on-accent);
@@ -98,4 +99,10 @@
 /* copy feedback: the icon swaps to a tick for a moment (ui.js sets data-done) */
 .ub-btn[data-done] .ub-icon:not([data-done-icon]) { display: none; }
 .ub-btn:not([data-done]) [data-done-icon] { display: none; }
+@media (pointer: coarse) {
+  /* holding a button down shows its hint (ui/tooltip.tsx); it must not select its words */
+  button.ub-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* a taller box to hit that takes the same room as the words alone */
+  .ub-btn[data-variant="link"]:not([data-size="sm"], [data-size="lg"]) { min-height: var(--size-control-sm); margin-block: calc((1em + var(--border-width-hair) * 2 - var(--size-control-sm)) / 2); }
+}
 }

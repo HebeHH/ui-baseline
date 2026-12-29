@@ -5,7 +5,7 @@
   like a search box, and the dialog it opens. Rows are .ub-option, from combobox.css.
 */
 .ub-cmd-trigger { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control); max-width: 100%; padding: 0 var(--space-2) 0 var(--space-2-5); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-ink-muted); font: var(--text-control) / var(--leading-snug) var(--font-ui); text-align: left; }
-.ub-cmd-trigger:hover { background: var(--color-surface-sunk); color: var(--color-ink); }
+@media (hover: hover) { .ub-cmd-trigger:hover { background: var(--color-surface-sunk); color: var(--color-ink); } }
 .ub-cmd-trigger > span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ub-cmd-trigger > .ub-kbd { flex: none; }
 
@@ -18,5 +18,11 @@
 .ub-cmd .ub-listbox { flex: 0 1 auto; min-height: 0; max-height: none; }
 .ub-cmd .ub-option { min-height: var(--size-control); }
 .ub-cmd-end { flex: none; display: flex; gap: var(--space-1); }
-@media (max-width: 640px) { .ub-cmd { top: var(--space-3); max-height: calc(100dvh - var(--space-6)); } .ub-cmd .ub-drop-foot { display: none; } }
+/* small screens, and any screen whose keyboard takes part of it: right at the top, down to the keyboard (--keyboard*: ui/keyboard.ts) */
+@media (max-width: 640px), (pointer: coarse) { /* check-tokens: ok the narrow breakpoint, or a finger */
+  .ub-cmd { top: calc(var(--keyboard-top, 0px) + var(--space-3)); max-height: calc(100dvh - var(--keyboard, 0px) - var(--space-6)); }
+  .ub-cmd .ub-drop-foot, .ub-cmd-trigger > .ub-kbd { display: none; }
+}
+/* a phone folded like a book: on the left half, clear of the hinge. Untested on a device */
+@media (horizontal-viewport-segments: 2) { .ub-cmd { left: calc(env(viewport-segment-width 0 0, 100vw) / 2); max-width: calc(env(viewport-segment-width 0 0, 100vw) - var(--space-6)); } }
 }

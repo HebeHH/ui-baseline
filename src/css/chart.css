@@ -54,7 +54,9 @@
 .ub-chart:has(.ub-datatip[data-show]) { position: relative; z-index: var(--z-overlay); }
 .ub-chart-bare { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .ub-chart-canvas { position: relative; }
-.ub-chart-canvas[tabindex] { touch-action: pan-y; }
+/* a finger going up or down scrolls the page, two zoom it, and one going sideways reads along the chart (plot.tsx) */
+.ub-chart-canvas[tabindex] { touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) { .ub-chart-canvas[tabindex] { -webkit-user-select: none; user-select: none; } } /* or holding still selects a label */
 .ub-chart-canvas[data-selectable]:has([data-active]) { cursor: pointer; }
 .ub-chart-svg { display: block; max-width: none; overflow: visible; }
 .ub-chart-stretch, .ub-chart-at { overflow: visible; max-width: none; }
@@ -112,6 +114,7 @@
 .ub-chart-path li { display: flex; align-items: center; min-height: var(--space-6); }
 .ub-chart-path li + li::before { content: "/"; margin-inline: var(--space-1-5); color: var(--color-ink-faint); }
 .ub-chart-path button { min-height: var(--space-6); padding: 0; border: 0; background: transparent; font: inherit; color: var(--color-link); text-decoration: underline; text-underline-offset: var(--space-0-5); }
+@media (pointer: coarse) { .ub-chart-path :is(li, button) { min-height: var(--size-control-sm); } .ub-chart-path button { min-width: var(--size-control-sm); text-align: left; } }
 .ub-chart-path [aria-current] { font-weight: var(--font-weight-semibold); }
 .ub-chart-path > .ub-value { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); white-space: nowrap; }
 

@@ -71,6 +71,8 @@ function build(name, group, vals, layout) {
 /** From the end of a bar to its figure. */
 const GAP = 6;
 /* ---------- names down the side ---------- */
+/** The least a row takes, however thin its bar: the whole row is what a finger or a pointer hits. */
+const ROW = 24;
 /** Rows with names: beside the bars where there is room, above them on a phone. Shared with the dot plot. */
 export function rowLayout(names, kind, thick, left, labelWidth) {
     const COL = labelWidth ?? 180;
@@ -79,7 +81,7 @@ export function rowLayout(names, kind, thick, left, labelWidth) {
     const tops = [], marks = [], heights = [];
     let y = 0;
     for (const l of lines) {
-        const h = kind === "narrow" ? LINE + 2 + thick + 9 : Math.max(thick + 9, l.length * LINE + 5);
+        const h = kind === "narrow" ? LINE + 2 + thick + 9 : Math.max(ROW, thick + 9, l.length * LINE + 5);
         tops.push(y);
         heights.push(h);
         marks.push(kind === "narrow" ? y + LINE + 2 + thick / 2 : y + h / 2);

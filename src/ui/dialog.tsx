@@ -9,6 +9,7 @@ import { cx } from "../lib/cx.js";
 import { getShared, setShared, useValue } from "../state/index.js";
 import { Button, IconButton, type ButtonSize, type ButtonVariant } from "./button.js";
 import type { IconName } from "./icon.js";
+import { watchKeyboard } from "./keyboard.js";
 
 /* ------------------------------------------------------------------ *
  * What every overlay shares: its trigger, its head, its scrolling body
@@ -136,6 +137,21 @@ export function OverlayBody({ children, className, ref, ...rest }: ComponentProp
 }
 export const OverlayFoot = ({ children, className }: { children: ReactNode; className?: string }) => <footer className={cx("ub-overlay-foot", className)}>{children}</footer>;
 
+/** Put it in a popup with a fixed place: while that is open, it stays clear of an iPhone's keyboard. */
+export function KeyboardWatch() { useEffect(watchKeyboard, []); return null; }
+
+/** Runs when the window passes one of the two widths where layouts fold: a phone being unfolded, a tablet turned. */
+export function useOnFold(width: 640 | 980, run: (narrow: boolean) => void) {
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    const query = window.matchMedia?.(`(max-width: ${width}px)`);
+    const on = (e: MediaQueryListEvent) => latest.current(e.matches);
+    query?.addEventListener("change", on);
+    return () => query?.removeEventListener("change", on);
+  }, [width]);
+}
+
 /** The × at the top right. Pass the Close part of the overlay it belongs to. */
 export const closeButton = (Close: ElementType, label = "Close") => <Close render={<IconButton icon="close" label={label} size="sm" />} />;
 
@@ -152,7 +168,7 @@ export function DialogContent({ size = "md", className, children, from, onClose 
     <Base.Portal>
       <Base.Backdrop className="ub-backdrop" />
       <Base.Viewport className="ub-dialog-viewport">
-        <Base.Popup className={cx("ub-dialog", className)} data-size={size} render={<Scoped from={from} />} {...(onClose && closers(onClose))}>{children}</Base.Popup>
+        <Base.Popup className={cx("ub-dialog", className)} data-size={size} render={<Scoped from={from} />} {...(onClose && closers(onClose))}><KeyboardWatch />{children}</Base.Popup>
       </Base.Viewport>
     </Base.Portal>
   );
@@ -216,6 +232,7 @@ export function AlertDialog({ trigger, title, description, confirmLabel, cancelL
         <Alert.Backdrop className="ub-backdrop" />
         <Alert.Viewport className="ub-dialog-viewport">
           <Alert.Popup className="ub-dialog" data-size="sm" data-alert="" render={<Scoped from={from} />}>
+            <KeyboardWatch />
             <OverlayHead title={title} description={description} as={{ Title: Alert.Title, Description: Alert.Description }} />
             {children != null && <OverlayBody>{children}</OverlayBody>}
             <OverlayFoot>

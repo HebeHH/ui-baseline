@@ -1,7 +1,8 @@
 import "ui-baseline/css/nav.css";
 import { NavigationMenu as Base } from "@base-ui/react/navigation-menu";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { cx } from "../lib/cx.js";
+import { useOnFold } from "./dialog.js";
 import { Icon } from "./icon.js";
 import { EDGE, GAP } from "./popover.js";
 import { Sheet } from "./sheet.js";
@@ -29,14 +30,17 @@ const within = (e: NavEntry, href?: string) => href != null && (e.href === href 
 
 /** The site's main navigation, with panels that say what is behind each part. */
 export function NavigationMenu({ items, label = "Main", currentHref, collapse = true, className }: NavigationMenuProps) {
+  // one navigation in two forms: when the screen folds or unfolds, what was open belongs to the form that has gone
+  const [panel, setPanel] = useState<string | null>(null), [sheet, setSheet] = useState(false);
+  useOnFold(980, () => { if (collapse) { setPanel(null); setSheet(false); } });
   const page = (href: string) => (href === currentHref ? "page" : undefined);
   const card = (l: NavLink) => <><strong>{l.label}</strong>{l.note && <span>{l.note}</span>}</>;
   return (
     <div className={cx("ub-navmenu", className)} data-collapse={collapse ? "" : undefined}>
-      <Base.Root className="ub-navmenu-full" aria-label={label}>
+      <Base.Root className="ub-navmenu-full" aria-label={label} value={panel} onValueChange={(next) => setPanel(next as string | null)}>
         <Base.List className="ub-navmenu-list">
           {items.map((e) => (
-            <Base.Item key={e.label}>
+            <Base.Item key={e.label} value={e.label}>
               {e.links ? (
                 <>
                   <Base.Trigger className="ub-navmenu-link" data-current={within(e, currentHref) ? "" : undefined}>{e.label}<Icon name="chevron-down" /></Base.Trigger>
@@ -59,7 +63,7 @@ export function NavigationMenu({ items, label = "Main", currentHref, collapse = 
       </Base.Root>
       {collapse && (
         <div className="ub-navmenu-compact">
-          <Sheet trigger={{ label: "Menu", icon: "menu", variant: "ghost" }} title={label === "Main" ? "Menu" : label} side="left">
+          <Sheet trigger={{ label: "Menu", icon: "menu", variant: "ghost" }} title={label === "Main" ? "Menu" : label} side="left" open={sheet} onOpenChange={setSheet}>
             <nav aria-label={label}>
               {items.map((e) => (
                 <div className="ub-navmenu-group" key={e.label}>

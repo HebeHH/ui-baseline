@@ -30,12 +30,19 @@ const { title, trigger, description, size, id = `ub-dlg-${(page.ubId = (page.ubI
   {Astro.slots.has("footer") && <div class="ub-overlay-foot"><slot name="footer" /></div>}
 </dialog>
 <script>
+  import { watchKeyboard } from "../ui/keyboard";
   let pressed: EventTarget | null = null;
   document.addEventListener("pointerdown", (e) => { pressed = e.target; });
   document.addEventListener("click", (e) => {
     const el = e.target as Element;
     const opener = el.closest<HTMLElement>("[data-open-dialog]");
-    if (opener) return (document.getElementById(opener.dataset.openDialog!) as HTMLDialogElement | null)?.showModal?.();
+    if (opener) {
+      const dialog = document.getElementById(opener.dataset.openDialog!) as HTMLDialogElement | null;
+      if (!dialog?.showModal || dialog.open) return;
+      dialog.showModal();
+      dialog.addEventListener("close", watchKeyboard(), { once: true });
+      return;
+    }
     const dialog = el.closest<HTMLDialogElement>("dialog.ub-dialog[open]");
     // the backdrop belongs to the dialog element; the head, body and foot fill the rest of it.
     // pressed: selecting text and letting go outside is not a click outside

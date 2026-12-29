@@ -1,9 +1,10 @@
 import "ui-baseline/css/sidebar.css";
 import "ui-baseline/css/scroll.css";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { useValue, type ValueProps } from "../state/index.js";
 import { IconButton } from "./button.js";
+import { useOnFold } from "./dialog.js";
 import { Icon, type IconName } from "./icon.js";
 import { Sheet } from "./sheet.js";
 import { Tooltip, TooltipGroup } from "./tooltip.js";
@@ -24,6 +25,9 @@ export interface SidebarProps extends ValueProps<boolean> {
 /** A tool's own navigation. Put it and the page's <main> in <div class="ub-with-sidebar">. */
 export function Sidebar({ title, href, groups, currentHref, footer, className, ...value }: SidebarProps) {
   const [folded, setFolded] = useValue<boolean>(value, false);
+  // the sheet is for narrow screens; when the screen unfolds the sidebar itself is there again
+  const [sheet, setSheet] = useState(false);
+  useOnFold(980, (narrow) => { if (!narrow) setSheet(false); });
   const page = (h: string) => (h === currentHref ? "page" : undefined);
   const holds = (l: SidebarLink) => l.href === currentHref || !!l.links?.some((s) => s.href === currentHref);
   const all = groups.flatMap((g) => g.links.flatMap((l) => [l, ...(l.links ?? [])]));
@@ -54,7 +58,7 @@ export function Sidebar({ title, href, groups, currentHref, footer, className, .
   return (
     <>
       <div className="ub-sidebar-bar">
-        <Sheet trigger={{ label: title, icon: "menu", variant: "ghost", size: "sm" }} title={title} side="left"><nav className="ub-sidebar-nav" aria-label={title}>{nav(false)}</nav></Sheet>
+        <Sheet trigger={{ label: title, icon: "menu", variant: "ghost", size: "sm" }} title={title} side="left" open={sheet} onOpenChange={setSheet}><nav className="ub-sidebar-nav" aria-label={title}>{nav(false)}</nav></Sheet>
         {now && <span>{now}</span>}
       </div>
       <div className={cx("ub-sidebar", className)} data-collapsed={folded ? "" : undefined}>

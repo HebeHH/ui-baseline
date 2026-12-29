@@ -131,20 +131,39 @@ export function placeLabels(items, marks, bounds, taken = [], maxCover = Infinit
         return best;
     });
 }
+/** From the middle of a fingertip to clear of it, in px. */
+const FINGER = 28;
 /**
  * Where a hover card goes: below right of the point, flipped to the other side when it would leave the box.
  * `beside` keeps it level with the point instead, for charts with a crosshair: below it would cover the dots.
+ * `touch` is for a finger, which hides what is under and below it: the card goes above, or beside where that has
+ * no room, and may reach past the top or the foot of a low chart. It never leaves the `room` that shows.
  */
-export function placeTip(x, y, w, h, boxW, boxH, { gap = 14, edge = 4, beside = false } = {}) {
+export function placeTip(x, y, w, h, boxW, boxH, { gap = 14, edge = 4, beside = false, touch = false, room } = {}) {
+    const seen = room ?? { x0: 0, y0: 0, x1: boxW, y1: boxH };
+    const x0 = Math.max(0, seen.x0) + edge, x1 = Math.min(boxW, seen.x1) - edge;
+    const y0 = (touch ? seen.y0 : Math.max(0, seen.y0)) + edge, y1 = (touch ? seen.y1 : Math.min(boxH, seen.y1)) - edge;
+    const within = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+    const at = (left, top) => [Math.round(within(left, x0, x1 - w)), Math.round(within(top, y0, y1 - h))];
+    if (touch) {
+        const level = within(y - h, Math.max(y0, edge), y1 - h), over = [within(x - w / 2, x0, x1 - w), y - FINGER - h];
+        const sides = [[x + FINGER, level], [x - FINGER - w, level]];
+        if (x > boxW / 2)
+            sides.reverse();
+        const spots = [...(beside ? [...sides, over] : [over, ...sides]), [over[0], y + FINGER]];
+        const fits = spots.find(([l, t]) => l >= x0 && l + w <= x1 && t >= y0 && t + h <= y1);
+        // no place is clear of the finger: the end of the room furthest from it
+        return fits ? at(...fits) : at(over[0], y - y0 > y1 - y ? y0 : y1 - h);
+    }
     let left = x + gap, top = y + gap;
-    if (left + w > boxW - edge)
+    if (left + w > x1)
         left = x - gap - w;
     if (beside)
-        top = Math.min(y - h / 2, boxH - h - edge);
-    else if (top + h > boxH - edge)
+        top = y - h / 2;
+    else if (top + h > y1)
         top = y - gap - h;
     // the box wins over the gap: on a phone the card may touch the point, but it never leaves the chart sideways
-    return [Math.round(Math.max(edge, Math.min(left, boxW - w - edge))), Math.round(Math.max(edge, top))];
+    return at(left, top);
 }
 /** Straight-line fit by least squares: y = a + bx. */
 export function fitLine(points) {

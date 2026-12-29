@@ -6,7 +6,8 @@ import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { cx } from "../lib/cx.js";
 import { useValue } from "../state/index.js";
 import { IconButton } from "./button.js";
-import { closeButton, closers, OverlayBody, OverlayFoot, OverlayHead, Scoped, triggerElement, useOpen } from "./dialog.js";
+import { closeButton, closers, KeyboardWatch, OverlayBody, OverlayFoot, OverlayHead, Scoped, triggerElement, useOpen } from "./dialog.js";
+import { watchKeyboard } from "./keyboard.js";
 const accentStyle = (accent) => (accent ? { "--sheet-accent": accent } : undefined);
 /** A modal side panel for filters and longer forms: <Sheet client:visible trigger="Filters" title="Filters">…</Sheet>. */
 export function Sheet({ trigger, title, kind, description, actions, path, side = "right", size = "md", swipe, accent, children, footer, closeLabel, className, ...state }) {
@@ -14,7 +15,7 @@ export function Sheet({ trigger, title, kind, description, actions, path, side =
     const from = useRef(null);
     const button = trigger && triggerElement(trigger);
     const Part = swipe ? Swipe : Base;
-    const inner = (_jsxs(_Fragment, { children: [_jsx(OverlayHead, { title: title, kind: kind, description: description, path: path, actions: actions, as: { Title: Part.Title, Description: Part.Description }, close: closeButton(Part.Close, closeLabel) }), _jsx(OverlayBody, { children: children }), footer != null && _jsx(OverlayFoot, { children: footer })] }));
+    const inner = (_jsxs(_Fragment, { children: [_jsx(KeyboardWatch, {}), _jsx(OverlayHead, { title: title, kind: kind, description: description, path: path, actions: actions, as: { Title: Part.Title, Description: Part.Description }, close: closeButton(Part.Close, closeLabel) }), _jsx(OverlayBody, { children: children }), footer != null && _jsx(OverlayFoot, { children: footer })] }));
     const box = { className: cx("ub-sheet", className), style: accentStyle(accent), render: _jsx(Scoped, { from: from }), ...closers(() => setOpen(false)) };
     if (swipe)
         return (_jsxs(Swipe.Root, { open: !!open, onOpenChange: (next) => setOpen(next), children: [button && _jsx(Swipe.Trigger, { ref: from, render: button }), _jsxs(Swipe.Portal, { children: [_jsx(Swipe.Backdrop, { className: "ub-backdrop" }), _jsx(Swipe.Viewport, { className: "ub-drawer-viewport", children: _jsxs(Swipe.Popup, { ...box, "data-drawer": "", children: [_jsx("span", { className: "ub-drawer-grip", "aria-hidden": "true" }), _jsx(Swipe.Content, { className: "ub-drawer-content", children: inner })] }) })] })] }));
@@ -61,6 +62,7 @@ export function DockedSheet({ items, path, title, kind, accent, children, action
         }
         was.current = shown;
     }, [shown]);
+    useEffect(() => (shown ? watchKeyboard() : undefined), [shown]);
     // content written in an .astro page holds every item; show the open one, from its top
     useLayoutEffect(() => {
         const box = body.current;

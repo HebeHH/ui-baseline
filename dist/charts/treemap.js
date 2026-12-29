@@ -1,10 +1,10 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { hierarchy, treemap, treemapDice, treemapSquarify } from "d3-hierarchy";
 import { formatter, share } from "../lib/format.js";
 import { useMaybeShared, useValue } from "../state/index.js";
 import { Label, lineWidth } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { clip, distinct, LINE, num, pct, px, str, TEXT, textWidth, TICK, wrap } from "./geometry.js";
 import { Canvas, ChartBox, chartName, CONTEXT, Framed, listed, painter, Tiers, useSelection, Variants } from "./plot.js";
 function treeOf(data, f, rootName) {
@@ -118,7 +118,7 @@ function useRoom(ref, on) {
 export function Treemap(props) {
     const { data, id = "id", parent = "parent", label = "label", value = "value", short = "short", levels = 1, colorBy, open, onOpenChange, bind, bindHighlight, rootName = "All", minShare = 0.004, height = 380, format, colors } = props;
     const room = useRef(null);
-    const filled = useRoom(room, props.fill), expanded = useContext(ExpandedHeight);
+    const filled = useRoom(room, props.fill), [expanded, onTall] = useTall();
     const H = expanded ?? filled ?? height;
     const fmt = formatter(format);
     const whole = treeOf(data, { id, parent, label, value, short, colorBy }, rootName);
@@ -159,7 +159,7 @@ export function Treemap(props) {
                     const { tiles, heads } = lay(kind);
                     return (_jsx(Canvas, { name: chartName(props, "Treemap"), summary: summary, height: H, ml: 1, mr: 1, nav: {
                             count: tiles.length,
-                            at: (i) => { const t = tiles[i]; return { f: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2, tip: { kicker: t.node !== t.top ? t.top.name : t.top.group || undefined, swatch: colorOf(t.node), title: t.node.name, figure: fmt(t.node.v), facts: [{ label: `Of ${here === root ? "the total" : here.name}`, value: share(t.node.v, here.v) }], hint: canOpen(t) ? `Click to open ${t.top.name}` : undefined } }; },
+                            at: (i) => { const t = tiles[i]; return { f: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2, tip: { kicker: t.node !== t.top ? t.top.name : t.top.group || undefined, swatch: colorOf(t.node), title: t.node.name, figure: fmt(t.node.v), facts: [{ label: `Of ${here === root ? "the total" : here.name}`, value: share(t.node.v, here.v) }], hint: canOpen(t) ? `Press to open ${t.top.name}` : undefined } }; },
                             locate: (f, y) => {
                                 const i = tiles.findIndex((t) => f >= t.x0 && f < t.x1 && y >= t.y0 && y < t.y1);
                                 if (i >= 0)
@@ -168,13 +168,13 @@ export function Treemap(props) {
                                 const h = heads.find((t) => f >= t.x0 && f < t.x1 && y >= t.y0 && y < t.y1);
                                 return h ? tiles.findIndex((t) => t.top === h.node) : null;
                             },
-                            select: drill || pick.toggle ? (i) => { const t = tiles[i]; if (canOpen(t))
+                            select: drill || pick.toggle ? (i) => { const t = tiles[i]; if (canOpen(t)) {
                                 setOpen(t.top.id);
-                            else
-                                pick.toggle?.(t.node.name); } : undefined,
+                                return "gone";
+                            } pick.toggle?.(t.node.name); } : undefined,
                         }, children: (active) => (_jsxs(_Fragment, { children: [heads.map((t) => _jsx("rect", { className: "ub-tile", "data-head": "", "data-quiet": on(t.node) ? undefined : "", ...rectOf(t), style: { ...gapOf(t), fill: on(t.node) ? colorOf(t.node) : CONTEXT } }, t.node.id)), tiles.map((t, i) => _jsx("rect", { className: "ub-tile", "data-active": active === i ? "" : undefined, "data-quiet": on(t.node) ? undefined : "", ...rectOf(t), style: { ...gapOf(t), fill: on(t.node) ? colorOf(t.node) : CONTEXT } }, t.node.id)), _jsx(Tiers, { plan: (w) => [tiles.map((t) => tileLines(t.node, roomOf(t, w), t.y1 - t.y0, fmt)), heads.map((t) => headLine(t, w, fmt))], children: ([inTiles, inHeads]) => (_jsxs(_Fragment, { children: [tiles.map((t, i) => { const l = inTiles[i]; return l && _jsx(Label, { className: l.small ? "ub-label ub-tile-small" : "ub-label", size: l.small ? TICK : TEXT, f: t.x0, dx: t.l + l.pad, y: px(l.flat ? (t.y0 + t.y1) / 2 : t.y0 + 4), at: l.flat ? "middle" : "top", lines: l.lines, onFill: on(t.node) }, t.node.id); }), heads.map((t, i) => inHeads[i] && _jsx(Label, { className: "ub-label ub-tile-head", f: t.x0, dx: t.l + 6, y: px(t.head.y), lines: [inHeads[i]], onFill: on(t.node) }, t.node.id))] })) })] })) }));
                 } })] }));
-    return (_jsx(Framed, { props: props, parts: {
+    return (_jsx(Framed, { props: props, onTall: onTall, parts: {
             items: colorBy ? groups.map((g) => ({ id: g, color: color(g), value: root.kids.filter((k) => k.group === g).reduce((s, k) => s + k.v, 0) })) : [], needed: !!colorBy,
             table: {
                 columns: [{ key: "n", label: here === root ? "Part" : `Part of ${here.name}` }, ...(colorBy && here === root ? [{ key: "g", label: colorBy.charAt(0).toUpperCase() + colorBy.slice(1) }] : []), { key: "v", label: "Amount", format: format ?? { kind: "number" } }, { key: "s", label: "Share", format: { kind: "percent" } }],

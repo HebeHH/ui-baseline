@@ -5,7 +5,7 @@
 //   4. a Tailwind arbitrary value (bg-[#…], p-[13px]) appears
 //   5. a token's value is a bare 0: in calc() that is a number, not a length, and the whole declaration is dropped.
 //      Write 0px (or 0em). Values that are numbers anyway (--z-*, --font-weight-*, --leading-*, …opacity) may be 0
-// Allowed: the two breakpoint widths in @media/@container lines, unitless numbers, %, em, ch, fr, vh/vw,
+// Allowed: the breakpoints (640 and 980 wide, 480 high held sideways) in @media/@container lines, unitless numbers, %, em, ch, fr, vh/vw,
 // and plain numbers in SVG geometry. A line ending in "check-tokens: ok <reason>" is skipped.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
@@ -46,7 +46,7 @@ for (const f of files) {
     if (hex && !/^\s*\{?\s*#/.test(noRefs.replace(hex[1], "")) ) say(`literal colour ${hex[1]}`);
     if (/\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/.test(line)) say("literal colour function");
     if (/\b[\w-]+-\[[^\]]+\]/.test((line.match(/class(?:Name|:list)?=(?:"[^"]*"|\{[^}]*\})/g) ?? []).join(" "))) say("Tailwind arbitrary value");
-    if (!/@(?:media|container)[^{]*\d+px/.test(line) || !/\((?:max|min)-width:\s*(?:640|980)px\)/.test(line)) {
+    if (!/@(?:media|container)[^{]*\d+px/.test(line) || !/\((?:max|min)-width:\s*(?:640|980)px\)|\(max-height:\s*480px\) and \(orientation: landscape\)/.test(line)) {
       const target = inStyle ? line : (line.match(/style=(?:"[^"]*"|\{\{.*\}\})/g) ?? []).join(" ") + (line.match(/["'`][^"'`]*\b\d+(?:\.\d+)?(?:px|rem)\b[^"'`]*["'`]/g) ?? []).filter((s) => !/rootMargin|translate|sizes=/.test(line) && !/\$\{[^}]*\}(?:px|rem)/.test(s)).join(" ");
       const size = target.match(/(?<![\w.-])\d*\.?\d+(?:px|rem)\b/);
       if (size && !/^0(?:px|rem)$/.test(size[0])) say(`literal size ${size[0]}`);

@@ -58,7 +58,10 @@ export function check(win: Window, touch: boolean): Fault[] {
   for (const { el, r } of boxes) {
     if (style(el).display === "inline" && el.tagName === "A") continue; // a link in a sentence
     if (el.closest("svg")) continue;
-    if (Math.min(r.width, r.height) < floor - 0.5) say(`Target under ${floor}px`, name(el), `${Math.round(r.width)}×${Math.round(r.height)}`);
+    // an invisible ::before or ::after can make the area bigger than the mark
+    let w = r.width, h = r.height;
+    for (const p of ["::before", "::after"]) { const s = win.getComputedStyle(el, p); if (s.content !== "none" && s.position === "absolute") { w = Math.max(w, parseFloat(s.width) || 0); h = Math.max(h, parseFloat(s.height) || 0); } }
+    if (Math.min(w, h) < floor - 0.5) say(`Target under ${floor}px`, name(el), `${Math.round(w)}×${Math.round(h)}`);
   }
   if (touch) for (const el of doc.querySelectorAll("input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), select, textarea")) if (shown(el) && parseFloat(style(el).fontSize) < 16) say("Field text under 16px", name(el), style(el).fontSize); /* check-tokens: ok words, not a size */
   for (let i = 0; i < boxes.length && boxes.length < 600; i++) for (let j = i + 1; j < boxes.length; j++) {

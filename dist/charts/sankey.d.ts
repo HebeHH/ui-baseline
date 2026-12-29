@@ -43,6 +43,8 @@ export interface SankeyProps {
     persist?: Persist;
     /** A filter: of the rows in `from`, show these and gather the others up. */
     only?: Only;
+    /** A tap also opens the card a mouse gets by hovering. Default true; false where a panel beside the chart already says it all. */
+    tapTip?: boolean;
     /** "fill" takes its parent's height, "screen" the window's, a number is px. */
     height?: "fill" | "screen" | number;
     /** Fixes the width instead of measuring it, for a picture that never changes size. */
@@ -53,6 +55,8 @@ type Size = {
     w: number;
     h: number;
 };
+/** One parent at a time. The same line as the container query in sankey.css, which decides before there is a measurement. */
+export declare const isNarrow: (size: Size) => boolean;
 /** A flow diagram of one budget: money in on the left, through the hub, out to the right, each box opening into its parts. */
 export declare function Sankey(props: SankeyProps): import("react").JSX.Element;
 /** Its share of the whole, and of the box it came from. */

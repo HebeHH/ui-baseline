@@ -214,6 +214,17 @@ describe("geometry", () => {
     const [x] = placeTip(150, 10, 200, 50, 280, 300);
     expect(x).toBeGreaterThanOrEqual(4); expect(x + 200).toBeLessThanOrEqual(276);
   });
+  it("keeps the card clear of a finger, and inside what shows of the window", () => {
+    const W = 330, H = 280, room = { x0: -15, y0: -120, x1: 345, y1: 500 };
+    for (const beside of [false, true]) for (const [w, h] of [[120, 60], [150, 140], [220, 90]] as const) for (let x = 4; x < W; x += 13) for (let y = 4; y < H; y += 13) {
+      const [l, t] = placeTip(x, y, w, h, W, H, { beside, touch: true, room }), at = `${beside} ${w}x${h} at ${x},${y}: ${l},${t}`;
+      expect(l, at).toBeGreaterThanOrEqual(4); expect(l + w, at).toBeLessThanOrEqual(W - 4);
+      expect(t, at).toBeGreaterThanOrEqual(room.y0 + 4); expect(t + h, at).toBeLessThanOrEqual(room.y1 - 4);
+      expect(x > l - 20 && x < l + w + 20 && y > t - 20 && y < t + h + 20, at).toBe(false);
+    }
+    // a mouse's card too stays out of the part of a tall chart that has scrolled off the screen
+    expect(placeTip(100, 590, 120, 80, 400, 2000, { room: { x0: 0, y0: 200, x1: 400, y1: 600 } })[1] + 80).toBeLessThanOrEqual(596);
+  });
   it("fits a line", () => { expect(fitLine([[0, 1], [1, 3], [2, 5]])).toEqual({ a: 1, b: 2 }); expect(fitLine([[1, 1], [1, 2]])).toBeNull(); });
   it("has tiers that match chart.css", () => {
     const css = readFileSync("src/css/chart.css", "utf8");
@@ -254,6 +265,75 @@ describe("in the browser", () => {
     expect(document.querySelector(".ub-datatip")!.hasAttribute("hidden")).toBe(false);
     fireEvent.keyDown(plot(), { key: "Escape" });
     expect(document.querySelector(".ub-datatip")!.hasAttribute("hidden")).toBe(true);
+  });
+  /** What a browser sends for a tap: no moves, the finger leaves at once, then the mouse events it makes up, then a click. */
+  const tap = (el: Element, x: number, y: number) => {
+    const at = { clientX: x, clientY: y }, p = { ...at, pointerId: 5, pointerType: "touch", isPrimary: true };
+    fireEvent.pointerDown(el, p); fireEvent.pointerUp(el, p); fireEvent.pointerLeave(el, p);
+    fireEvent.mouseMove(el, at); fireEvent.mouseDown(el, at); fireEvent.mouseUp(el, at); fireEvent.click(el, at);
+  };
+  const slide = (el: Element, steps: [number, number][], last: "pointerUp" | "pointerCancel" = "pointerUp") => {
+    const p = ([clientX, clientY]: [number, number]) => ({ clientX, clientY, pointerId: 6, pointerType: "touch", isPrimary: true }), seen: (string | null)[] = [];
+    fireEvent.pointerDown(el, p(steps[0]!));
+    for (const s of steps.slice(1)) { fireEvent.pointerMove(el, p(s)); seen.push(card()); }
+    fireEvent[last](el, p(steps.at(-1)!));
+    return seen;
+  };
+  const card = () => { const el = document.querySelector(".ub-datatip")!; return el.hasAttribute("hidden") ? null : el.querySelector(".ub-datatip-title")!.textContent; };
+
+  it("opens the card on a tap, keeps it, and closes it on a tap elsewhere", () => {
+    render(<><LineChart data={trend} x="year" y="amount" series="ministry" /><p>words</p></>);
+    tap(plot(), 60, 100);
+    const first = card(); expect(first).toMatch(/^20/);
+    tap(plot(), 400, 100); expect(card()).toMatch(/^20/); expect(card()).not.toBe(first);
+    const p = { pointerId: 7, pointerType: "touch", isPrimary: true };
+    // a swipe that scrolls the page ends in a cancel, not a lift
+    fireEvent.pointerDown(screen.getByText("words"), p); fireEvent.pointerCancel(screen.getByText("words"), p); expect(card()).not.toBeNull();
+    fireEvent.pointerDown(screen.getByText("words"), p); fireEvent.pointerUp(screen.getByText("words"), p); expect(card()).toBeNull();
+  });
+  it("reads along the line under a finger that slides, and leaves a scroll alone", () => {
+    render(<LineChart data={trend} x="year" y="amount" series="ministry" bind="t.slide" />);
+    expect(slide(plot(), [[60, 100], [61, 112], [62, 130]], "pointerCancel")).toEqual([null, null]);
+    expect(card()).toBeNull();
+    const seen = slide(plot(), [[60, 100], [63, 100], [80, 102], [250, 140], [420, 190], [5000, 190]]);
+    expect(seen[0]).toBeNull(); expect(new Set(seen.slice(1)).size).toBeGreaterThan(2);
+    expect(card()).toBe("2026"); // off the end, still on the last point
+    fireEvent.click(plot(), { clientX: 420, clientY: 190 }); // should a browser send one after a slide
+    expect(getShared("t.slide") ?? null).toBeNull();
+    tap(plot(), 60, 100); expect(getShared("t.slide")).toBeTruthy();
+  });
+  it("puts the card on the bar that was tapped, and drops it when a tap opens other tiles", () => {
+    const { unmount } = render(<BarChart data={ministries} label="name" value="amount" />);
+    tap(plot(), 200, 100);
+    expect(card()).toBe(document.querySelector("[data-active] text")!.textContent);
+    unmount();
+    render(<Treemap data={tree} format={money} bind="t.tap" />);
+    const tile = document.querySelectorAll('.ub-tile')[1]!;
+    tap(plot(), 1 + (parseFloat(tile.getAttribute("x")!) / 100) * 638 + 10, Number(tile.getAttribute("y")) + 10);
+    expect(getShared("t.tap")).toBeTruthy(); expect(card()).toBeNull();
+  });
+  it("gives a small dot a wider reach under a finger", () => {
+    render(<ScatterChart data={[{ n: "A", x: 0, y: 0 }, { n: "B", x: 10, y: 10 }]} x="x" y="y" label="n" />);
+    const dot = document.querySelector(".ub-point")!, svg = document.querySelector<SVGSVGElement>(".ub-chart-svg")!, ml = parseFloat(svg.style.marginLeft), w = 640 - parseFloat(/- (\d+)px/.exec(svg.style.width)![1]!);
+    const x = ml + (parseFloat(dot.getAttribute("cx")!) / 100) * w, y = Number(dot.getAttribute("cy"));
+    fireEvent.pointerMove(plot(), { pointerType: "mouse", clientX: x + 25, clientY: y }); expect(card()).toBeNull();
+    tap(plot(), x + 25, y); expect(card()).toBe(dot === document.querySelectorAll(".ub-point")[0] ? "A" : "B");
+  });
+  it("gives every row at least 24px", () => {
+    render(<BarChart data={ministries} label="name" value="amount" barSize={6} />);
+    const h = Number(document.querySelector(".ub-chart-svg")!.getAttribute("height"));
+    expect(h / ministries.length).toBeGreaterThanOrEqual(24);
+  });
+  it("fills the screen when expanded, and again when it is turned", () => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) { return { top: 0, bottom: this.tagName === "FIGCAPTION" ? 380 : 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => "" }; });
+    const plotH = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(280);
+    const { container } = render(<LineChart title="T" source="S" expand data={trend} x="year" y="amount" series="ministry" />);
+    const height = () => Number(container.querySelector(".ub-chart-svg")!.getAttribute("height")), was = window.innerHeight;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: container.querySelector("figure") });
+    try {
+      window.innerHeight = 900; fireEvent(document, new Event("fullscreenchange")); expect(height()).toBe(900 - 100 - 8);
+      window.innerHeight = 500; fireEvent(window, new Event("resize")); expect(height()).toBe(500 - 100 - 8);
+    } finally { window.innerHeight = was; delete (document as { fullscreenElement?: unknown }).fullscreenElement; rect.mockRestore(); plotH.mockRestore(); }
   });
   it("follows a shared highlight and sets it on a click", () => {
     render(<BarChart data={ministries} label="name" value="amount" bind="t.pick" format={money} />);

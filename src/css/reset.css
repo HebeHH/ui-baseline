@@ -8,6 +8,8 @@ ol, ul { padding: 0; }
 img, svg, video, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+:root { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* a phone turned sideways keeps the text size */
+button, label, summary, select { touch-action: manipulation; } /* two quick taps are two taps, not a zoom */
 table { border-collapse: collapse; }
 [hidden] { display: none !important; }
 :focus-visible { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: var(--focus-offset); }

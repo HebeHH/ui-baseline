@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { useState } from "react";
 import { budgetFormat, budgetNodes, budgetOpen, budgetTitles, ministryFilter, revenueTotal, spendingTotal, surplus, transfersTotal } from "../site/src/data/budget-tree.js";
@@ -62,6 +62,11 @@ describe("layout", () => {
         expect(l.x + w).toBeLessThanOrEqual(layout.width + 0.5);
       }
     }
+  });
+  it.each([[660, 300], [780, 340], [1000, 640], [1140, 560]])("under a finger every row is 24px or more, and still labelled: %i by %i", (width, height) => {
+    const l = layoutSankey(tree, { width, height, open: budgetOpen, metrics: { ...METRICS, slot: 24 } });
+    conserves(l); noOverlap(l); expect(l.height).toBe(height);
+    expect(placeLabels(l, { format: money, width, height })).toHaveLength(l.boxes.length);
   });
   it("fits its box when nothing is forced open, and folds only when it must", () => {
     expect(layoutSankey(tree, { width: 1400, height: 700, open: budgetOpen }).boxes.some((b) => b.fold)).toBe(false);
@@ -281,6 +286,70 @@ describe("Sankey", () => {
     expect(g.getAttribute("transform")).not.toBe(was);
     expect(box(/^Sector: Economic/).getAttribute("aria-current")).toBeNull();
   });
+  const finger = (id: number, x: number, y: number) => ({ pointerId: id, pointerType: "touch", isPrimary: id === 1, clientX: x, clientY: y });
+  const tap = (el: Element, x = 0, y = 0) => { fireEvent.pointerDown(el, finger(1, x, y)); fireEvent.pointerUp(el, finger(1, x, y)); fireEvent.pointerLeave(el, finger(1, x, y)); fireEvent.click(el, { clientX: x, clientY: y }); };
+  const viewOf = (c: Element) => { const [, tx, ty, sx, s] = /translate\((\S+) (\S+)\) scale\((\S+) (\S+)\)/.exec(c.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!; return { tx: Number(tx), ty: Number(ty), sx: Number(sx), s: Number(s) }; };
+  const card = () => { const el = document.querySelector(".ub-datatip")!; return el.hasAttribute("hidden") ? null : el.querySelector(".ub-datatip-title")!.textContent; };
+
+  it("a tap opens the card and keeps it until a tap elsewhere", () => {
+    const { container, rerender } = chart();
+    tap(box(/^Sector: Security/)); expect(card()).toBe("Security and external relations");
+    expect(container.querySelector("svg.ub-sankey")!.hasAttribute("data-tracing")).toBe(false);
+    fireEvent.pointerUp(document.body, finger(1, 0, 0)); expect(card()).toBeNull();
+    rerender(<Sankey label="Budget" nodes={nodes} format={budgetFormat} width={1400} height={760} tapTip={false} />);
+    tap(box(/^Sector: Economic/)); expect(card()).toBeNull();
+  });
+  it("a tap beside a thin box counts as the nearest one", () => {
+    const { container } = chart({ defaultOpen: budgetOpen });
+    const thin = [...container.querySelectorAll<SVGElement>('[data-box^="sp:"]')].map((g) => ({ id: g.dataset.box!, r: g.querySelector(".ub-sankey-bar")! })).sort((a, b) => Number(a.r.getAttribute("height")) - Number(b.r.getAttribute("height")))[0]!;
+    const x = Number(thin.r.getAttribute("x")), y = Number(thin.r.getAttribute("y")) + Number(thin.r.getAttribute("height")) / 2;
+    const svg = container.querySelector("svg.ub-sankey")!;
+    fireEvent.click(svg, { clientX: x - 12, clientY: y }); expect(container.querySelector('[aria-current="true"]')).toBeNull(); // a mouse can be exact
+    tap(svg, x - 12, y); expect(container.querySelector<SVGElement>('[aria-current="true"]')!.dataset.box).toBe(thin.id);
+    tap(svg, x - 80, 2); expect(container.querySelector('[aria-current="true"]')).toBeNull();
+  });
+  it("pinches about the point between the fingers, which may travel, and goes on panning with the one that stays", () => {
+    const { container } = chart({ mode: "zoom", defaultOpen: deep });
+    zoomIn(3);
+    const svg = container.querySelector("svg.ub-sankey")!, a = viewOf(container);
+    fireEvent.pointerDown(svg, finger(1, 600, 380)); fireEvent.pointerDown(svg, finger(2, 800, 380));
+    fireEvent.pointerMove(svg, finger(1, 550, 400)); fireEvent.pointerMove(svg, finger(2, 850, 400));
+    const b = viewOf(container);
+    expect(b.s / a.s).toBeCloseTo(1.5, 2);
+    // what was between the fingers (700, 380) is between them now (700, 400)
+    expect((700 - b.tx) / b.sx).toBeCloseTo((700 - a.tx) / a.sx, 0); expect((400 - b.ty) / b.s).toBeCloseTo((380 - a.ty) / a.s, 0);
+    fireEvent.pointerUp(svg, finger(1, 550, 400));
+    expect(viewOf(container)).toEqual(b);
+    fireEvent.pointerMove(svg, finger(2, 830, 390)); expect(viewOf(container).tx).toBeCloseTo(b.tx - 20, 1); expect(viewOf(container).s).toBe(b.s);
+    fireEvent.pointerUp(svg, finger(2, 830, 390));
+    fireEvent.click(box(/^Sector: Economic/)); expect(box(/^Sector: Economic/).getAttribute("aria-current")).toBeNull();
+  });
+  it("forgets a gesture the browser took over, and a tap that rolls a little is still a tap", () => {
+    const { container } = chart({ mode: "zoom", defaultOpen: deep });
+    zoomIn(3);
+    const svg = container.querySelector("svg.ub-sankey")!;
+    fireEvent.pointerDown(svg, finger(1, 400, 400)); fireEvent.pointerMove(svg, finger(1, 360, 400)); fireEvent.pointerCancel(svg, finger(1, 360, 400));
+    const was = viewOf(container);
+    fireEvent.pointerMove(svg, finger(1, 200, 400)); expect(viewOf(container)).toEqual(was);
+    const it = box(/^Sector: Economic/);
+    fireEvent.pointerDown(it, finger(1, 400, 400)); fireEvent.pointerMove(it, finger(1, 405, 404)); fireEvent.pointerUp(it, finger(1, 405, 404)); fireEvent.click(it);
+    expect(viewOf(container).s).toBe(was.s); expect(it.getAttribute("aria-current")).toBe("true");
+  });
+  it("never traps the page: a finger scrolls it while everything shows, and at the chart's top and foot once zoomed", () => {
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    const { container } = chart({ mode: "zoom", defaultOpen: deep });
+    const svg = container.querySelector("svg.ub-sankey")!;
+    const drag = (from: number, to: number) => { fireEvent.pointerDown(svg, finger(1, 400, from)); fireEvent.pointerMove(svg, finger(1, 400, (from + to) / 2)); fireEvent.pointerMove(svg, finger(1, 400, to)); fireEvent.pointerUp(svg, finger(1, 400, to)); };
+    const moved = () => scrollBy.mock.calls.reduce((t, [o]) => t + (o as unknown as ScrollToOptions).top!, 0);
+    expect(svg.hasAttribute("data-whole")).toBe(true); // touch-action: pan-y
+    drag(500, 300); expect(scrollBy).not.toHaveBeenCalled(); // the browser does it
+    zoomIn(3); expect(svg.hasAttribute("data-whole")).toBe(false);
+    const was = viewOf(container).ty;
+    drag(400, 380); expect(viewOf(container).ty).toBeCloseTo(was - 20, 1); expect(scrollBy).not.toHaveBeenCalled();
+    const room = -viewOf(container).ty;
+    drag(100, 100 + room + 90); expect(viewOf(container).ty).toBe(0); expect(moved()).toBeCloseTo(-90, 0);
+    scrollBy.mockRestore();
+  });
   it("steps through one parent at a time when narrow", () => {
     chart({ width: 360 });
     fireEvent.click(box(/^Social development/)); fireEvent.click(box(/^Education/));
@@ -296,6 +365,52 @@ describe("Sankey", () => {
     chart({ bindOpen: "t.open", bindSelected: "t.sel" });
     fireEvent.click(box(/^Sector: Security/));
     expect(getShared("t.open")).toEqual(["sec:security"]); expect(getShared("t.sel")).toBe("sec:security");
+  });
+});
+
+describe("a window that changes size", () => {
+  let size = { w: 700, h: 560 }, tell: (() => void)[] = [];
+  const spies: { mockRestore: () => void }[] = [];
+  const to = (w: number, h: number) => { size = { w, h }; act(() => tell.forEach((f) => f())); };
+  const begin = (w: number, h: number) => {
+    size = { w, h }; tell = [];
+    vi.stubGlobal("ResizeObserver", class { constructor(private f: () => void) {} observe() { tell.push(this.f); } disconnect() { tell = tell.filter((x) => x !== this.f); } });
+    spies.push(vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => size.w), vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => size.h));
+  };
+  afterEach(() => { spies.splice(0).forEach((x) => x.mockRestore()); vi.unstubAllGlobals(); });
+  const steps = () => document.querySelector(".ub-sankey-steps"), current = () => document.querySelector<SVGElement>('.ub-sankey-wide [aria-current="true"]')?.dataset.box;
+  const view = () => document.querySelector("svg.ub-sankey g")!.getAttribute("transform");
+  const draw = (p: Partial<SankeyProps> = {}) => render(<Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} {...p} />);
+
+  it("a fold opens on what was chosen on the narrow side, with its branch open, and closes on it again", () => {
+    begin(369, 700); draw();
+    expect(steps()).not.toBeNull();
+    fireEvent.click(box(/^Social development/)); fireEvent.click(box(/^Health/));
+    to(707, 700);
+    expect(steps()).toBeNull(); expect(current()).toBe("sp:h-O");
+    to(369, 700);
+    expect(screen.getByRole("heading").textContent).toBe("Health");
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Budget 2026" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Where it comes from" }));
+    to(707, 700); expect(current()).toBeUndefined();
+    to(369, 700); expect(box(/^Operating revenue/)).toBeTruthy();
+  });
+  it("keeps the zoom through the narrow side, and everything stays everything", () => {
+    begin(900, 560); draw({ mode: "zoom", defaultOpen: deep });
+    const svg = () => document.querySelector("svg.ub-sankey")!;
+    to(369, 560); to(1000, 700); expect(svg().hasAttribute("data-whole")).toBe(true);
+    zoomIn(3);
+    const was = view();
+    to(369, 700); to(1000, 700); expect(view()).toBe(was);
+  });
+  it("keeps the picked box in sight when the keyboard takes the lower part of the chart", () => {
+    begin(1000, 700); draw({ mode: "zoom", defaultOpen: budgetOpen, defaultSelected: "tr:biz" });
+    zoomIn(2);
+    const y = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(view()!)!, r = document.querySelector('[data-box="tr:biz"] .ub-sankey-bar')!; return Number(ty) + Number(s) * (Number(r.getAttribute("y")) + Number(r.getAttribute("height")) / 2); };
+    const svg = document.querySelector("svg.ub-sankey")!;
+    fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 600 }); fireEvent.pointerMove(svg, { pointerId: 1, clientX: 400, clientY: 600 - (y() - 600) }); fireEvent.pointerUp(svg, { pointerId: 1 });
+    const seen = y() > 0 && y() < 700; expect(seen).toBe(true);
+    to(1000, 420); expect(y()).toBeGreaterThan(0); expect(y()).toBeLessThan(420);
   });
 });
 

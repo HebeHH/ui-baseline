@@ -42,7 +42,7 @@ function MonthGrid({ label, range, from, to, onPick, onDone, inline, min, max, w
     // the first end of a range, until the second is picked; nothing is reported half done
     const [start, setStart] = useState(null);
     const [over, setOver] = useState(null);
-    const refocus = useRef(false);
+    const refocus = useRef(false), had = useRef(months);
     const clamp = (d) => (min && d < min ? min : max && d > max ? max : d);
     const home = isDay(from) ? from : clamp(today || min || "2026-01-01");
     const view = month ?? monthOf(home);
@@ -51,6 +51,16 @@ function MonthGrid({ label, range, from, to, onPick, onDone, inline, min, max, w
     const focusDay = cursor && shows(cursor) ? cursor : shows(home) ? home : view;
     const ends = start ? [start, over ?? start].sort() : [from, to];
     useLayoutEffect(() => {
+        // the screen folded or unfolded, so there is one month or two: stay with the day being looked at, and with the focus on it
+        if (had.current !== months) {
+            had.current = months;
+            if (!inline && (!document.activeElement || document.activeElement === document.body))
+                refocus.current = true;
+            if (cursor && !shows(cursor)) {
+                setMonth(monthOf(cursor));
+                return;
+            }
+        }
         if (!refocus.current)
             return;
         refocus.current = false;

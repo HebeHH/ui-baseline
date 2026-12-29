@@ -70,14 +70,25 @@ export declare function placeLabels(items: Box[][], marks: {
     y: number;
     r: number;
 }[], bounds: Box, taken?: Box[], maxCover?: number): number[];
+/** What of the positioned box's surroundings can be seen, in that box's own px. */
+export interface Room {
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+}
 /**
  * Where a hover card goes: below right of the point, flipped to the other side when it would leave the box.
  * `beside` keeps it level with the point instead, for charts with a crosshair: below it would cover the dots.
+ * `touch` is for a finger, which hides what is under and below it: the card goes above, or beside where that has
+ * no room, and may reach past the top or the foot of a low chart. It never leaves the `room` that shows.
  */
-export declare function placeTip(x: number, y: number, w: number, h: number, boxW: number, boxH: number, { gap, edge, beside }?: {
+export declare function placeTip(x: number, y: number, w: number, h: number, boxW: number, boxH: number, { gap, edge, beside, touch, room }?: {
     gap?: number;
     edge?: number;
     beside?: boolean;
+    touch?: boolean;
+    room?: Room;
 }): [number, number];
 /** Straight-line fit by least squares: y = a + bx. */
 export declare function fitLine(points: [number, number][]): {

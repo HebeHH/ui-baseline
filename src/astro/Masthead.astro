@@ -1,5 +1,5 @@
 ---
-// The site header: name, main navigation, search, colour mode. No JavaScript apart from the mode switch.
+// The site header: name, main navigation, search, colour mode. Works without JavaScript; there is a line of it for a phone that unfolds.
 // variant="compact" is for tools and standalone figures: pass `title` to name the page in the bar.
 import "ui-baseline/css/surface.css";
 import "ui-baseline/css/masthead.css";
@@ -49,3 +49,7 @@ const searchLabel = search?.label ?? "Search this site";
     </div>
   </div>
 </header>
+<script>
+  // unfolded with the menu open: the row across the top takes over, so let the popover go
+  matchMedia("(max-width: 980px)").addEventListener("change", (e) => { if (!e.matches) document.querySelector<HTMLElement>("#ub-main-nav:popover-open")?.hidePopover(); }); // check-tokens: ok the wide breakpoint
+</script>

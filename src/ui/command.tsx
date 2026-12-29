@@ -8,6 +8,7 @@ import { search, type Option } from "../lib/match.js";
 import { setShared, useValue, type ValueProps } from "../state/index.js";
 import { IconButton } from "./button.js";
 import { Marked, reveal, usePointerMoved } from "./combobox.js";
+import { KeyboardWatch } from "./dialog.js";
 import { densityOf, grouped } from "./field.js";
 import { Icon, type IconName } from "./icon.js";
 
@@ -103,6 +104,7 @@ export function CommandPalette(props: CommandPaletteProps) {
       <Dialog.Portal>
         <Dialog.Backdrop className="ub-cmd-scrim" />
         <Dialog.Popup className="ub-cmd" aria-label={label} data-density={density} initialFocus={input}>
+          <KeyboardWatch />
           <div className="ub-cmd-head">
             <Icon name="search" />
             <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-list`} aria-autocomplete="list" aria-activedescendant={rows[active] ? `${uid}-${active}` : undefined} aria-label={label} placeholder={`${label}…`} autoComplete="off" spellCheck={false}

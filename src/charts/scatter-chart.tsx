@@ -1,8 +1,7 @@
-import { useContext } from "react";
 import { scaleLinear, scaleLog, scaleSqrt } from "d3-scale";
 import { formatter, type FormatSpec } from "../lib/format.js";
 import { Label, ticksFor, YAxis, yAxisRoom } from "./axis.js";
-import { ExpandedHeight } from "./frame.js";
+import { useTall } from "./frame.js";
 import { type Box, distinct, fitLine, LINE, num, pct, placeLabels, px, str, textWidth, TICK } from "./geometry.js";
 import { Canvas, ChartBox, chartName, type ChartProps, CONTEXT, Framed, listed, painter, Tiers, useSelection, useShown } from "./plot.js";
 
@@ -39,7 +38,7 @@ export interface ScatterChartProps extends ChartProps {
 /** Two measures against each other, one dot per thing. */
 export function ScatterChart(props: ScatterChartProps) {
   const { data, x, y, label, size, series, format, xFormat, sizeFormat, xLabel, yLabel, sizeLabel = size, xScale = "linear", yScale = "linear", zero, trend, trendLabel = "Trend", labels = "auto", height = 340, colors } = props;
-  const H = useContext(ExpandedHeight) ?? height;
+  const [tall, onTall] = useTall(), H = tall ?? height;
   const kinds = distinct(data, series);
   const { shown, hidden, setHidden } = useShown(props, kinds);
   const pick = useSelection(props, [...new Set([...kinds.filter(Boolean), ...distinct(data, label)])]);
@@ -109,7 +108,7 @@ export function ScatterChart(props: ScatterChartProps) {
           count: points.length,
           at: (k) => { const p = points[byX[k]!]!; return { f: p.f, y: p.py, tip: { kicker: p.group || undefined, swatch: p.group ? color(p.group) : undefined, title: p.name, facts: [{ label: yLabel ?? y, value: fy(p.y) }, { label: xLabel ?? x, value: fx(p.x) }, ...(size ? [{ label: sizeLabel!, value: fs(p.n) }] : [])] } }; },
           // the closest dot within reach, so small ones are easy to hit
-          locate: (f, py, w) => { let best: number | null = null, near = Infinity; byX.forEach((i, k) => { const p = points[i]!, d = Math.hypot((p.f - f) * w, p.py - py) - p.r; if (d < near && d <= 14) { near = d; best = k; } }); return best; },
+          locate: (f, py, w, touch) => { let best: number | null = null, near = Infinity; byX.forEach((i, k) => { const p = points[i]!, d = Math.hypot((p.f - f) * w, p.py - py) - p.r; if (d < near && d <= (touch ? 24 : 14)) { near = d; best = k; } }); return best; },
           select: pick.toggle && ((k) => pick.toggle!(points[byX[k]!]!.name)),
         }}>
         {(active) => {
@@ -134,7 +133,7 @@ export function ScatterChart(props: ScatterChartProps) {
     </ChartBox>
   );
   return (
-    <Framed props={props} parts={{
+    <Framed props={props} onTall={onTall} parts={{
       items: kinds.filter(Boolean).map((k) => ({ id: k, color: color(k), shape: "dot" as const })), needed: kinds.length > 1, hidden, onHidden: setHidden,
       table: {
         columns: [{ key: "n", label: cap(label) }, ...(series ? [{ key: "g", label: cap(series) }] : []), { key: "x", label: xLabel ?? cap(x), format: xFormat ?? NUMBER }, { key: "y", label: yLabel ?? cap(y), format: format ?? NUMBER }, ...(size ? [{ key: "s", label: cap(sizeLabel!), format: sizeFormat ?? NUMBER }] : [])],

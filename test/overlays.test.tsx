@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getShared, setShared } from "../src/state/index.js";
@@ -6,6 +6,7 @@ import { ContextMenu } from "../src/ui/context-menu.js";
 import { AlertDialog, Dialog, kindLine } from "../src/ui/dialog.js";
 import { DropdownMenu, type MenuEntry } from "../src/ui/dropdown-menu.js";
 import { HoverCard } from "../src/ui/hover-card.js";
+import { watchKeyboard } from "../src/ui/keyboard.js";
 import { Popover } from "../src/ui/popover.js";
 import { DockedSheet, Sheet } from "../src/ui/sheet.js";
 import { toast, Toaster } from "../src/ui/toast.js";
@@ -112,6 +113,55 @@ describe("Sheet", () => {
   });
 });
 
+describe("an iPhone's keyboard", () => {
+  const root = document.documentElement, read = (name: string) => root.style.getPropertyValue(name);
+  function fakeScreen() {
+    const screen = Object.assign(new EventTarget(), { height: 700, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("innerHeight", 700);
+    vi.stubGlobal("visualViewport", screen);
+    return (change: Partial<typeof screen>) => act(() => { Object.assign(screen, change); screen.dispatchEvent(new Event("resize")); });
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells an open sheet how much it covers, and nothing once closed", async () => {
+    const user = userEvent.setup(), show = fakeScreen();
+    render(<Sheet trigger="Filters" title="Filters"><input aria-label="Name" /></Sheet>);
+    expect(read("--keyboard")).toBe("");
+    await user.click(screen.getByText("Filters"));
+    await screen.findByRole("dialog");
+    expect(read("--keyboard")).toBe("0px");
+    const field = screen.getByLabelText("Name"), into = vi.fn();
+    field.scrollIntoView = into;
+    act(() => field.focus());
+    show({ height: 400, offsetTop: 120 });
+    expect([read("--keyboard"), read("--keyboard-top")]).toEqual(["300px", "120px"]);
+    expect(into).toHaveBeenCalled();
+    expect(root.hasAttribute("data-short-screen")).toBe(false);
+    show({ height: 130, offsetTop: 0 });
+    expect(root.hasAttribute("data-short-screen")).toBe(true);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(read("--keyboard")).toBe(""));
+    expect(root.hasAttribute("data-short-screen")).toBe(false);
+  });
+  it("doesn't take a zoom or a browser bar for a keyboard", () => {
+    const show = fakeScreen();
+    render(<Dialog defaultOpen title="Filters">Body</Dialog>);
+    show({ height: 350, scale: 2, offsetTop: 200 });
+    expect([read("--keyboard"), read("--keyboard-top")]).toEqual(["0px", "0px"]);
+    show({ height: 650, scale: 1, offsetTop: 0 });
+    expect(read("--keyboard")).toBe("0px");
+  });
+  it("is watched until the last popup closes", () => {
+    const show = fakeScreen();
+    const a = watchKeyboard(), b = watchKeyboard();
+    show({ height: 400 });
+    a(); a();
+    expect(read("--keyboard")).toBe("300px");
+    b();
+    expect(read("--keyboard")).toBe("");
+  });
+});
+
 describe("DockedSheet", () => {
   const items = { health: { title: "Health", kind: "Ministry", path: [{ label: "Spending", value: "all" }], accent: "var(--color-series-1)" }, transport: { title: "Transport", kind: "Ministry" } };
   const html = '<div data-item="health">S$22.5bn</div><div data-item="transport">S$16.1bn</div>';
@@ -213,6 +263,27 @@ describe("Popover, HoverCard and Tooltip", () => {
     const tip = await screen.findByRole("tooltip");
     expect(button.getAttribute("aria-describedby")).toBe(tip.id);
   });
+  it("shows its hint to a finger that holds, without pressing; a tap presses", () => {
+    vi.useFakeTimers();
+    try {
+      const press = vi.fn(), touch = { pointerType: "touch" };
+      render(<Tooltip trigger={<button aria-label="Zoom in" onClick={press}>+</button>} text="Bigger" />);
+      const button = screen.getByRole("button", { name: "Zoom in" });
+      const tap = (ms: number) => { fireEvent.pointerDown(button, touch); act(() => vi.advanceTimersByTime(ms)); fireEvent.pointerUp(button, touch); fireEvent.click(button); };
+      tap(100);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(press).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      tap(600);
+      expect(press).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("tooltip").textContent).toBe("Bigger");
+      act(() => vi.advanceTimersByTime(3000));
+      expect(button.hasAttribute("aria-describedby")).toBe(false);
+      fireEvent.pointerDown(button, touch); fireEvent.pointerCancel(button, touch); // a scroll that began on it
+      act(() => vi.advanceTimersByTime(1000));
+      expect(button.hasAttribute("aria-describedby")).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 describe("menus", () => {
@@ -248,6 +319,11 @@ describe("menus", () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe("FY2025"));
     await user.keyboard("{Enter}");
     expect(getShared("t.did")).toBe("2025");
+  });
+  it("opens when a finger is held down", async () => {
+    render(<ContextMenu items={[{ label: "Copy link" }]}><button>Health</button></ContextMenu>);
+    fireEvent.touchStart(screen.getByText("Health"), { touches: [{ clientX: 5, clientY: 5 }] });
+    expect(await screen.findByRole("menuitem", { name: "Copy link" }, { timeout: 2000 })).toBeTruthy();
   });
   it("opens on right-click", async () => {
     const user = userEvent.setup();

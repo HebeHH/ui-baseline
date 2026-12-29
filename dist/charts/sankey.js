@@ -12,17 +12,21 @@ import { Meter } from "../ui/bars.js";
 import { IconButton } from "../ui/button.js";
 import { Icon } from "../ui/icon.js";
 import { ToggleGroup } from "../ui/toggle.js";
-import { FAN, METRICS, MORE, buildTree, canOpen, estimate, fanPaths, flowPath, layoutBranch, layoutSankey, openBranch, pathTo, placeLabels, tailRoom, toggleBranch, trace, } from "./sankey-layout.js";
-import { Datatip } from "./datatip.js";
+import { FAN, METRICS, MORE, buildTree, canOpen, estimate, fanPaths, flowPath, layoutBranch, layoutSankey, openBranch, pathTo, placeLabels, reveal, tailRoom, toggleBranch, trace, } from "./sankey-layout.js";
+import { Datatip, useTapAway } from "./datatip.js";
 import { useMoving } from "./use-size.js";
 export { nextLevel, openToDepth } from "./sankey-layout.js";
 const NONE = [], EMPTY = new Set();
 const STATIC = { w: 1200, h: 600 }, NARROW = 640, ZOOM_MAX = 8;
+/** How far from a box a finger may land and still mean it, in px: a bar 10 wide and 15 high takes 42 by 47, less where another is nearer. */
+const REACH = 16;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const REST = { s: 1, sx: 1, tx: 0, ty: 0 };
+/** One parent at a time. The same line as the container query in sankey.css, which decides before there is a measurement. */
+export const isNarrow = (size) => size.w <= NARROW;
 /** A flow diagram of one budget: money in on the left, through the hub, out to the right, each box opening into its parts. */
 export function Sankey(props) {
-    const { label, nodes, format, titles, sides = { in: "Where it comes from", out: "Where it goes" }, only, height = "fill", width, persist, className } = props;
+    const { label, nodes, format, titles, sides = { in: "Where it comes from", out: "Where it goes" }, only, tapTip = true, height = "fill", width, persist, className } = props;
     const [open, setOpen] = useValue({ value: props.open, defaultValue: props.defaultOpen, onValueChange: props.onOpenChange, bind: props.bindOpen, persist }, NONE);
     const [selected, setSelected] = useValue({ value: props.selected, defaultValue: props.defaultSelected, onValueChange: props.onSelectedChange, bind: props.bindSelected, persist }, null);
     const [mode] = useValue({ value: props.mode, defaultValue: props.defaultMode, onValueChange: props.onModeChange, bind: props.bindMode, persist }, "fit");
@@ -32,7 +36,20 @@ export function Sankey(props) {
     const measured = useBox(host, width);
     const { metrics, measure } = useType(host);
     // before the first measurement both views are in the page and CSS shows the one that fits
-    const narrow = measured ? measured.w < NARROW : null;
+    const narrow = measured ? isNarrow(measured) : null;
+    // kept here, not in the two views: a fold that opens or a tablet that turns swaps one for the other
+    const zoom = useState(null), column = useState(null);
+    const [side, setSide] = useState(() => (tree.root.kids.some((k) => k.side === "out") ? "out" : "in"));
+    /** One step in the narrow view. The branches on the way open too, so the wide view would show the same box. */
+    const go = (id) => {
+        const node = tree.byId.get(id), top = !node || node === tree.root;
+        if (!top) {
+            setSide(node.side);
+            const shown = reveal(tree, open, id);
+            setOpen(canOpen(tree, id) ? openBranch(shown, id) : shown);
+        }
+        setSelected(top ? null : id);
+    };
     const act = useCallback((id) => {
         if (id === selected)
             setOpen(toggleBranch(tree, open, id));
@@ -43,21 +60,22 @@ export function Sankey(props) {
         }
     }, [tree, open, selected, setOpen, setSelected]);
     const shared = { tree, money, label, selected, open, metrics, measure };
-    return (_jsxs("div", { ref: host, className: cx("ub-sankey-host", className), "data-mode": mode, "data-height": typeof height === "string" ? height : undefined, "data-static": measured ? undefined : "", style: { width: width ? `${width}px` : undefined, "--sankey-height": typeof height === "number" ? `${height}px` : undefined }, children: [narrow !== true && _jsx(Wide, { ...shared, titles: titles, only: only, mode: mode, area: area, fixed: width != null ? { w: width, h: typeof height === "number" ? height - METRICS.line * 3.2 : STATIC.h } : undefined, act: act, setOpen: setOpen, setSelected: setSelected }), narrow !== false && _jsx(Steps, { ...shared, sides: sides, width: measured?.w ?? 360, go: setSelected })] }));
+    return (_jsxs("div", { ref: host, className: cx("ub-sankey-host", className), "data-mode": mode, "data-height": typeof height === "string" ? height : undefined, "data-static": measured ? undefined : "", style: { width: width ? `${width}px` : undefined, "--sankey-height": typeof height === "number" ? `${height}px` : undefined }, children: [narrow !== true && _jsx(Wide, { ...shared, titles: titles, only: only, mode: mode, area: area, fixed: width != null ? { w: width, h: typeof height === "number" ? height - METRICS.line * 3.2 : STATIC.h } : undefined, act: act, setOpen: setOpen, setSelected: setSelected, zoomState: zoom, columnState: column, tapTip: tapTip }), narrow !== false && _jsx(Steps, { ...shared, sides: sides, side: side, setSide: setSide, width: measured?.w ?? 360, go: go })] }));
 }
-function Wide({ tree, money, label, selected, open, metrics, measure, titles, only, mode, area, fixed, act, setOpen, setSelected }) {
+function Wide({ tree, money, label, selected, open, metrics, measure, titles, only, mode, area, fixed, act, setOpen, setSelected, zoomState, columnState, tapTip }) {
     const uid = useId().replace(/\W/g, "");
-    const svg = useRef(null);
-    const box = useBox(area) ?? fixed ?? STATIC;
-    const [start, setStart] = useState(null);
+    const svg = useRef(null), scroll = useRef(null);
+    const known = useBox(area) ?? fixed, box = known ?? STATIC;
+    const [start, setStart] = columnState;
     const [hover, setHover] = useState(null);
     const [rover, setRover] = useState(null);
     const wanted = useRef(null); // the box to focus once it has been drawn
+    const tapped = useRef(false); // the click on its way is a finger's
     const anchor = useRef(null); // the box to hold still while the chart changes around it
     const layout = useMemo(() => layoutSankey(tree, { width: box.w, height: box.h, open, mode, keep: selected, only, start, titles, metrics, measure }), [tree, box.w, box.h, open, mode, selected, only, start, titles, metrics, measure]);
     const zoomed = mode === "zoom", moving = useMoving([open, start, only]) && !zoomed;
     const tail = useMemo(() => tailRoom(layout, { format: money, measure, width: box.w }), [layout, money, measure, box.w]);
-    const zoom = useZoom(svg, layout, box, tail, zoomed, anchor, selected);
+    const zoom = useZoom(svg, layout, box, tail, zoomed, !!known, anchor, selected, zoomState);
     const view = zoom.view;
     const labels = useMemo(() => placeLabels(layout, { format: money, measure, view, width: box.w, height: zoomed ? box.h : layout.height }), [layout, money, measure, view, box.w, box.h, zoomed]);
     const at = hover && layout.boxes.some((b) => b.id === hover.id) ? hover : null;
@@ -122,15 +140,37 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
         return g ? { id: (g.dataset.box ?? g.dataset.label ?? g.dataset.flow), flow: g.dataset.flow !== undefined } : null;
     };
     const local = (e) => { const r = area.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    /** The box a finger meant: the one it is on, else the nearest within reach of its middle, so close ones never take each other's taps. Then a flow. */
+    const under = (e) => {
+        const t = target(e), b = find(t?.id);
+        if (b && !t.flow)
+            return b;
+        const r = svg.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, off = (v, lo, hi) => Math.max(lo - v, 0, v - hi);
+        let best = b, near = REACH;
+        for (const o of layout.boxes) {
+            const d = Math.hypot(off(x, o.x0 * view.sx + view.tx, o.x1 * view.sx + view.tx), off(y, o.slot0 * view.s + view.ty, o.slot1 * view.s + view.ty));
+            if (d < near) {
+                near = d;
+                best = o;
+            }
+        }
+        return best;
+    };
     const onClick = (e) => {
         if (zoom.swallow())
             return;
-        const t = target(e), b = find(t?.id);
-        if (b)
-            press(b);
-        else
+        const touch = tapped.current, b = touch ? under(e) : find(target(e)?.id);
+        if (!b) {
+            setHover(null);
             setSelected(null);
+            return;
+        }
+        press(b);
+        if (touch && tapTip && !b.fold)
+            setHover({ id: b.id, flow: false, touch: true });
     };
+    const onDown = (e) => { tapped.current = e.pointerType === "touch"; zoom.down(e); };
+    useTapAway(svg, !!hover?.touch, () => setHover(null));
     const onMove = (e) => {
         if (zoom.move(e)) {
             setHover(null);
@@ -139,7 +179,7 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
         if (e.pointerType === "touch")
             return;
         const t = target(e);
-        setHover(t ? { ...t, ...local(e) } : null);
+        setHover(t ? { ...t, at: local(e) } : null);
     };
     const onKeyDown = (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey)
@@ -199,17 +239,19 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
         setRover(b.id);
         // only when it came from the keyboard; a click already has the pointer's own card
         if (byKeyboard(e.target))
-            setHover({ id: b.id, flow: false, x: b.x1 * view.sx + view.tx + metrics.nodeWidth, y: clamp(((b.y0 + b.y1) / 2) * view.s + view.ty, 0, box.h) });
+            setHover({ id: b.id, flow: false });
     };
     const pct = (v) => `${(v / box.w) * 100}%`;
     const tipBox = at && find(at.id);
+    const tipAt = at?.at ?? (tipBox ? { x: tipBox.x1 * view.sx + view.tx, y: clamp(((tipBox.y0 + tipBox.y1) / 2) * view.s + view.ty - (scroll.current?.scrollTop ?? 0), 0, box.h) } : { x: 0, y: 0 });
     const taller = !zoomed && layout.height > box.h + 1;
-    return (_jsxs("div", { className: "ub-sankey-wide", "data-keep-sheet": "", onPointerLeave: () => setHover(null), children: [_jsx("div", { className: "ub-sankey-heads", "aria-hidden": "true", children: layout.columns.map((c, i) => {
+    return (_jsxs("div", { className: "ub-sankey-wide", "data-keep-sheet": "", onPointerLeave: (e) => { if (e.pointerType !== "touch")
+            setHover(null); }, children: [_jsx("div", { className: "ub-sankey-heads", "aria-hidden": "true", children: layout.columns.map((c, i) => {
                     // a column half off the left edge keeps its name in view, over the part that still shows
                     const x = c.x * view.sx + view.tx, left = Math.max(0, x), right = i === layout.columns.length - 1 ? Math.max(x + c.width * view.sx, box.w) : x + c.width * view.sx;
                     return right > 0 && (_jsx("div", { className: "ub-sankey-head", "data-hub": c.col === 0 ? "" : undefined, style: { left: pct(left), width: pct(right - left) }, children: right - left >= metrics.line * 3 && _jsxs(_Fragment, { children: [_jsx("strong", { children: c.title }), _jsx("span", { children: money(c.total) })] }) }, c.col));
-                }) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: zoom.down, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
-                                setHover(null); }, children: [_jsx("g", { transform: zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined, children: _jsx(Marks, { layout: layout, on: on, dim: dim, selected: selected, tabId: tabId, uid: uid, money: money, least: 1 / view.s }) }), _jsx(Labels, { labels: labels, on: on, dim: dim, selected: selected })] }) }), _jsxs("p", { id: `${uid}-how`, className: "ub-sr-only", children: ["Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.", zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."] }), zoomed && (_jsxs("div", { className: "ub-sankey-zoom", role: "group", "aria-label": "Zoom", "data-density": "compact", children: [_jsx(IconButton, { icon: "minus", size: "sm", label: "Zoom out (\u2212)", disabled: view.s <= zoom.min + 1e-6, onClick: () => zoom.by(1 / 1.4) }), _jsxs("output", { children: [Math.round(view.s * 100), "%"] }), _jsx(IconButton, { icon: "plus", size: "sm", label: "Zoom in (+)", disabled: view.s >= ZOOM_MAX - 1e-6, onClick: () => zoom.by(1.4) }), _jsx(IconButton, { icon: "zoom-fit", size: "sm", label: "Show everything (0)", disabled: view.s <= zoom.min + 1e-6, onClick: zoom.all })] })), _jsx(Datatip, { content: tipBox && at ? tipFor(tree, tipBox, at.flow, money, selected) : null, x: at?.x ?? 0, y: at?.y ?? 0 })] })] }));
+                }) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { ref: scroll, className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at && !at.touch ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, "data-whole": zoomed && zoom.whole ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: onDown, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
+                                setHover(null); }, children: [_jsx("g", { transform: zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined, children: _jsx(Marks, { layout: layout, on: on, dim: dim, selected: selected, tabId: tabId, uid: uid, money: money, least: 1 / view.s }) }), _jsx(Labels, { labels: labels, on: on, dim: dim, selected: selected })] }) }), _jsxs("p", { id: `${uid}-how`, className: "ub-sr-only", children: ["Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.", zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."] }), zoomed && (_jsxs("div", { className: "ub-sankey-zoom", role: "group", "aria-label": "Zoom", "data-density": "compact", children: [_jsx(IconButton, { icon: "minus", size: "sm", label: "Zoom out (\u2212)", disabled: view.s <= zoom.min + 1e-6, onClick: () => zoom.by(1 / 1.4) }), _jsxs("output", { children: [Math.round(view.s * 100), "%"] }), _jsx(IconButton, { icon: "plus", size: "sm", label: "Zoom in (+)", disabled: view.s >= ZOOM_MAX - 1e-6, onClick: () => zoom.by(1.4) }), _jsx(IconButton, { icon: "zoom-fit", size: "sm", label: "Show everything (0)", disabled: view.s <= zoom.min + 1e-6, onClick: zoom.all })] })), _jsx(Datatip, { content: tipBox && at ? tipFor(tree, tipBox, at.flow, money, selected) : null, x: tipAt.x, y: tipAt.y, touch: at?.touch })] })] }));
 }
 const byKeyboard = (el) => { try {
     return el.matches(":focus-visible");
@@ -245,18 +287,17 @@ function tipFor(tree, box, flow, money, selected) {
     const facts = up ? [{ label: `Of ${hub.label}`, value: share(box.value, hub.value) }] : [];
     if (up && up.id !== hub.id)
         facts.push({ label: `Of ${up.label}`, value: share(box.value, up.value) });
-    const hint = box.fold ? (box.fold.reason === "filter" ? "Left out by the filter. Click to show them." : "Put together to leave room for the rest. Click to show each one.")
+    const hint = box.fold ? (box.fold.reason === "filter" ? "Left out by the filter. Press to show them." : "Put together to leave room for the rest. Press to show each one.")
         : !box.openable ? undefined
-            : !box.opened ? `Click to open its ${n} ${nouns?.[n === 1 ? 0 : 1] ?? (n === 1 ? "part" : "parts")}.`
-                : box.id === selected ? "Click again to close it." : undefined;
+            : !box.opened ? `Press to open its ${n} ${nouns?.[n === 1 ? 0 : 1] ?? (n === 1 ? "part" : "parts")}.`
+                : box.id === selected ? "Press again to close it." : undefined;
     const title = flow && up ? (box.side === "in" ? `${box.label} to ${up.label}` : `${up.label} to ${box.label}`) : box.label;
     return { title, figure: money(box.value), facts, hint };
 }
 // ---------- narrow screens: one parent and its children at a time ----------
-function Steps({ tree, money, label, selected, metrics, measure, sides, width, go }) {
+function Steps({ tree, money, label, selected, metrics, measure, sides, side, setSide, width, go }) {
     const here = (selected && tree.byId.get(selected)) || tree.root, isHub = here === tree.root;
     const has = (s) => tree.root.kids.some((k) => k.side === s);
-    const [side, setSide] = useState(has("out") ? "out" : "in");
     // a leaf shows among its siblings, so the last step is not a dead end
     const parent = here.kids.length || !here.up ? here : here.up;
     const m = useMemo(() => ({ ...metrics, slot: metrics.line * 2.5, gap: metrics.gap / 2 }), [metrics]);
@@ -312,8 +353,10 @@ function useType(ref) {
             const cs = getComputedStyle(el), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
             const px = (name, or) => { const raw = cs.getPropertyValue(name).trim(), v = parseFloat(raw); return Number.isFinite(v) ? (raw.endsWith("rem") ? v * rem : v) : or; };
             const line = px("--chart-label-line", METRICS.line);
+            // under a finger a row takes at least 24px, however thin its bar: more small ones are gathered up, and each can be hit
+            const slot = finger?.matches ? Math.max(line, px("--space-6", 24)) : line;
             const metrics = {
-                nodeWidth: px("--chart-node-width", METRICS.nodeWidth), gap: px("--chart-node-gap", METRICS.gap), line, slot: line, colMin: px("--chart-col-min", METRICS.colMin), pitch: px("--chart-col-pitch", METRICS.pitch),
+                nodeWidth: px("--chart-node-width", METRICS.nodeWidth), gap: px("--chart-node-gap", METRICS.gap), line, slot, colMin: px("--chart-col-min", METRICS.colMin), pitch: px("--chart-col-pitch", METRICS.pitch),
                 textLabel: px("--text-xs", METRICS.textLabel), textLead: px("--text-lg", METRICS.textLead), textHub: px("--text-xl", METRICS.textHub),
             };
             const pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
@@ -331,12 +374,14 @@ function useType(ref) {
             };
             setType({ metrics, measure });
         };
+        const finger = typeof matchMedia === "undefined" ? null : matchMedia("(pointer: coarse)");
         read();
         document.fonts?.ready.then(read);
-        if (typeof matchMedia === "undefined")
+        if (!finger)
             return () => { live = false; };
+        finger.addEventListener?.("change", read); // a trackpad was clipped on, or taken off
         const off = onThemeChange(() => { read(); document.fonts?.ready.then(read); });
-        return () => { live = false; off(); };
+        return () => { live = false; off(); finger.removeEventListener?.("change", read); };
     }, [ref]);
     return type;
 }
@@ -350,8 +395,8 @@ function settle(v, { layout: l, box: b, min, across, tail }) {
 }
 /** Everything, as large as it goes. */
 const ALL = { s: 0, tx: 0, ty: 0 };
-function useZoom(svg, layout, box, tail, active, anchor, selected) {
-    const [state, setState] = useState(null); // null until it has been entered: then it starts with everything
+function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state, setState]) {
+    // state is null while everything shows, which is how it starts, so that stays true at any size
     const [dragging, setDragging] = useState(false);
     const lastX = layout.columns.at(-1)?.x ?? 0;
     /** The zoom at which every column, and the last one's labels, just fit across. */
@@ -360,12 +405,12 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
     const frame = { layout, box, min, across, tail }, now = state ?? settle(ALL, frame);
     const live = useRef({ ...frame, view: now, active });
     live.current = { ...live.current, ...frame, active };
-    const drag = useRef({ points: new Map(), from: null, pinch: null, moved: false, until: 0 });
+    const drag = useRef({ points: new Map(), from: null, /** How far apart the fingers were and at what zoom, and the point of the chart between them. */ pinch: null, moved: false, over: 0, until: 0 });
     const set = useCallback((v) => {
         const next = settle(v, live.current);
         live.current.view = next;
-        setState(next);
-    }, []);
+        setState(next.s <= live.current.min + 1e-6 ? null : next);
+    }, [setState]);
     const to = useCallback((s, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
         const v = live.current.view, next = clamp(s, live.current.min, ZOOM_MAX);
         set({ s: next, tx: x - (x - v.tx) * (zoomAcross(next, live.current.across, live.current.min) / v.sx), ty: y - (y - v.ty) * (next / v.s) });
@@ -374,11 +419,30 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
     // the chart changed under the view: hold the box that was pressed where it was, then make room for what it opened
     const before = useRef(null);
     useLayoutEffect(() => {
+        if (!ready)
+            return; // not measured yet
         const prev = before.current;
-        before.current = { layout, active, selected, min };
-        if (!active)
+        before.current = { layout, active, selected, min, box };
+        if (!active) {
+            drag.current.points.clear();
             return;
-        const b = layout.boxes.find((x) => x.id === (anchor.current ?? selected)) ?? layout.boxes.find((x) => x.col === 0);
+        }
+        // back from the narrow view, or from another page: where it was
+        if (!prev && state)
+            return set(state);
+        const old = live.current.view, resized = !!prev && (prev.box.w !== box.w || prev.box.h !== box.h);
+        // where a box stood on the screen before the change, and whether it could be seen
+        const place = (x) => { const px = x.x0 * old.sx + old.tx, py = ((x.y0 + x.y1) / 2) * old.s + old.ty; return { px, py, seen: !!prev && px >= 0 && px <= prev.box.w && py >= 0 && py <= prev.box.h }; };
+        const named = layout.boxes.find((x) => x.id === (anchor.current ?? selected)), was0 = prev && named && prev.layout.boxes.find((x) => x.id === named.id);
+        // a turned tablet keeps what was in the middle, unless what is picked was in view
+        const middle = () => { let best, near = Infinity; for (const x of prev.layout.boxes) {
+            const p = place(x), d = Math.hypot(p.px - prev.box.w / 2, p.py - prev.box.h / 2);
+            if (d < near) {
+                near = d;
+                best = x;
+            }
+        } return layout.boxes.find((x) => x.id === best?.id); };
+        const b = (resized && !(was0 && place(was0).seen) ? middle() : named) ?? layout.boxes.find((x) => x.col === 0);
         anchor.current = null;
         // it opens on everything, and goes on showing everything through a resize, a panel or a new branch until the reader zooms in
         if (!prev?.active || live.current.view.s <= prev.min + 1e-6)
@@ -391,7 +455,7 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
         }
         const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = zoomAcross(v.s, across, min);
         let tx = v.tx + (was?.x0 ?? b.x0) * v.sx - b.x0 * sx;
-        const ty = v.ty + ((was ? was.y0 + was.y1 : b.y0 + b.y1) - (b.y0 + b.y1)) * 0.5 * v.s;
+        let ty = v.ty + ((was ? was.y0 + was.y1 : b.y0 + b.y1) - (b.y0 + b.y1)) * 0.5 * v.s;
         if (prev.layout !== layout && b.opened && b.col !== 0) {
             const edge = b.side === "in" ? (b.x0 - layout.step) * sx + tx : b.col + 1 === layout.columns.at(-1).col ? (b.x0 + layout.step) * sx + tail + tx : (b.x0 + 2 * layout.step) * sx + tx;
             if (b.side === "in" && edge < 0)
@@ -399,8 +463,14 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
             if (b.side === "out" && edge > box.w)
                 tx -= Math.max(0, Math.min(edge - box.w, b.x0 * sx + tx));
         }
+        if (resized && was && place(was).seen) {
+            // still in sight when the room it was in has gone
+            const pad = layout.metrics.line * 2;
+            tx -= Math.max(0, b.x0 * sx + tx - Math.max(pad, box.w - layout.step * sx * 0.7));
+            ty -= Math.max(0, ((b.y0 + b.y1) / 2) * v.s + ty - Math.max(pad, box.h - pad));
+        }
         set({ s: v.s, tx, ty });
-    }, [layout, active, box.w, box.h, set]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [layout, active, ready, box.w, box.h, set]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         const el = svg.current;
         if (!el || !active)
@@ -424,7 +494,46 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
         el.addEventListener("wheel", wheel, { passive: false });
         return () => el.removeEventListener("wheel", wheel);
     }, [svg, active, to, pan]);
-    const gap = (a, b) => Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    useEffect(() => {
+        const el = svg.current;
+        if (!el || !active)
+            return;
+        // two fingers are always the chart's; one is the page's while everything shows (touch-action in sankey.css)
+        const two = (e) => { if (e.touches.length > 1 && e.cancelable)
+            e.preventDefault(); };
+        el.addEventListener("touchstart", two, { passive: false });
+        el.addEventListener("touchmove", two, { passive: false });
+        return () => { el.removeEventListener("touchstart", two); el.removeEventListener("touchmove", two); };
+    }, [svg, active]);
+    const pair = (points) => { const [a, b] = [...points.values()]; const r = svg.current.getBoundingClientRect(); return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2 - r.left, y: (a[1] + b[1]) / 2 - r.top }; };
+    /** A finger came or went: what is left on the chart starts from here. */
+    const regrip = () => {
+        const d = drag.current, view = live.current.view, [p] = [...d.points.values()];
+        if (d.points.size > 1) {
+            const p = pair(d.points);
+            d.pinch = { d: p.d, s: view.s, x: (p.x - view.tx) / view.sx, y: (p.y - view.ty) / view.s };
+        }
+        else
+            d.pinch = null;
+        d.from = p ? { x: p[0], y: p[1], view } : null;
+        d.over = 0;
+    };
+    const hold = (id) => { try {
+        svg.current?.setPointerCapture(id);
+    }
+    catch { /* not every pointer can be captured */ } };
+    const end = (id, clicks) => {
+        const d = drag.current;
+        if (!d.points.delete(id))
+            return;
+        regrip();
+        if (d.points.size)
+            return;
+        if (d.moved && clicks)
+            d.until = Date.now() + 300;
+        d.moved = false;
+        setDragging(false);
+    };
     return {
         view: active ? now : REST, min, dragging,
         by: (f) => to(live.current.view.s * f),
@@ -451,63 +560,63 @@ function useZoom(svg, layout, box, tail, active, anchor, selected) {
                 return false;
             return true;
         },
+        /** Everything is in view, so there is nothing to pan. */
+        whole: now.s <= min + 1e-6,
         down: (e) => {
             const d = drag.current;
             if (!active || (e.pointerType === "mouse" && e.button !== 0))
                 return;
+            if (e.isPrimary)
+                d.points.clear(); // the first finger down: any other still listed was lost
             d.points.set(e.pointerId, [e.clientX, e.clientY]);
-            if (d.points.size === 1) {
-                d.from = { x: e.clientX, y: e.clientY, view: live.current.view };
+            if (d.points.size === 1)
                 d.moved = false;
-            }
-            else if (d.points.size === 2) {
-                const [a, b] = [...d.points.values()];
-                d.pinch = { d: gap(a, b), s: live.current.view.s };
+            if (d.points.size === 2) {
                 d.moved = true;
+                for (const id of d.points.keys())
+                    hold(id);
             }
+            regrip();
         },
         /** True while it is dragging or pinching. */
         move: (e) => {
             const d = drag.current;
             if (!active || !d.points.has(e.pointerId))
                 return false;
+            if (e.pointerType === "mouse" && !e.buttons) {
+                end(e.pointerId, false);
+                return false;
+            } // let go outside the chart
             d.points.set(e.pointerId, [e.clientX, e.clientY]);
-            if (d.pinch && d.points.size >= 2) {
-                const [a, b] = [...d.points.values()], r = svg.current.getBoundingClientRect();
-                to(d.pinch.s * (gap(a, b) / d.pinch.d), (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+            if (d.pinch) {
+                // that point stays between them, also when both travel
+                const at = pair(d.points), l = live.current, s = clamp(d.pinch.s * (at.d / d.pinch.d), l.min, ZOOM_MAX);
+                set({ s, tx: at.x - d.pinch.x * zoomAcross(s, l.across, l.min), ty: at.y - d.pinch.y * s });
                 return true;
             }
             if (!d.from)
                 return false;
-            const dx = e.clientX - d.from.x, dy = e.clientY - d.from.y;
-            if (!d.moved && Math.hypot(dx, dy) > 4) {
+            const touch = e.pointerType === "touch", dx = e.clientX - d.from.x, dy = e.clientY - d.from.y;
+            // a fingertip rolls a little in a plain tap
+            if (!d.moved && Math.hypot(dx, dy) > (touch ? 10 : 4)) {
                 d.moved = true;
                 setDragging(true);
-                try {
-                    svg.current?.setPointerCapture(e.pointerId);
+                hold(e.pointerId);
+            }
+            if (!d.moved)
+                return false;
+            set({ ...d.from.view, tx: d.from.view.tx + dx, ty: d.from.view.ty + dy });
+            // the chart can fill a phone: once it is at its top or foot, the rest of a finger's way moves the page
+            if (touch && d.from.view.s > live.current.min + 1e-6) {
+                const over = dy - (live.current.view.ty - d.from.view.ty);
+                if (Math.abs(over - d.over) >= 1) {
+                    window.scrollBy({ top: d.over - over, behavior: "instant" });
+                    d.over = over;
                 }
-                catch { /* not every pointer can be captured */ }
             }
-            if (d.moved)
-                set({ ...d.from.view, tx: d.from.view.tx + dx, ty: d.from.view.ty + dy });
-            return d.moved;
+            return true;
         },
-        up: (e) => {
-            const d = drag.current;
-            if (!d.points.delete(e.pointerId))
-                return;
-            d.pinch = null;
-            const [p] = [...d.points.values()];
-            if (p) {
-                d.from = { x: p[0], y: p[1], view: live.current.view };
-                return;
-            }
-            if (d.moved)
-                d.until = Date.now() + 300;
-            d.from = null;
-            d.moved = false;
-            setDragging(false);
-        },
+        up: (e) => end(e.pointerId, e.type !== "pointercancel"),
         /** The click that ends a drag is not a click. */
         swallow: () => { const yes = Date.now() < drag.current.until; drag.current.until = 0; return yes; },
     };

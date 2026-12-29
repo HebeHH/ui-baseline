@@ -9,7 +9,7 @@ export interface ContextMenuProps {
   children?: ReactNode;
   className?: string;
 }
-/** Commands on right-click. A shortcut for people who look for one: every command here needs a visible home as well. */
+/** Commands on right-click, or by holding a finger down. A shortcut for people who look for one: every command here needs a visible home as well. */
 export function ContextMenu({ items, children, className }: ContextMenuProps) {
   const from = useRef<HTMLDivElement>(null);
   return (

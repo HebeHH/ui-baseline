@@ -86,4 +86,6 @@
 .ub-scroll-area[data-size="lg"] { max-height: calc(var(--space-16) * 8); }
 .ub-scroll-pad { padding: var(--space-3) var(--space-4); }
 .ub-scroll-area:focus-visible { outline-offset: calc(var(--border-width-focus) * -1); }
+/* a box in the page: at its end, a finger's scroll goes on to the page. Boxes in popups keep it to themselves */
+@media (pointer: coarse) { .ub-scroll-area { overscroll-behavior: auto; } }
 }

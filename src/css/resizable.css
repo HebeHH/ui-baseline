@@ -16,7 +16,8 @@
 /* a hairline to look at, a wide strip to grab */
 .ub-resizable-bar { position: relative; z-index: 1; flex: none; width: var(--border-width-hair); background: var(--color-rule-strong); cursor: col-resize; touch-action: none; }
 .ub-resizable-bar::before { content: ""; position: absolute; inset: 0 calc(var(--space-3) * -1); }
-.ub-resizable-bar:hover, .ub-resizable-bar[data-dragging] { box-shadow: 0 0 0 var(--border-width-hair) var(--color-rule-strong); }
+.ub-resizable-bar[data-dragging] { box-shadow: 0 0 0 var(--border-width-hair) var(--color-rule-strong); }
+@media (hover: hover) { .ub-resizable-bar:hover { box-shadow: 0 0 0 var(--border-width-hair) var(--color-rule-strong); } }
 .ub-resizable-grip { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: var(--space-3); height: var(--space-6); background: var(--color-surface); border: var(--border-width-hair) solid var(--color-control-edge); border-radius: var(--radius-control); }
 .ub-resizable-grip .ub-icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
 .ub-resizable[data-direction="vertical"] > .ub-resizable-bar { width: auto; height: var(--border-width-hair); cursor: row-resize; }
@@ -30,5 +31,12 @@
   .ub-resizable[data-direction="horizontal"] > .ub-resizable-pane { flex: none; }
   .ub-resizable[data-direction="horizontal"] > .ub-resizable-bar { width: auto; height: var(--border-width-hair); cursor: default; pointer-events: none; }
   .ub-resizable[data-direction="horizontal"] > .ub-resizable-bar > .ub-resizable-grip { display: none; }
+}
+@media (pointer: coarse) {
+  .ub-resizable-bar::before { inset: 0 calc(var(--space-4) * -1); }
+  .ub-resizable[data-direction="vertical"] > .ub-resizable-bar::before { inset: calc(var(--space-4) * -1) 0; }
+  .ub-resizable-grip { width: var(--space-4); height: var(--space-10); }
+  .ub-resizable[data-direction="vertical"] > .ub-resizable-bar > .ub-resizable-grip { width: var(--space-10); height: var(--space-4); }
+  .ub-resizable-pane { overscroll-behavior: auto; }
 }
 }

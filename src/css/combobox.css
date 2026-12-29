@@ -14,6 +14,7 @@
   min-width: max(var(--anchor-width, 0px), min(var(--popover-width), calc(100vw - var(--space-4))));
   width: var(--anchor-width, auto);
   max-width: calc(100vw - var(--space-4));
+  max-height: var(--available-height, 100dvh);
   margin: 0; padding: 0;
   overflow: hidden;
   --scroll-bg: var(--color-overlay);
@@ -28,10 +29,11 @@
 /* data-fit: short options, so as wide as they need */
 .ub-drop[data-fit] { min-width: var(--anchor-width, 0px); width: max-content; max-width: min(calc(var(--popover-width) * 1.4), calc(100vw - var(--space-4))); }
 /* placed by useAnchored: fixed to the control, above it when there is more room there */
-.ub-drop[data-anchored] { position: fixed; inset: auto; z-index: var(--z-toast); left: var(--drop-x, 0); top: var(--drop-y, 0); margin-block: var(--space-1); }
+.ub-drop[data-anchored] { max-height: calc(var(--available-height, 100dvh) - var(--space-2)); position: fixed; inset: auto; z-index: var(--z-toast); left: var(--drop-x, 0); top: var(--drop-y, 0); margin-block: var(--space-1); }
 .ub-drop[data-anchored][data-side="top"] { top: auto; bottom: var(--drop-y, 0); }
 
-.ub-listbox { max-height: min(var(--listbox-max-height), max(calc(var(--size-control) * 4), calc(var(--available-height, 100vh) - var(--space-16)))); overflow-y: auto; overflow-anchor: none; padding-block: var(--space-1); margin: 0; outline: none; }
+/* the box stops at the room there is, and only the list in it gives way: a status line and a foot stay in sight */
+.ub-listbox { flex: 0 1 auto; min-height: 0; max-height: var(--listbox-max-height); overflow-y: auto; overflow-anchor: none; padding-block: var(--space-1); margin: 0; outline: none; }
 
 .ub-option { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: max(var(--size-control-sm), var(--space-6)); padding: var(--space-0-5) var(--space-3); color: inherit; text-decoration: none; cursor: pointer; scroll-margin-block: var(--space-1); outline: none; user-select: none; }
 .ub-option:is([data-active], [data-highlighted]) { background: color-mix(in srgb, var(--color-ink) 9%, transparent); box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
@@ -49,7 +51,7 @@
 .ub-listbox-head { padding: var(--space-2) var(--space-3) var(--space-1); font: var(--font-weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-listbox-group + .ub-listbox-group { margin-top: var(--space-1); border-top: var(--border-width-hair) solid var(--color-rule); }
 .ub-listbox-empty { padding: var(--space-2) var(--space-3) var(--space-3); color: var(--color-ink-muted); overflow-wrap: anywhere; }
-.ub-drop-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ub-drop-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-1-5) var(--space-3); border-top: var(--border-width-hair) solid var(--color-rule); font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ub-kbd { font: var(--text-2xs) / var(--leading-snug) var(--font-data); padding: 0 var(--space-1); border: var(--border-width-hair) solid var(--color-control-edge); border-radius: var(--radius-bar); color: var(--color-ink-muted); white-space: nowrap; }
 
 /* ---------- find one ---------- */
@@ -57,4 +59,9 @@
 .ub-cb > .ub-search > .ub-input { padding-right: var(--size-control); }
 .ub-cb > .ub-search > .ub-kbd { position: absolute; right: var(--space-2); top: 50%; translate: 0 -50%; pointer-events: none; }
 .ub-cb:focus-within > .ub-search > .ub-kbd { display: none; }
+@media (pointer: coarse) {
+  .ub-option { min-height: max(var(--space-10), var(--size-control)); }
+  /* hints about keys, where there are none */
+  .ub-drop-foot > :has(> .ub-kbd), .ub-cb > .ub-search > .ub-kbd { display: none; }
+}
 }

@@ -1,6 +1,6 @@
 import "ui-baseline/css/sidebar.css";
 import "ui-baseline/css/scroll.css";
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { type ValueProps } from "../state/index.js";
 import { type IconName } from "./icon.js";
 export interface SidebarLink {

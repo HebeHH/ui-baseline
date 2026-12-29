@@ -15,5 +15,5 @@ export interface TooltipProps extends PlaceProps {
     disabled?: boolean;
     className?: string;
 }
-/** A short hint on hover or focus. Touch screens never see it, so don't put anything here that isn't also said elsewhere. */
+/** A short hint on hover, focus, or a long press. Most people on a touch screen never see it, so don't put anything here that isn't also said elsewhere. */
 export declare function Tooltip({ trigger, text, shortcut, side, align, arrow, delay, disabled, className }: TooltipProps): import("react").JSX.Element;

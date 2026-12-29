@@ -16,6 +16,8 @@ export function Marked({ text, query }: { text: string; query: string }) {
 }
 
 const MARGIN = 8; // between a dropdown and the edge of the screen
+const ROOM = 240; // less than this under a finger is about four rows
+const finger = () => !!window.matchMedia?.("(pointer: coarse)").matches;
 /** Left edges in line; right edges in line when that runs off the screen; the middle ground when neither fits. */
 export function dropX(control: { left: number; right: number }, width: number, screen: number): number {
   if (control.left + width <= screen - MARGIN) return control.left;
@@ -38,10 +40,19 @@ export function useAnchored(open: boolean, control: RefObject<HTMLElement | null
     else try { el.showPopover(); } catch { /* already showing */ }
     let side: "top" | "bottom" | undefined;
     const place = (choose: boolean) => {
-      const r = box.getBoundingClientRect(), width = document.documentElement.clientWidth, height = window.innerHeight;
-      const below = height - r.bottom, above = r.top;
+      const width = document.documentElement.clientWidth, height = window.innerHeight;
+      // an iPhone's keyboard covers the page instead of shortening it; what is left to see is the visual viewport
+      const see = window.visualViewport, zoomed = !see || see.scale !== 1;
+      const from = zoomed ? 0 : Math.max(0, see.offsetTop), to = zoomed ? height : Math.min(height, see.offsetTop + see.height);
+      let r = box.getBoundingClientRect(), below = to - r.bottom, above = r.top - from;
       // the side is chosen when it opens and on resize, not while the list changes length
-      if (!side || choose) side = below < el.offsetHeight && above > below ? "top" : "bottom";
+      if (!side || choose) {
+        el.style.removeProperty("--available-height"); // measured at the height it would like
+        const wants = el.offsetHeight;
+        // too little room either way, as with a keyboard open: move the control to the top and use all that is under it
+        if (Math.max(above, below) < Math.min(wants, ROOM) && finger()) { box.scrollIntoView?.({ block: "start", behavior: "instant" }); r = box.getBoundingClientRect(); below = to - r.bottom; above = r.top - from; }
+        side = below < wants && above > below ? "top" : "bottom";
+      }
       el.dataset.side = side;
       el.style.setProperty("--anchor-width", `${r.width}px`);
       el.style.setProperty("--available-height", `${side === "top" ? above : below}px`);
@@ -53,11 +64,16 @@ export function useAnchored(open: boolean, control: RefObject<HTMLElement | null
     place(true);
     window.addEventListener("scroll", move, { capture: true, passive: true });
     window.addEventListener("resize", resize);
+    const see = window.visualViewport;
+    see?.addEventListener("resize", resize);
+    see?.addEventListener("scroll", move);
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place(false));
     watch?.observe(box);
     return () => {
       window.removeEventListener("scroll", move, { capture: true });
       window.removeEventListener("resize", resize);
+      see?.removeEventListener("resize", resize);
+      see?.removeEventListener("scroll", move);
       watch?.disconnect();
       try { el.hidePopover?.(); } catch { /* already gone */ }
     };

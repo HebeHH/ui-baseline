@@ -81,6 +81,10 @@ export declare const OverlayFoot: ({ children, className }: {
     children: ReactNode;
     className?: string;
 }) => import("react").JSX.Element;
+/** Put it in a popup with a fixed place: while that is open, it stays clear of an iPhone's keyboard. */
+export declare function KeyboardWatch(): null;
+/** Runs when the window passes one of the two widths where layouts fold: a phone being unfolded, a tablet turned. */
+export declare function useOnFold(width: 640 | 980, run: (narrow: boolean) => void): void;
 /** The × at the top right. Pass the Close part of the overlay it belongs to. */
 export declare const closeButton: (Close: ElementType, label?: string) => import("react").JSX.Element;
 /** For composing inside React: <DialogRoot><DialogTrigger/><DialogContent>…</DialogContent></DialogRoot>. */

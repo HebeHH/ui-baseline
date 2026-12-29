@@ -9,6 +9,7 @@ import { isValidElement, useEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { getShared, setShared, useValue } from "../state/index.js";
 import { Button, IconButton } from "./button.js";
+import { watchKeyboard } from "./keyboard.js";
 export const useOpen = ({ open, defaultOpen, onOpenChange, bind }) => useValue({ value: open, defaultValue: defaultOpen, onValueChange: onOpenChange, bind }, false);
 /** Slot content handed over by an .astro page. It is markup to show, not an element to turn into a button. */
 const isSlot = (el) => typeof el.type === "object" && typeof el.props?.value === "string";
@@ -92,6 +93,19 @@ export function OverlayBody({ children, className, ref, ...rest }) {
             ref.current = el; }, children: _jsx("div", { className: "ub-overlay-stack", children: children }) });
 }
 export const OverlayFoot = ({ children, className }) => _jsx("footer", { className: cx("ub-overlay-foot", className), children: children });
+/** Put it in a popup with a fixed place: while that is open, it stays clear of an iPhone's keyboard. */
+export function KeyboardWatch() { useEffect(watchKeyboard, []); return null; }
+/** Runs when the window passes one of the two widths where layouts fold: a phone being unfolded, a tablet turned. */
+export function useOnFold(width, run) {
+    const latest = useRef(run);
+    latest.current = run;
+    useEffect(() => {
+        const query = window.matchMedia?.(`(max-width: ${width}px)`);
+        const on = (e) => latest.current(e.matches);
+        query?.addEventListener("change", on);
+        return () => query?.removeEventListener("change", on);
+    }, [width]);
+}
 /** The × at the top right. Pass the Close part of the overlay it belongs to. */
 export const closeButton = (Close, label = "Close") => _jsx(Close, { render: _jsx(IconButton, { icon: "close", label: label, size: "sm" }) });
 /* ------------------------------------------------------------------ *
@@ -100,7 +114,7 @@ export const closeButton = (Close, label = "Close") => _jsx(Close, { render: _js
 /** For composing inside React: <DialogRoot><DialogTrigger/><DialogContent>…</DialogContent></DialogRoot>. */
 export const DialogRoot = Base.Root, DialogTrigger = Base.Trigger, DialogClose = Base.Close, DialogTitle = Base.Title, DialogDescription = Base.Description;
 export function DialogContent({ size = "md", className, children, from, onClose }) {
-    return (_jsxs(Base.Portal, { children: [_jsx(Base.Backdrop, { className: "ub-backdrop" }), _jsx(Base.Viewport, { className: "ub-dialog-viewport", children: _jsx(Base.Popup, { className: cx("ub-dialog", className), "data-size": size, render: _jsx(Scoped, { from: from }), ...(onClose && closers(onClose)), children: children }) })] }));
+    return (_jsxs(Base.Portal, { children: [_jsx(Base.Backdrop, { className: "ub-backdrop" }), _jsx(Base.Viewport, { className: "ub-dialog-viewport", children: _jsxs(Base.Popup, { className: cx("ub-dialog", className), "data-size": size, render: _jsx(Scoped, { from: from }), ...(onClose && closers(onClose)), children: [_jsx(KeyboardWatch, {}), children] }) })] }));
 }
 /** A modal question or form. One island: <Dialog client:visible trigger="Edit filters" title="Filters">…</Dialog>. */
 export function Dialog({ trigger, title, description, size, children, footer, closeLabel, className, ...state }) {
@@ -114,7 +128,7 @@ export function AlertDialog({ trigger, title, description, confirmLabel, cancelL
     const from = useRef(null);
     const confirm = () => { onConfirm?.(); if (confirmBind)
         setShared(confirmBind, (getShared(confirmBind) ?? 0) + 1); };
-    return (_jsxs(Alert.Root, { open: !!open, onOpenChange: (next) => setOpen(next), children: [trigger && _jsx(Alert.Trigger, { ref: from, render: triggerElement(trigger) }), _jsxs(Alert.Portal, { children: [_jsx(Alert.Backdrop, { className: "ub-backdrop" }), _jsx(Alert.Viewport, { className: "ub-dialog-viewport", children: _jsxs(Alert.Popup, { className: "ub-dialog", "data-size": "sm", "data-alert": "", render: _jsx(Scoped, { from: from }), children: [_jsx(OverlayHead, { title: title, description: description, as: { Title: Alert.Title, Description: Alert.Description } }), children != null && _jsx(OverlayBody, { children: children }), _jsxs(OverlayFoot, { children: [_jsx(Alert.Close, { render: _jsx(Button, { variant: "ghost" }), children: cancelLabel }), _jsx(Alert.Close, { render: _jsx(Button, { variant: tone === "danger" ? "default" : "primary", "data-tone": tone === "danger" ? "danger" : undefined }), onClick: confirm, children: confirmLabel })] })] }) })] })] }));
+    return (_jsxs(Alert.Root, { open: !!open, onOpenChange: (next) => setOpen(next), children: [trigger && _jsx(Alert.Trigger, { ref: from, render: triggerElement(trigger) }), _jsxs(Alert.Portal, { children: [_jsx(Alert.Backdrop, { className: "ub-backdrop" }), _jsx(Alert.Viewport, { className: "ub-dialog-viewport", children: _jsxs(Alert.Popup, { className: "ub-dialog", "data-size": "sm", "data-alert": "", render: _jsx(Scoped, { from: from }), children: [_jsx(KeyboardWatch, {}), _jsx(OverlayHead, { title: title, description: description, as: { Title: Alert.Title, Description: Alert.Description } }), children != null && _jsx(OverlayBody, { children: children }), _jsxs(OverlayFoot, { children: [_jsx(Alert.Close, { render: _jsx(Button, { variant: "ghost" }), children: cancelLabel }), _jsx(Alert.Close, { render: _jsx(Button, { variant: tone === "danger" ? "default" : "primary", "data-tone": tone === "danger" ? "danger" : undefined }), onClick: confirm, children: confirmLabel })] })] }) })] })] }));
 }
 /** Change several shared values at once, from data. */
 export const applyShared = (set) => { if (set)

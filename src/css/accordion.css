@@ -16,7 +16,7 @@
   font: var(--font-weight-display) var(--text-base) / var(--leading-snug) var(--font-display);
 }
 .ub-disclosure > summary::-webkit-details-marker { display: none; }
-.ub-disclosure > summary:hover .ub-accordion-title, .ub-accordion-trigger:hover .ub-accordion-title { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (hover: hover) { .ub-disclosure > summary:hover .ub-accordion-title, .ub-accordion-trigger:hover .ub-accordion-title { text-decoration: underline; text-underline-offset: 0.2em; } }
 .ub-accordion-title { flex: 1 1 auto; min-width: 0; }
 .ub-disclosure-hint { flex: 0 1 auto; margin-left: auto; font: var(--text-xs) / var(--leading-snug) var(--font-ui); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); text-align: right; }
 .ub-disclosure > summary .ub-icon, .ub-accordion-trigger .ub-icon { transition: rotate var(--duration-base) var(--ease-out); }

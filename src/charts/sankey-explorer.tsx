@@ -12,7 +12,7 @@ import { Combobox } from "../ui/combobox.js";
 import { MultiSelect } from "../ui/multi-select.js";
 import { DockedSheet } from "../ui/sheet.js";
 import { ToggleGroup } from "../ui/toggle.js";
-import { Meters, Sankey, useBox, type SankeyProps } from "./sankey.js";
+import { isNarrow, Meters, Sankey, useBox, type SankeyProps } from "./sankey.js";
 import { buildTree, canOpen, kindLine, nextLevel, openBranch, pathTo, reveal, toggleBranch, type Only, type SankeyMode, type SankeyTree } from "./sankey-layout.js";
 
 export interface SankeyFilter {
@@ -49,7 +49,7 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
   const root = useRef<HTMLDivElement>(null);
   const tree = useMemo(() => buildTree(nodes), [nodes]);
   const money = useMemo(() => formatter(format), [format]);
-  const size = useBox(root), narrow = size !== null && size.w < 640;
+  const size = useBox(root), narrow = size !== null && isNarrow(size);
 
   const only = useMemo<Only | undefined>(() => filter && { from: filter.options.flatMap((o) => o.ids), show: filter.options.filter((o) => picked.includes(o.value)).flatMap((o) => o.ids) }, [filter, picked]);
   const options = useMemo(() => [...tree.byId.values()].filter((n) => n !== tree.root && n.value > 0).sort((a, b) => a.depth - b.depth || b.value - a.value).map((n) => ({
@@ -93,7 +93,7 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
         </div>
       </div>
       <div className="ub-docked ub-sankey-main">
-        <Sankey label={label} nodes={nodes} format={format} titles={titles} sides={sides} only={only} open={open} onOpenChange={setOpen} selected={selected} onSelectedChange={setSelected} mode={mode} />
+        <Sankey label={label} nodes={nodes} format={format} titles={titles} sides={sides} only={only} open={open} onOpenChange={setOpen} selected={selected} onSelectedChange={setSelected} mode={mode} tapTip={false} />
         <Panel tree={tree} id={narrow ? null : selected} open={open} money={money} format={format} goTo={goTo} close={() => setSelected(null)} toggle={() => { if (selected) setOpen(toggleBranch(tree, open, selected)); }} />
       </div>
     </div>

@@ -4,7 +4,7 @@
   The hover card for a mark in a chart: charts/datatip.tsx.
 
   Different from .ub-tooltip, which is a one-line hint on a control. A datatip
-  follows the pointer (or sits beside the focused mark), carries a title, the
+  follows the pointer (above a finger, until the next tap elsewhere; or sits beside the focused mark), carries a title, the
   figure, a few facts and a hint, and never holds anything you can click:
   everything in it can also be reached another way (the mark, the table view).
 */

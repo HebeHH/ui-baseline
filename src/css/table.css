@@ -63,7 +63,7 @@
 .ub-table [data-num] { text-align: right; white-space: nowrap; }
 .ub-table td[data-num] { font-family: var(--font-data); }
 .ub-table tfoot td { font-weight: var(--font-weight-semibold); border-top: var(--border-width-table-head) solid var(--color-rule-strong); border-bottom: 0; }
-.ub-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+@media (hover: hover) { .ub-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-ink) 5%, transparent); } }
 .ub-table tr[aria-selected="true"] td { background-color: var(--color-highlight); }
 .ub-table tr[aria-selected="true"] td:first-child { box-shadow: inset var(--border-width-current) 0 0 var(--color-accent); }
 .ub-table td a { color: var(--color-link); text-underline-offset: 0.2em; }
@@ -112,18 +112,31 @@
 .ub-dt-sort > span { display: inline-block; max-width: 100%; }
 .ub-dt-sort .ub-icon { display: inline-block; vertical-align: middle; width: var(--size-icon-sm); height: var(--size-icon-sm); margin: calc(var(--space-px) * -2) 0 0 var(--space-1); opacity: 0.45; }
 .ub-table th[data-num] .ub-dt-sort .ub-icon { margin: calc(var(--space-px) * -2) var(--space-1) 0 0; }
-.ub-dt-sort:hover, .ub-table th[aria-sort] { color: var(--color-ink); }
-.ub-dt-sort:hover .ub-icon, .ub-table th[aria-sort] .ub-icon { opacity: 1; }
+.ub-table th[aria-sort] { color: var(--color-ink); }
+.ub-table th[aria-sort] .ub-icon { opacity: 1; }
+@media (hover: hover) { .ub-dt-sort:hover { color: var(--color-ink); } .ub-dt-sort:hover .ub-icon { opacity: 1; } }
 .ub-dt-empty td { text-align: center; padding: var(--space-8) var(--space-4); }
 .ub-dt-empty p { margin-bottom: var(--space-3); }
-.ub-dt tbody .ub-dt-empty:hover td { background-color: transparent; }
+@media (hover: hover) { .ub-dt tbody .ub-dt-empty:hover td { background-color: transparent; } }
 
 /* ---------- pagination: the number of slots never changes, so Next stays under the pointer ---------- */
 .ub-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-0-5); font: var(--text-control) / var(--leading-none) var(--font-data); font-variant-numeric: var(--numeric); }
 .ub-pages :is(button, a, span) { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--size-control-sm), var(--space-6)); min-height: max(var(--size-control-sm), var(--space-6)); padding: 0 var(--space-1); border: var(--border-width-hair) solid transparent; border-radius: var(--radius-control); background: transparent; color: inherit; font: inherit; text-decoration: none; }
-.ub-pages :is(button, a):hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+@media (hover: hover) { .ub-pages :is(button, a):hover { background: color-mix(in srgb, var(--color-ink) 8%, transparent); } }
 .ub-pages [aria-current="page"] { background: var(--color-selected); color: var(--color-on-selected); font-weight: var(--font-weight-semibold); }
-.ub-pages [aria-current="page"]:hover { background: var(--color-selected); }
+@media (hover: hover) { .ub-pages [aria-current="page"]:hover { background: var(--color-selected); } }
 .ub-pages [aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; }
 .ub-pages span[data-gap] { color: var(--color-ink-muted); }
+@media (pointer: coarse) {
+  /* a heading's button, and a link alone in its cell, reach to the edges of their cell */
+  .ub-dt-sort, .ub-table td > a { position: relative; }
+  .ub-table td > a { display: inline-block; }
+  .ub-dt-sort::after, .ub-table td > a::after { content: ""; position: absolute; inset: calc(var(--cell-y) * -1) calc(var(--cell-x) * -1); }
+  /* rows to press need the height; rows to read keep theirs */
+  :is(.ub-table, [data-density="compact"] .ub-table, .ub-table[data-density="compact"]):has(td > a) { --cell-y: var(--space-2); }
+  /* at its end, a finger's scroll goes on to the page */
+  .ub-table-wrap[data-scroll="box"] { overscroll-behavior: auto; }
+}
+/* nine places in a row on a phone, joined up */
+@media (pointer: coarse) and (max-width: 640px) { .ub-pages { gap: 0; } .ub-pages :is(button, a, span) { min-width: var(--space-8); } }
 }
