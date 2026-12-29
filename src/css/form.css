@@ -45,6 +45,8 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-select > select:focus-visible, .ub-input-group .ub-input:focus-visible, .ub-input-group .ub-select:has(> select:focus-visible), .ub-number > input:focus-visible { outline: none; }
 /* inside a joined box the part with focus is tinted, since the ring goes round the whole */
 .ub-input-group .ub-select:has(> select:focus-visible) { background: var(--color-highlight); }
+/* what you type into (and native selects) never goes under --text-input-min: iPhones zoom the page into smaller text */
+.ub-input, .ub-textarea, .ub-select > select, .ub-number > input, .ub-ms-input { font-size: max(var(--text-control), var(--text-input-min)); }
 
 .ub-input { padding: 0 var(--pad-control-x); text-overflow: ellipsis; }
 .ub-input::placeholder, .ub-textarea::placeholder { color: var(--color-ink-faint); opacity: 1; }
@@ -65,7 +67,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 
 /* native select, in a wrapper that draws the chevron */
 .ub-select { position: relative; display: flex; align-items: center; }
-.ub-select > select { appearance: none; width: 100%; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 calc(var(--size-icon) + var(--space-3)) 0 var(--pad-control-x); border: 0; border-radius: inherit; background: transparent; font: inherit; color: inherit; text-overflow: ellipsis; cursor: pointer; }
+.ub-select > select { appearance: none; width: 100%; min-height: calc(var(--size-control) - var(--border-width-control) * 2); padding: 0 calc(var(--size-icon) + var(--space-3)) 0 var(--pad-control-x); border: 0; border-radius: inherit; background: transparent; font-family: inherit; color: inherit; text-overflow: ellipsis; cursor: pointer; }
 .ub-select > select > :is(option, optgroup) { background: var(--color-surface); color: var(--color-ink); }
 .ub-select > .ub-icon { position: absolute; right: var(--space-2); pointer-events: none; color: var(--color-ink-muted); }
 /* data-inline: the label sits inside the box ("Sort by  Newest"). Good in toolbars. */

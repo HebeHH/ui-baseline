@@ -1,0 +1,148 @@
+---
+// Any test page at a phone's, foldable's or tablet's size, side by side, with a finger as the pointer; and a sweep that
+// measures every page at every size. In the address: ?page=story/&size=fold6,fold6-open&turn=1&look=halftone&mode=dark&touch=0&keys=android|iphone&scale=0.6
+// and ?sweep=all, or ?sweep=story/,budget/ . Opened on a real phone it also says what that phone's screen really is.
+import Bare from "../components/Bare.astro";
+import Button from "ui-baseline/astro/Button.astro";
+import NativeSelect from "ui-baseline/astro/NativeSelect.astro";
+import Checkbox from "ui-baseline/astro/Checkbox.astro";
+import "ui-baseline/css/table.css";
+import { devices } from "../data/devices";
+const areas = Object.keys(import.meta.glob("../demos/*.astro")).map((p) => p.split("/").pop()!.replace(".astro", ""));
+const pages = [["", "Home"], ["budget/", "Budget"], ["story/", "Story"], ["dashboard/", "Dashboard"], ["article/", "Article"], ["compare/", "Compare"], ["kitchen/", "Every component"], ...areas.map((a) => [`kitchen/${a}/`, `Kitchen: ${a}`])].map(([value, label]) => ({ value: value || "home", label: label! }));
+const kinds = { phone: "Phones", fold: "Foldables", tablet: "Tablets" } as const;
+const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "fold6,fold6-open", label: "Z Fold 6, closed and open" }, { value: "duo,duo-open", label: "iPhone Duo, closed and open" }, ...devices.map((d) => ({ value: d.id, label: `${d.label} (${d.w} × ${d.h})`, group: kinds[d.kind] }))];
+---
+<Bare title="Phones, foldables and tablets" wide>
+  <div class="ub-wrap devices-head">
+    <h1 class="ub-heading" data-size="section">Phones, foldables and tablets</h1>
+    <p class="devices-here" id="here"></p>
+    <form class="devices-bar" data-density="compact" id="bar">
+      <NativeSelect inline label="Page" id="page" options={pages} />
+      <NativeSelect inline label="Size" id="size" options={sizes} />
+      <Button size="sm" id="turn">Turn</Button>
+      <Button size="sm" id="fold">Open the fold</Button>
+      <Button size="sm" id="keys">Keyboard: off</Button>
+      <Checkbox type="switch" label="Finger, not mouse" id="touch" checked />
+      <Checkbox type="switch" label="Whole screen" id="full" />
+      <Button size="sm" id="sweep">Measure every page</Button>
+    </form>
+  </div>
+  <div class="devices-stage" id="stage"></div>
+  <div class="ub-wrap" id="report" hidden>
+    <p id="progress" role="status"></p>
+    <div class="ub-table-wrap" tabindex="0" role="region" aria-label="Faults found"><table class="ub-table"><thead><tr><th>Page</th><th>Fault</th><th>Where</th><th>How much</th><th>Sizes</th></tr></thead><tbody id="faults"></tbody></table></div>
+  </div>
+  <script id="pages-data" type="application/json" set:html={JSON.stringify(pages)} />
+</Bare>
+
+<script>
+  import { devices, bars, keyboard, type Device } from "../data/devices";
+  import { check, pretendTouch, type Fault } from "../lib/frame-check";
+  import { getLook, isDark } from "ui-baseline/lib/theme";
+  const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+  const pages: { value: string; label: string }[] = JSON.parse(document.getElementById("pages-data")!.textContent!);
+  const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const q = new URLSearchParams(location.search);
+  const page = at<HTMLSelectElement>("page"), size = at<HTMLSelectElement>("size"), touch = at<HTMLInputElement>("touch"), full = at<HTMLInputElement>("full"), stage = at("stage");
+  let turned = q.get("turn") === "1", keys = q.get("keys") ?? "off";
+  const wanted = q.get("page") ?? "home";
+  if (![...page.options].some((o) => o.value === wanted)) page.add(new Option(wanted, wanted));
+  page.value = wanted;
+  const chosen = q.get("size") ?? (innerWidth > 1000 ? "fold6,fold6-open" : "fold6");
+  if (![...size.options].some((o) => o.value === chosen)) size.add(new Option(chosen.split(",").join(" + "), chosen));
+  size.value = chosen;
+  touch.checked = q.get("touch") !== "0"; full.checked = q.get("full") === "1";
+  const scale = Number(q.get("scale")) || 1;
+
+  const mm = (s: string) => matchMedia(s).matches;
+  const here = () => { at("here").textContent = `This screen: ${innerWidth} × ${innerHeight}, ${mm("(pointer: coarse)") ? "finger" : "mouse"}, ${mm("(hover: hover)") ? "can hover" : "no hover"}${mm("(horizontal-viewport-segments: 2)") ? ", folded in two" : ""}.`; };
+  here(); addEventListener("resize", here);
+
+  const url = (p: string) => `${base}${p === "home" ? "" : p}${p.includes("?") ? "&" : "?"}look=${q.get("look") ?? getLook()}&mode=${q.get("mode") ?? (isDark() ? "dark" : "light")}${q.get("density") ? `&density=${q.get("density")}` : ""}${p.includes("#") ? "" : q.get("hash") ? `#${q.get("hash")}` : ""}`;
+  const box = (d: Device, turn = turned, k = keys, whole = full.checked) => {
+    const w = turn ? d.h : d.w, screen = turn ? d.w : d.h, sideways = w > screen;
+    const h = whole ? screen : screen - (sideways ? bars.sideways : bars.upright);
+    return { w, h: k === "android" ? Math.max(120, h - Math.round(screen * keyboard)) : h, cover: k === "iphone" ? Math.round(screen * keyboard) : 0 };
+  };
+  const loaded = (f: HTMLIFrameElement) => new Promise<void>((ok) => { f.addEventListener("load", () => ok(), { once: true }); });
+  const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+  let shownFrames: { d: Device; frame: HTMLIFrameElement; holder: HTMLElement; name: HTMLElement; cover: HTMLElement }[] = [];
+  const fit = () => {
+    for (const s of shownFrames) {
+      const b = box(s.d);
+      Object.assign(s.frame.style, { width: `${b.w}px`, height: `${b.h}px`, transform: scale === 1 ? "" : `scale(${scale})` });
+      Object.assign(s.holder.style, { width: `${b.w * scale}px`, height: `${b.h * scale}px` });
+      s.cover.hidden = !b.cover; s.cover.style.height = `${b.cover * scale}px`;
+      s.name.textContent = `${s.d.label}${turned ? ", sideways" : ""}: ${b.w} × ${b.h}`;
+    }
+    at("keys").textContent = `Keyboard: ${keys === "android" ? "Android" : keys === "iphone" ? "iPhone" : "off"}`;
+    at("fold").hidden = !shownFrames.some((s) => s.d.pair);
+    at("fold").textContent = shownFrames[0] && /open/.test(shownFrames[0].d.id) ? "Close the fold" : "Open the fold";
+  };
+  const show = () => {
+    stage.replaceChildren();
+    shownFrames = size.value.split(",").flatMap((id) => {
+      const d = devices.find((x) => x.id === id); if (!d) return [];
+      const fig = document.createElement("figure"), name = document.createElement("figcaption"), holder = document.createElement("div"), frame = document.createElement("iframe"), cover = document.createElement("div");
+      holder.className = "devices-screen"; cover.className = "devices-keys"; cover.textContent = "keyboard"; frame.title = d.label;
+      frame.src = url(page.value); void loaded(frame).then(() => { if (touch.checked) pretendTouch(frame.contentDocument!); });
+      holder.append(frame, cover); fig.append(name, holder); stage.append(fig);
+      return [{ d, frame, holder, name, cover }];
+    });
+    fit();
+  };
+  page.addEventListener("change", show); size.addEventListener("change", show); touch.addEventListener("change", show); full.addEventListener("change", fit);
+  at("turn").addEventListener("click", () => { turned = !turned; fit(); });
+  at("keys").addEventListener("click", () => { keys = keys === "off" ? "android" : keys === "android" ? "iphone" : "off"; fit(); });
+  at("fold").addEventListener("click", () => { for (const s of shownFrames) if (s.d.pair) s.d = devices.find((x) => x.id === s.d.pair)!; fit(); });
+  document.querySelectorAll("[data-switch]").forEach((b) => b.addEventListener("click", () => setTimeout(() => { q.delete("look"); q.delete("mode"); show(); }, 0)));
+
+  // the sweep: each page is loaded once and its frame is then resized through every size, the way a fold or a turn does it
+  const sweep = async (which: string[]) => {
+    stage.replaceChildren(); shownFrames = []; at("report").hidden = false;
+    const rows = at("faults"); rows.replaceChildren();
+    const frame = document.createElement("iframe"); frame.title = "Page being measured"; frame.className = "devices-sweep"; stage.append(frame);
+    const steps = devices.flatMap((d) => [{ d, turn: false }, { d, turn: true }]);
+    let total = 0;
+    for (const [i, p] of which.entries()) {
+      at("progress").textContent = `Measuring ${p} (${i + 1} of ${which.length}). ${total} faults so far.`;
+      Object.assign(frame.style, { width: `${devices[4]!.w}px`, height: `${devices[4]!.h}px` });
+      frame.src = url(p); await loaded(frame); if (touch.checked) pretendTouch(frame.contentDocument!);
+      await wait(500);
+      // walk down the page once, so parts that wait until they are seen have started
+      const w = frame.contentWindow!; for (let y = 0; y < w.document.documentElement.scrollHeight && y < 30000; y += 700) { w.scrollTo({ top: y, behavior: "instant" }); await wait(40); }
+      w.scrollTo({ top: 0, behavior: "instant" }); await wait(300);
+      const seen = new Map<string, { f: Fault; sizes: string[] }>();
+      for (const s of steps) {
+        const b = box(s.d, s.turn, "off", false);
+        Object.assign(frame.style, { width: `${b.w}px`, height: `${b.h}px` });
+        await wait(260);
+        for (const f of check(frame.contentWindow!, touch.checked)) { const k = `${f.kind}|${f.what}`; const e = seen.get(k) ?? { f, sizes: [] }; e.sizes.push(`${b.w}×${b.h}`); seen.set(k, e); }
+      }
+      for (const { f, sizes } of seen.values()) { total++; const tr = document.createElement("tr"); for (const t of [p, f.kind, f.what, f.more ?? "", sizes.length === steps.length ? "all" : sizes.join(", ")]) { const td = document.createElement("td"); td.textContent = t; tr.append(td); } rows.append(tr); }
+    }
+    at("progress").textContent = `Done: ${total} faults on ${which.length} pages at ${steps.length} sizes.`;
+    frame.remove();
+  };
+  at("sweep").addEventListener("click", () => void sweep(pages.map((p) => p.value)));
+  if (q.get("sweep")) void sweep(q.get("sweep") === "all" ? pages.map((p) => p.value) : q.get("sweep")!.split(","));
+  else show();
+</script>
+
+<style is:global>
+  .devices-head { display: grid; gap: var(--space-2); padding-block: var(--space-3); }
+  .devices-here { font: var(--text-xs) var(--font-data); color: var(--color-ink-muted); }
+  .devices-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  .devices-bar .ub-select { width: auto; max-width: 100%; }
+  .devices-stage { display: flex; align-items: flex-start; gap: var(--space-6); overflow-x: auto; padding: var(--space-2) var(--layout-gutter) var(--space-6); }
+  .devices-stage figure { flex: none; display: grid; gap: var(--space-1); }
+  .devices-stage figcaption { font: var(--text-xs) var(--font-data); color: var(--color-ink-muted); }
+  .devices-screen { position: relative; overflow: hidden; outline: var(--border-width-control) solid var(--color-rule-strong); }
+  .devices-screen iframe { display: block; border: 0; transform-origin: 0 0; }
+  .devices-keys { position: absolute; inset: auto 0 0 0; display: grid; place-items: center; background: var(--color-ink); color: var(--color-ground); font: var(--text-sm) var(--font-ui); }
+  .devices-keys[hidden] { display: none; }
+  .devices-sweep { border: 0; flex: none; }
+  #progress { font: var(--text-sm) var(--font-ui); padding-block: var(--space-2); }
+</style>

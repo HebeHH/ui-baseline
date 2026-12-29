@@ -94,6 +94,7 @@
   --pad-control-x: 14px;
   --gap-control: 8px;
   --text-control: var(--text-sm);
+  --text-input-min: 0px;  /* smallest text in anything you type into; 16px under a finger, or iPhones zoom the page on focus */
 
   /* charts (shared geometry) */
   --chart-tick: 4px;
@@ -159,6 +160,32 @@
   --pad-control-x: 9px;
   --gap-control: 4px;
   --text-control: var(--text-xs);
+}
+
+/* under a finger (phones, tablets, foldables): controls grow, in both densities. Text stays the size it was, so a
+   page is as dense to read and only easier to hit. A tablet with a mouse or trackpad in use keeps the sizes above. */
+@media (pointer: coarse) {
+  :root {
+    --size-control: 44px;
+    --size-control-sm: 38px;
+    --size-control-lg: 48px;
+    --size-box: 20px;
+    --size-switch-w: 42px;
+    --size-switch-h: 24px;
+    --size-thumb: 18px;
+    --text-input-min: 16px;
+  }
+  [data-density="compact"] {
+    --size-control: 38px;
+    --size-control-sm: 34px;
+    --size-control-lg: 44px;
+    --size-icon: 18px;
+    --size-icon-sm: 14px;
+    --size-box: 18px;
+    --size-switch-w: 38px;
+    --size-switch-h: 22px;
+    --size-thumb: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

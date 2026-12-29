@@ -13,7 +13,8 @@ const url = canonical ?? (Astro.site ? new URL(Astro.url.pathname, Astro.site).h
 <html lang={site?.lang ?? "en"} data-look={site?.look ?? "linocut"} data-look-switch={site?.lookSwitch ? "" : undefined} data-mode={mode} data-density={density}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* an open keyboard shrinks the page on Android, so sheets and dialogs stay above it; iPhones ignore this and scroll the field into view */}
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <title>{full}</title>
     {description && <meta name="description" content={description} />}
     {url && <link rel="canonical" href={url} />}
