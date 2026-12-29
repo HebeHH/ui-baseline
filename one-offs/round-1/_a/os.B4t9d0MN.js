@@ -1,0 +1,1 @@
+import{ct as e,ot as t,st as n}from"./useBaseUiId.CNu0StOG.js";var r=/^i(os$|p)/.test(t)||t===`macintel`&&e>1,i=`android`,a=t===i||n.includes(i),o=!r&&t.startsWith(`mac`);t.startsWith(`win`),!a&&/^(linux|chrome os)/.test(t);var s=o||r;export{o as i,s as n,r,a as t};

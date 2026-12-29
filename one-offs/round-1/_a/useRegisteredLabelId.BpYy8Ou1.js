@@ -1,0 +1,1 @@
+import{Rt as e,t}from"./useBaseUiId.CNu0StOG.js";import{t as n}from"./resolveRenderedId.CwrKZ_6t.js";function r(r,i){let a=t(r.id),o=n(r,a)||void 0;return e(()=>{if(o!==void 0)return i(o),()=>{i(e=>e===o?void 0:e)}},[o,i]),o}export{r as t};
