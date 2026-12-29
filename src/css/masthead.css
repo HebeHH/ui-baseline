@@ -47,7 +47,8 @@
 @media (max-width: 980px) and (not (max-width: 640px)) {
   .ub-masthead[data-few] .ub-nav-open { display: none; }
   .ub-masthead[data-few] .ub-main-nav:not(:popover-open) { display: flex; }
-  .ub-masthead[data-few] .ub-masthead-row { flex-wrap: nowrap; }
+  .ub-masthead[data-few] .ub-masthead-row { column-gap: var(--space-4); }
+  .ub-masthead[data-few] .ub-main-nav:not(:popover-open) > ul { column-gap: var(--space-4); }
 }
 
 /* a page title in the bar, for tools and standalone figures */

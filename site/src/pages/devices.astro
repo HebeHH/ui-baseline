@@ -32,7 +32,7 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   <div class="ub-wrap" id="report" hidden>
     <p id="progress" role="status"></p>
     <pre id="short" aria-label="Short list"></pre>
-    <div class="ub-table-wrap" tabindex="0" role="region" aria-label="Faults found"><table class="ub-table"><thead><tr><th>Page</th><th>Fault</th><th>Where</th><th>How much</th><th>Sizes</th></tr></thead><tbody id="faults"></tbody></table></div>
+    <details><summary>One by one</summary><div class="ub-table-wrap" tabindex="0" role="region" aria-label="Faults found"><table class="ub-table"><thead><tr><th>Page</th><th>Fault</th><th>Where</th><th>How much</th><th>Sizes</th></tr></thead><tbody id="faults"></tbody></table></div></details>
   </div>
   <script id="pages-data" type="application/json" set:html={JSON.stringify(pages)} />
 </Bare>

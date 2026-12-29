@@ -21,9 +21,24 @@ Serious, not boring, not trying hard. Dense: a lot of information, clearly ranke
 
 Faults that have come back before, so check for them: a panel with no visible close button; controls that overlap or have a stray mark beside them; the same words in two headings; `+`/`−` badges eating label room; light and dark that look the same; type too large for its job; a scrolling box that doesn't show it scrolls.
 
+## Phones, foldables, tablets
+
+Every page has to work at 320 to 1376 wide, upright and sideways, and while it changes from one to another. Look at it on `/devices/` in the test site (real sizes in frames, a finger as the pointer, buttons that open a fold, turn the screen and open a keyboard); "Measure every page" there lists small targets, cut names and sideways scrolling. The frames can't show a real finger, keyboard, browser bar or hinge.
+
+1. **640 to 980 wide is its own layout,** not a stretched phone and not a squeezed desktop: an open foldable (about 620 to 930) and an upright tablet live there. Use two columns, or a figure with its words beside it.
+2. **A phone held sideways is 250 to 400px high.** Under `@media (max-height: 480px) and (orientation: landscape)` the figure gets most of the height: titles and tools on one line, words beside the graphic, nothing tall pinned. Never write a height only in `vh`; give it a floor and let the page scroll.
+3. **The first screen shows the point of the page.** On a phone, a header, a title, six figures, a filter and a key is a screen with no chart on it.
+4. **A panel never covers what was just chosen.** From 640 up the chart makes room beside it. Under that it is a bottom sheet with its × in view.
+5. **Changing size changes nothing else.** What is open, picked, typed, filtered and zoomed survives, and the reader stays at the same place (a scrolly puts them back at the same step). Don't leave a backdrop or a locked page behind.
+6. **A finger needs 32px, 44 for the main controls.** Sizes come from `--size-control*`, which grow by themselves under `(pointer: coarse)`. When the mark should stay small, grow the area with `--hit-inset` or `--hit-pad`. Text you type is at least `--text-input-min`, or iPhones zoom the page.
+7. **Nothing is only on hover.** A tap shows the same card or name, clear of the finger, until a tap elsewhere. Hover styles go inside `@media (hover: hover)`, or they stick after a tap. Say "choose", not "click".
+8. **The page always scrolls.** A swipe up or down that starts on a chart moves the page (`touch-action: pan-y`); sliding sideways reads values. Only a zoomed-in chart takes the finger, and it lets go at its edge.
+9. **Text beside text wraps before it squeezes.** A heading with a note beside it needs `flex-wrap`, so the heading never breaks inside a word. Column heads wrap; figures don't leave the screen.
+10. **A drawing measures its box and stays in it.** If it doesn't fit, use more columns or fewer labels; never fall back to an unlimited height.
+
 ## Accessibility floor
 
-Keyboard for everything, visible focus (the global `:focus-visible`), names on icon buttons, targets ≥ 24px, `prefers-reduced-motion` respected (durations are already 0 there), 360px wide without sideways page scroll, text contrast 4.5:1 and marks 3:1 (`npm run check:palette`).
+Keyboard for everything, visible focus (the global `:focus-visible`), names on icon buttons, targets ≥ 24px (32px under a finger), `prefers-reduced-motion` respected (durations are already 0 there), 320px wide without sideways page scroll, text contrast 4.5:1 and marks 3:1 (`npm run check:palette`).
 
 ## Files
 

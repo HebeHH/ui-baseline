@@ -23,6 +23,8 @@ export function pretendTouch(doc: Document): number {
     if (m && /pointer|hover/.test(m.mediaText)) { m.mediaText = swap(m.mediaText); changed++; }
     if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules);
   } };
+  const win = doc.defaultView!, real = win.matchMedia.bind(win);
+  win.matchMedia = (query) => real(swap(query));
   doc.documentElement.style.scrollbarWidth = "none"; // a phone's scrollbar takes no room
   for (const sheet of doc.styleSheets) try { walk(sheet.cssRules); } catch { /* another site's sheet */ }
   return changed;

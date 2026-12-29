@@ -25,9 +25,9 @@ interface Props {
 }
 const { name, home = "/", nav = [], search, current = Astro.url.pathname, variant = "full", title, width, themeToggle = true, sticky } = Astro.props;
 const menu = nav.length > 0 || search;
-// a guess at the row's width from the letters in it, against the 640px where phones end
+// a guess at the row's width from the letters in it: does it fit the narrowest open fold (about 660px)?
 const letters = nav.reduce((n, l) => n + l.label.length, 0);
-const few = nav.length > 0 && !search && !title && name.length * 8.5 + letters * 6.7 + nav.length * 20 + 100 < 640;
+const few = nav.length > 0 && !search && !title && name.length * 8.5 + letters * 6.2 + nav.length * 16 + 120 < 660;
 const searchLabel = search?.label ?? "Search this site";
 ---
 <header class="ub-masthead ub-on-masthead" data-variant={variant} data-sticky={sticky ? "" : undefined} data-few={few ? "" : undefined}>
