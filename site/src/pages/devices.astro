@@ -31,6 +31,7 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   <div class="devices-stage" id="stage"></div>
   <div class="ub-wrap" id="report" hidden>
     <p id="progress" role="status"></p>
+    <pre id="short" aria-label="Short list"></pre>
     <div class="ub-table-wrap" tabindex="0" role="region" aria-label="Faults found"><table class="ub-table"><thead><tr><th>Page</th><th>Fault</th><th>Where</th><th>How much</th><th>Sizes</th></tr></thead><tbody id="faults"></tbody></table></div>
   </div>
   <script id="pages-data" type="application/json" set:html={JSON.stringify(pages)} />
@@ -102,9 +103,10 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   // the sweep: each page is loaded once and its frame is then resized through every size, the way a fold or a turn does it
   const sweep = async (which: string[]) => {
     stage.replaceChildren(); shownFrames = []; at("report").hidden = false;
-    const rows = at("faults"); rows.replaceChildren();
+    const rows = at<HTMLTableSectionElement>("faults"); rows.replaceChildren();
     const frame = document.createElement("iframe"); frame.title = "Page being measured"; frame.className = "devices-sweep"; stage.append(frame);
-    const steps = devices.flatMap((d) => [{ d, turn: false }, { d, turn: true }]);
+    const only = q.get("sizes")?.split(",");
+    const steps = devices.filter((d) => !only || only.includes(d.id)).flatMap((d) => [{ d, turn: false }, { d, turn: true }]);
     let total = 0;
     for (const [i, p] of which.entries()) {
       at("progress").textContent = `Measuring ${p} (${i + 1} of ${which.length}). ${total} faults so far.`;
@@ -125,6 +127,10 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
     }
     at("progress").textContent = `Done: ${total} faults on ${which.length} pages at ${steps.length} sizes.`;
     frame.remove();
+    // the same fault on many pages is one line: kind, part, pages, sizes
+    const short = new Map<string, { n: number; pages: Set<string>; eg: string }>();
+    for (const tr of rows.rows) { const [p, kind, what, more, sizes] = [...tr.cells].map((c) => c.textContent!); const k = `${kind}: ${what!.replace(/ “[^”]*”/g, "")}`; const e = short.get(k) ?? { n: 0, pages: new Set(), eg: `${what!.match(/“[^”]*”/)?.[0] ?? ""} ${more} at ${sizes!.split(", ").slice(0, 3).join(", ")}` }; e.n++; e.pages.add(p!); short.set(k, e); }
+    at("short").textContent = [...short].map(([k, e]) => `${k} ×${e.n} [${[...e.pages].join(" ")}] ${e.eg}`).join("\n");
   };
   at("sweep").addEventListener("click", () => void sweep(pages.map((p) => p.value)));
   if (q.get("sweep")) void sweep(q.get("sweep") === "all" ? pages.map((p) => p.value) : q.get("sweep")!.split(","));
@@ -144,5 +150,6 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   .devices-keys { position: absolute; inset: auto 0 0 0; display: grid; place-items: center; background: var(--color-ink); color: var(--color-ground); font: var(--text-sm) var(--font-ui); }
   .devices-keys[hidden] { display: none; }
   .devices-sweep { border: 0; flex: none; }
+  #short { font: var(--text-xs) / var(--leading-normal) var(--font-data); white-space: pre-wrap; padding-bottom: var(--space-4); }
   #progress { font: var(--text-sm) var(--font-ui); padding-block: var(--space-2); }
 </style>

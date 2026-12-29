@@ -3,6 +3,9 @@
 
 export interface Fault { kind: string; what: string; more?: string }
 
+/** Things met only by a screen reader or the keyboard, and a slider's own hidden input: no finger lands on them. */
+const UNSEEN = ".ub-skip, .ub-sr-only, .ub-slider input, [aria-hidden=true], [inert]";
+
 const INTERACTIVE = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=slider], [role=switch], [tabindex='0']";
 
 const name = (el: Element) => {
@@ -20,6 +23,7 @@ export function pretendTouch(doc: Document): number {
     if (m && /pointer|hover/.test(m.mediaText)) { m.mediaText = swap(m.mediaText); changed++; }
     if ((r as CSSGroupingRule).cssRules) walk((r as CSSGroupingRule).cssRules);
   } };
+  doc.documentElement.style.scrollbarWidth = "none"; // a phone's scrollbar takes no room
   for (const sheet of doc.styleSheets) try { walk(sheet.cssRules); } catch { /* another site's sheet */ }
   return changed;
 }
@@ -41,10 +45,10 @@ export function check(win: Window, touch: boolean): Fault[] {
     if ((r.right > W + 1 || r.left < -1) && r.top < 1e5) {
       const h = holder(el);
       const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) || el.matches(INTERACTIVE);
-      if (text && shown(el) && !el.closest("[aria-hidden=true], .ub-skip, .ub-sr-only, [class*=sr-only]")) { if (!h || (!h.scrolls && h.p.getBoundingClientRect().right > W + 1)) say("Runs off the screen", name(el), `${Math.round(Math.max(r.right - W, -r.left))}px`); }
+      if (text && shown(el) && !el.closest(UNSEEN)) { if (!h || (!h.scrolls && h.p.getBoundingClientRect().right > W + 1)) say("Runs off the screen", name(el), `${Math.round(Math.max(r.right - W, -r.left))}px`); }
     }
   }
-  const targets = [...doc.querySelectorAll(INTERACTIVE)].filter((e) => shown(e) && !(e as HTMLButtonElement).disabled && !e.closest("[inert], [aria-hidden=true]"));
+  const targets = [...doc.querySelectorAll(INTERACTIVE)].filter((e) => shown(e) && !(e as HTMLButtonElement).disabled && !e.closest(UNSEEN));
   const boxes = targets.map((el) => {
     // a native box inside its label is as big as the label
     const area = el.matches("input[type=checkbox], input[type=radio]") ? el.closest("label") ?? el : el;
@@ -60,6 +64,7 @@ export function check(win: Window, touch: boolean): Fault[] {
   for (let i = 0; i < boxes.length && boxes.length < 600; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i]!, b = boxes[j]!;
     if (a.el.contains(b.el) || b.el.contains(a.el) || a.el.closest("svg") || b.el.closest("svg") || a.el.closest("label") && a.el.closest("label") === b.el.closest("label")) continue;
+    if (a.el.closest(".ub-search") && a.el.closest(".ub-search") === b.el.closest(".ub-search")) continue; // a clear button sits in its box
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (w > 6 && h > 6 && w * h > 0.3 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) {
       const mid = [(Math.max(a.r.left, b.r.left) + w / 2), (Math.max(a.r.top, b.r.top) + h / 2)] as const;
@@ -68,6 +73,7 @@ export function check(win: Window, touch: boolean): Fault[] {
     }
   }
   for (const el of all) {
+    if (el.closest(UNSEEN)) continue;
     const s = style(el);
     if (/hidden|clip/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 8 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && shown(el)) say("Name cut short", name(el), `${el.clientWidth} of ${el.scrollWidth}px`);
     if (parseFloat(s.fontSize) < 10.9 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && shown(el)) say("Text under 11px", name(el), s.fontSize); /* check-tokens: ok words, not a size */
