@@ -188,8 +188,10 @@ export interface SankeyMetrics {
   /** Least height a box is given. A line of text, unless something bigger has to fit (a thumb, on phones). */
   slot: number;
   textLabel: number; textLead: number; textHub: number;
+  /** Names in the narrow view, where the window has the room. */
+  textRow: number;
 }
-export const METRICS: SankeyMetrics = { nodeWidth: 10, gap: 6, line: 15, slot: 15, colMin: 200, pitch: 250, textLabel: 12, textLead: 21, textHub: 26 };
+export const METRICS: SankeyMetrics = { nodeWidth: 10, gap: 6, line: 15, slot: 15, colMin: 200, pitch: 250, textLabel: 12, textLead: 21, textHub: 26, textRow: 15 };
 
 export interface Only { /** The rows the filter covers. */ from: string[]; /** The ones picked. Empty means no filter. */ show: string[] }
 export interface LayoutInput {
@@ -263,7 +265,9 @@ const need = (col: Box[], k: number, height: number, m: SankeyMetrics) => {
 };
 
 /** Folds the smallest siblings, a pair or one at a time, until the column fits at this scale. */
-function foldToFit(parents: Box[], k: number, height: number, m: SankeyMetrics, kept: Set<string>, open: Set<string>, side: SankeySide) {
+function foldToFit(parents: Box[], k: number, height: number, m: SankeyMetrics, kept: Set<string>, open: Set<string>, side: SankeySide, last?: string | null) {
+  // a phone held sideways has room for a handful of rows: what the reader has just opened is folded after everything else
+  if (last && height < m.slot * 12) foldToFit(parents.filter((p) => p.id !== last), k, height - need(parents.find((p) => p.id === last)?.kids ?? [], k, height, m), m, kept, open, side);
   const kidsOf = () => parents.flatMap((p) => p.kids.filter((b) => b.side === side));
   const foldable = (b: Box) => !b.fold && !b.kids.length && !kept.has(b.id) && !open.has(MORE + b.up!.id);
   for (let col = kidsOf(); need(col, k, height, m) > height; col = kidsOf()) {
@@ -392,7 +396,7 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
       if (!c) continue;
       const side = c < 0 ? "in" : "out";
       cols = colsNow();
-      foldToFit(cols.get(c < 0 ? c + 1 : c - 1) ?? [hub], decent, height, m, kept, open, side);
+      foldToFit(cols.get(c < 0 ? c + 1 : c - 1) ?? [hub], decent, height, m, kept, open, side, input.keep);
     }
     cols = colsNow();
   } else {
@@ -482,15 +486,20 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   return { boxes, flows, columns, width, height, scale, step, moreLeft: first, moreRight: present.length - first - shown.length, start: shown[0]!, metrics: m };
 }
 
-/** One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children need. */
-export function layoutBranch(tree: SankeyTree, id: string, side: SankeySide, width: number, metrics: SankeyMetrics = METRICS): SankeyLayout {
+/**
+ * One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children
+ * need, and at least `least`: the room left in the window. A few boxes are not blown up to fill it.
+ */
+export function layoutBranch(tree: SankeyTree, id: string, side: SankeySide, width: number, metrics: SankeyMetrics = METRICS, least = 0): SankeyLayout {
   const node = tree.byId.get(id) ?? tree.root, m = metrics;
   const parent = { ...boxOf(node, null, new Set(), true), col: 0 };
   parent.kids = node.kids.filter((n) => node !== tree.root || n.side === side).map((n) => ({ ...boxOf(n, parent, new Set(), false), side: "out" as const, col: 1 }));
   const col = parent.kids;
   let scale = (width * 0.9) / Math.max(node.flow, 1e-9);
-  const tallEnough = 1e6, at60 = need(col, scale * 0.6, tallEnough, m), height = Math.max(width * 0.9, at60); // full gaps: the page scrolls, so nothing is squeezed
-  while (need(col, scale, tallEnough, m) > height && scale > 1e-9) scale *= 0.97;
+  const tallEnough = 1e6, at60 = need(col, scale * 0.6, tallEnough, m), own = Math.max(width * 0.9, at60); // full gaps: the page scrolls, so nothing is squeezed
+  const height = Math.max(own, Math.min(least, col.length * m.slot * 3));
+  scale = Math.max(scale, height / Math.max(node.flow, 1e-9));
+  while (need(col, scale, tallEnough, m) > height && scale > 1e-9) scale *= 0.99;
   let y = 0;
   const pad = m.gap;
   settleColumn(col, scale, pad, height, m, (b, i) => { const at = y + slotOf(b, scale, m) / 2; y += slotOf(b, scale, m) + gapAfter(col, i, pad); return [at, 1]; });

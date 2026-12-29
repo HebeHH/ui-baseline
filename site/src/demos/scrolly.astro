@@ -19,7 +19,7 @@ const steps = [
 ];
 const story = [{ id: "whole", label: "The whole" }, { id: "five", label: "Five biggest" }, { id: "health", label: "Health" }, { id: "nine", label: "Nine smallest" }, { id: "work", label: "Work and trade" }];
 ---
-<Demo title="Beside the graphic" from="scrolly/Scrolly.astro"><Fragment slot="note">Text on one side, the graphic sticky on the other. Below 980 wide the graphic pins to the top. The squares are a React island that reads “demo.step”; the text costs no React.</Fragment>
+<Demo title="Beside the graphic" from="scrolly/Scrolly.astro"><Fragment slot="note">Text on one side, the graphic sticky on the other. In an upright window under 980 wide the graphic pins to the top. The squares are a React island that reads “demo.step”; the text costs no React.</Fragment>
   <Scrolly bind="demo" side="right" label="Where Singapore's ministry spending goes">
     <ScrollyProgress slot="progress" steps={story} />
     <Waffle slot="graphic" client:visible rows={rows} steps={steps} colors={MINISTRY_COLORS} bind="demo" />

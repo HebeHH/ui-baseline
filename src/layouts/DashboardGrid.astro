@@ -11,9 +11,14 @@ const right = has("side") && has("tall") ? ["side", "tall", "tall"] : has("side"
 const across = right ? 8 : 12;
 const under = has("small") && has("wide") ? [...run("small", right ? 3 : 4), ...run("wide", right ? 5 : 8)] : has("small") || has("wide") ? run(has("small") ? "small" : "wide", across) : run("lead", across);
 const areas = [run("lead", across), run("lead", across), under].map((row, i) => `"${[...row, ...(right ? run(right[i]!, 4) : [])].join(" ")}"`).join(" ");
-const lone = has("side") !== has("small"); // on a middling screen these two share a row, if both are there
+// on a middling screen: the lead, then pairs. Of three, the one that is best wide has a row of its own
+const rest = (["side", "tall", "small", "wide"] as const).filter(has), alone = rest.length % 2 ? (["wide", "tall", "side", "small"] as const).find(has) : undefined;
+const paired = rest.filter((name) => name !== alone);
+const pairs = paired.flatMap((a, i) => (i % 2 ? [] : [[a, paired[i + 1]!]]));
+const pair = ([a, b]: string[]) => { const n = a === "small" ? 5 : b === "small" ? 7 : 6; return [...run(a!, n), ...run(b!, 12 - n)]; };
+const mid = [...(has("lead") ? [run("lead", 12)] : []), ...pairs.map(pair), ...(alone ? [run(alone, 12)] : [])].map((row) => `"${row.join(" ")}"`).join(" ");
 ---
-<div class="ub-dash"><div class="ub-dash-grid" style={`--areas: ${areas}`} data-lone={lone ? "" : undefined}>
+<div class="ub-dash"><div class="ub-dash-grid" style={`--areas: ${areas}; --areas-mid: ${mid || "none"}`}>
   <div data-slot="lead" style="--area: lead"><Fragment set:html={s.lead} /></div>
   {has("side") && <div data-slot="side" style="--area: side"><Fragment set:html={s.side} /></div>}
   {has("small") && <div data-slot="small" style="--area: small"><Fragment set:html={s.small} /></div>}

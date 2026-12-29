@@ -50,22 +50,24 @@ interface Tile {
     y0: number;
     y1: number; /** Px taken off the left and right, for the gap between groups. */
     l: number;
-    r: number; /** A group's name: where its room ends across, and its middle down. */
+    r: number; /** A group's name: where its room ends across, its middle down, and how many lines it may take. */
     head?: {
         x1: number;
         y: number;
+        rows: number;
     };
 }
 interface Pack {
     node: Node;
     kids: Pack[];
 }
+type Write = (v: number) => string;
 /**
  * Every tile and group, across as a share of the width and down in px. When the last and smallest group would be a
  * column too thin for its own name, it lies along the bottom instead: named above its tiles, or, where those are
  * lower than a line of text, beside them. Its tiles keep the same scale as all the others either way.
  */
-export declare function layTiles(pack: Pack, w: number, h: number): {
+export declare function layTiles(pack: Pack, w: number, h: number, fmt?: Write): {
     tiles: Tile[];
     heads: Tile[];
 };
@@ -85,4 +87,9 @@ export declare function cutName(name: string, width: number, max: number, style?
  * A tile with room for none of them stays blank. The hover card and the table have the full names.
  */
 export declare function tileLines({ name, short, v }: Pick<Node, "name" | "short" | "v">, w: number, h: number, fmt: (v: number) => string): TileLabel | null;
+/**
+ * What a group's strip says, the first that fits: its name with its figure; its short form with the figure, where the
+ * name would take more than a line and leave the figure out; the name alone; its short form; the name cut.
+ */
+export declare function headLines({ name, short, v }: Pick<Node, "name" | "short" | "v">, width: number, rows: number, fmt: Write): LabelLine[] | null;
 export {};

@@ -11,7 +11,7 @@ const partName = (name: string, split: string[]) => (split.includes(name) ? `${n
 interface Slim { programme: string; ministry: string; sector: string; amount: number }
 
 /**
- * The lead: sectors, with their ministries inside. The filter takes sectors out; a click picks a ministry.
+ * The lead: sectors, with their ministries inside. The filter takes sectors out; a press picks a ministry.
  * A ministry in `split` has a tile in each of its sectors, so each tile says it is a part, and picking one picks them all.
  */
 export function SpendingMap({ rows, colors, split, short, height }: { rows: Slim[]; colors: Colors; split: string[]; short: Record<string, string>; height: number }) {
@@ -24,7 +24,7 @@ export function SpendingMap({ rows, colors, split, short, height }: { rows: Slim
       if (was) was.value += r.amount; else sums.set(id, { id, parent: r.sector, label: partName(r.ministry, split), short: short[r.ministry] ?? r.ministry, sector: r.sector, value: r.amount });
     }
     const tiles = [...sums.values()];
-    return [{ id: "all", parent: null, label: "Ministry spending", sector: null, value: null }, ...[...new Set(tiles.map((t) => t.sector))].map((s) => ({ id: s, parent: "all", label: s, sector: s, value: tiles.reduce((n, t) => n + (t.sector === s ? t.value : 0), 0) })), ...tiles];
+    return [{ id: "all", parent: null, label: "Ministry spending", sector: null, value: null }, ...[...new Set(tiles.map((t) => t.sector))].map((s) => ({ id: s, parent: "all", label: s, short: s.split(" ")[0]!, sector: s, value: tiles.reduce((n, t) => n + (t.sector === s ? t.value : 0), 0) })), ...tiles];
   }, [rows, sectors, split, short]);
   const picked = (v: string | string[] | null) => pick([v ?? []].flat().map((n) => n.replace(PART, "")));
   return <Treemap data={data} colorBy="sector" colors={colors} levels={2} drill={false} legend="none" height={height} format={S} name="Ministry spending by sector and ministry" highlight={ministries.map((m) => partName(m, split))} onHighlightChange={picked} />;

@@ -6,8 +6,12 @@
     side   text in a column, the graphic sticky beside it (data-side says which side the TEXT is on)
     over   the graphic fills the screen and the text passes over it on cards
     stack  the graphic is pinned on top and the text scrolls under it. The plain rules below are
-           this one; it is also what the other two become below 980. data-narrow="keep" leaves
-           "over" as it is on phones
+           this one
+
+  Below 980 wide it is the window's shape that decides, whichever was asked for. Upright (a phone, a
+  tablet, most open folds) the graphic is pinned on top. Wider than tall (a phone held sideways, a fold
+  open flat) it stands beside the text at full height: half of a low window is too little for a drawing.
+  data-narrow="keep" leaves "over" as it is.
 
   A step's text starts at the top of its box and the box is taller than the text. So the first
   step begins level with the graphic, and the last one is exactly as tall as the graphic, which
@@ -21,13 +25,14 @@
 */
 /* ---------- stack, and everything the variants share ---------- */
 /* a block, not a grid: a sticky grid item can't travel past its own row, so the graphic would let go at once */
-.ub-scrolly { --scrolly-line: 72; --scrolly-top: var(--sticky-top, 0px); --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; position: relative; }
+.ub-scrolly { --scrolly-text: 4fr; --scrolly-graphic: 8fr; --scrolly-line: 72; --scrolly-top: var(--sticky-top, 0px); --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; position: relative; }
 .ub-scrolly-graphic { position: sticky; z-index: 1; top: var(--scrolly-top); height: var(--scrolly-stage); align-self: start; padding-block: var(--space-2); background: var(--color-ground); border-bottom: var(--border-width-control) solid var(--color-rule-strong); }
-.ub-scrolly-stage { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
-.ub-scrolly-graphic:has(> .ub-scrolly-progress) { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); }
+/* clipped, so a graphic too big for it is cut off instead of lying over the text. The margin is for outlines on its edge */
+.ub-scrolly-stage { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; overflow: clip; overflow-clip-margin: var(--space-1); }
+.ub-scrolly-graphic:has(> .ub-scrolly-progress) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--space-2); }
 .ub-scrolly-step { min-height: var(--scrolly-step); padding-block: var(--space-4) var(--space-8); scroll-margin-top: var(--scrolly-land); font: var(--text-prose) / var(--leading-prose) var(--font-body); }
 .ub-scrolly-step:last-child { min-height: calc(100svh - var(--scrolly-stage)); }
-.ub-scrolly-text { display: grid; gap: var(--space-2); align-content: start; }
+.ub-scrolly-text { display: grid; gap: var(--space-2); align-content: start; max-width: var(--measure); } /* under a graphic as wide as a tablet its lines would be too long to follow */
 .ub-scrolly-text > .ub-heading { font-size: var(--text-lg); line-height: var(--leading-snug); }
 .ub-scrolly-text a:not([class]) { color: var(--color-link); }
 
@@ -40,21 +45,12 @@
    says when it was one (data-keys). The ring is drawn inside: outside, it stuck out either side of a pinned graphic */
 .ub-scrolly:is([data-keys], :not([data-live])) .ub-scrolly-step:focus-visible > .ub-scrolly-text { outline: var(--border-width-focus) solid var(--color-focus); outline-offset: calc(var(--border-width-focus) * -1); }
 
-/* On a narrow window the ground under a pinned graphic, and its line, run to the edges of the window. The column alone
-   isn't enough: a full-width band above it shows either side as it scrolls away. They are shadows, cut off above and
-   below, because a box wider than the page would make it scroll sideways. */
-@media (max-width: 980px) {
-  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::before,
-  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--bleed, var(--color-ground)); box-shadow: 0 0 0 100vmax var(--bleed, var(--color-ground)); clip-path: inset(0 -100vmax); pointer-events: none; }
-  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { --bleed: var(--color-rule-strong); inset: 100% 0 auto; height: var(--border-width-control); }
-}
-
 /* ---------- side ---------- */
-@media not (max-width: 980px) {
-  .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: var(--space-8); }
+@media not (max-width: 980px), (orientation: landscape) {
+  .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-8); }
   .ub-scrolly[data-variant="side"] > .ub-scrolly-graphic { grid-area: 1 / 2; padding-block: 0; background: transparent; border-bottom: 0; }
   .ub-scrolly[data-variant="side"] > .ub-scrolly-steps { grid-area: 1 / 1; }
-  .ub-scrolly[data-variant="side"][data-side="right"] { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+  .ub-scrolly[data-variant="side"][data-side="right"] { grid-template-columns: minmax(0, var(--scrolly-graphic)) minmax(0, var(--scrolly-text)); }
   .ub-scrolly[data-variant="side"][data-side="right"] > .ub-scrolly-graphic { grid-area: 1 / 1; }
   .ub-scrolly[data-variant="side"][data-side="right"] > .ub-scrolly-steps { grid-area: 1 / 2; }
   .ub-scrolly[data-variant="side"] .ub-scrolly-step { padding-block: 0 var(--space-10); }
@@ -78,32 +74,73 @@
 .ub-scrolly[data-variant="over"] .ub-scrolly-step[data-side="left"] > .ub-scrolly-text { margin-inline: 0 auto; }
 .ub-scrolly[data-variant="over"] .ub-scrolly-step[data-side="right"] > .ub-scrolly-text { margin-inline: auto 0; }
 .ub-scrolly[data-variant="over"] .ub-scrolly-step[data-side="center"] > .ub-scrolly-text { margin-inline: auto; }
-/* and back to stack on a narrow window */
-@media (max-width: 980px) {
+/* back to stack on a narrow or low window. The next block then puts the graphic beside the text where that is wider than tall */
+@media (max-width: 980px), (max-height: 480px) and (orientation: landscape) {
   .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) { --scrolly-line: 72; --scrolly-top: var(--sticky-top, 0px); --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; display: block; }
   .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) > .ub-scrolly-graphic { z-index: 2; border-bottom: var(--border-width-control) solid var(--color-rule-strong); }
   .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) .ub-scrolly-step { min-height: var(--scrolly-step); padding-block: var(--space-4) var(--space-8); scroll-margin-top: var(--scrolly-land); }
-  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) .ub-scrolly-text { width: 100%; padding: 0 var(--space-1) 0 var(--space-4); background: transparent; border-width: 0 0 0 var(--border-width-current); border-radius: 0; }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) .ub-scrolly-text { width: 100%; padding: 0 var(--space-1) 0 var(--space-4); background: transparent; border-width: 0 0 0 var(--border-width-current); border-color: transparent; border-radius: 0; }
+}
+
+/* ---------- over and stack in a window wider than tall: the same arrangement as side ---------- */
+@media (max-width: 980px) and (orientation: landscape), (max-height: 480px) and (orientation: landscape) {
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-6); }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) > .ub-scrolly-graphic { grid-area: 1 / 2; padding-block: 0; background: transparent; border-bottom: 0; }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) > .ub-scrolly-steps { grid-area: 1 / 1; }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"]))[data-side="right"] { grid-template-columns: minmax(0, var(--scrolly-graphic)) minmax(0, var(--scrolly-text)); }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"]))[data-side="right"] > .ub-scrolly-graphic { grid-area: 1 / 1; }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"]))[data-side="right"] > .ub-scrolly-steps { grid-area: 1 / 2; }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) .ub-scrolly-step { padding-block: 0 var(--space-10); }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) .ub-scrolly-step:last-child { min-height: var(--scrolly-stage); padding-bottom: 0; }
+  /* "over" runs from edge to edge of the window and its graphic brings its own margins, so only the text's outer side needs one */
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) { column-gap: 0; }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"]) > .ub-scrolly-steps { padding-inline: var(--layout-gutter) 0; }
+  .ub-scrolly[data-variant="over"]:not([data-narrow="keep"])[data-side="right"] > .ub-scrolly-steps { padding-inline: 0 var(--layout-gutter); }
+
+  .ub-scrolly { --scrolly-text: 5fr; --scrolly-graphic: 7fr; }
+  .ub-scrolly[data-variant="side"] { column-gap: var(--space-6); }
+}
+/* a phone held sideways: the drawing gets every pixel of the height it can */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-scrolly[data-variant]:not([data-variant="over"][data-narrow="keep"]) { --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-2)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-4)); --scrolly-land: var(--space-2); }
+  .ub-scrolly-text > .ub-heading { font-size: var(--text-md); }
+}
+
+/* Pinned on top, the ground under the graphic, and its line, run to the edges of the window. The column alone isn't
+   enough: a full-width band above it shows either side as it scrolls away. They are shadows, cut off above and below,
+   because a box wider than the page would make it scroll sideways. The line stands in for the graphic's own border:
+   with both, rounding to the screen's pixels drew two. */
+@media (max-width: 980px) and (orientation: portrait) {
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic { border-bottom: 0; }
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::before,
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--bleed, var(--color-ground)); box-shadow: 0 0 0 100vmax var(--bleed, var(--color-ground)); clip-path: inset(0 -100vmax); pointer-events: none; }
+  .ub-scrolly:not([data-variant="over"][data-narrow="keep"]) > .ub-scrolly-graphic::after { --bleed: var(--color-rule-strong); inset: auto 0 0; height: var(--border-width-control); }
 }
 
 /* a scrolly inside an article's text, or alone on a page */
 .ub-scrolly[data-width="full"][data-variant="side"], .ub-scrolly[data-width="full"][data-variant="stack"] > .ub-scrolly-steps { padding-inline: var(--layout-gutter); }
 
 /* ---------- progress: which step you are on, and a way to jump ---------- */
+/* it goes by its own width, not the window's: beside the text on a phone held sideways it is as narrow as on one held upright */
+.ub-scrolly-progress { container-type: inline-size; }
 .ub-scrolly-progress > ol { display: flex; gap: var(--space-1); list-style: none; }
-.ub-scrolly-progress li { flex: 1 1 0; }
-.ub-scrolly-progress a { display: block; min-height: var(--space-6); padding: var(--space-1) 0; border-top: var(--border-width-current) solid var(--color-chart-context); color: var(--color-ink-muted); font: var(--text-xs) / var(--leading-none) var(--font-ui); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ub-scrolly-progress a:hover { color: var(--color-ink); border-top-color: var(--color-ink); }
+.ub-scrolly-progress li { flex: 1 1 0; min-width: 0; }
+.ub-scrolly-progress a { position: relative; display: block; min-height: var(--space-6); padding: var(--space-1) 0; border-top: var(--border-width-current) solid var(--color-chart-context); color: var(--color-ink-muted); font: var(--text-xs) / var(--leading-snug) var(--font-ui); text-decoration: none; white-space: nowrap; }
+.ub-scrolly-progress a > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .ub-scrolly-progress a[aria-current="step"] { color: var(--color-ink); font-weight: var(--font-weight-semibold); border-top-color: var(--color-accent); }
-@media (max-width: 640px) {
-  /* labels don't fit side by side, so only the current one is spelled out */
-  .ub-scrolly-progress li:has([aria-current="step"]) { flex-grow: 5; }
-  .ub-scrolly-progress a:not([aria-current="step"]) { color: transparent; }
+@media (hover: hover) { .ub-scrolly-progress a:hover { color: var(--color-ink); border-top-color: var(--color-ink); } }
+/* the bar is thin, the reach isn't */
+@media (pointer: coarse) { .ub-scrolly-progress a::after { content: ""; position: absolute; inset: var(--hit-inset) 0; } }
+@container (max-width: 640px) {
+  /* names don't fit side by side: the current one is spelled out and takes the room it needs, the others are bars alone, named for screen readers */
+  .ub-scrolly-progress li:has([aria-current="step"]) { flex: 0 1 auto; min-width: var(--space-10); }
+  .ub-scrolly-progress a:not([aria-current="step"]) > span { position: absolute; width: var(--space-px); height: var(--space-px); clip-path: inset(50%); }
 }
 
 @media print {
   .ub-scrolly, .ub-scrolly[data-variant] { display: block; }
   .ub-scrolly .ub-scrolly-graphic { position: static; }
+  .ub-scrolly .ub-scrolly-stage { overflow: visible; }
   .ub-scrolly .ub-scrolly-step, .ub-scrolly[data-variant] .ub-scrolly-step { min-height: 0; padding-block: 0 var(--space-4); }
 }
 }

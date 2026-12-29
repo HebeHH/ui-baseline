@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { DataTable, guessType, type Column, type DataTableProps, type Row, type TableState } from "../src/ui/data-table.js";
+import { formatter, share } from "../src/lib/format.js";
 import { columnWidths, narrowPlan } from "../src/lib/table-columns.js";
 import { getShared, setShared } from "../src/state/index.js";
 
@@ -187,4 +188,27 @@ describe("columns", () => {
     expect(document.querySelector("tbody td")!.getAttribute("data-fold")).toBe("Defence");
     expect(header("Ministry").getAttribute("data-narrow")).toBe("fold");
   });
+});
+
+it("keeps a small share apart from none", () => {
+  const percent = formatter({ kind: "percent" });
+  expect([0, 0.04, 0.1, 0.06, 12.34, 100, -0.04].map(percent)).toEqual(["0%", "<0.1%", "0.1%", "<0.1%", "12.3%", "100.0%", ">−0.1%"]);
+  expect([0, 0.4, 1].map(formatter({ kind: "percent", digits: 0 }))).toEqual(["0%", "<1%", "1%"]);
+  expect([share(0, 5), share(0.001, 5), share(1, 0)]).toEqual(["0%", "<0.1%", "–"]);
+  render(<DataTable caption="Shares" columns={[columns[0]!, { key: "share", label: "Share", format: { kind: "percent", digits: 1 } }]} rows={[{ id: "a", name: "A", share: 0.02 }, { id: "b", name: "B", share: 0 }]} />);
+  expect([...document.querySelectorAll("tbody td[data-num]")].map((c) => c.textContent)).toEqual(["<0.1%", "0%"]);
+});
+
+it("doesn't repeat in every row the one value a filter names", async () => {
+  const user = setup(), fold = () => document.querySelector("tbody td")!.getAttribute("data-fold");
+  await user.click(screen.getByRole("combobox"));
+  await user.click(screen.getByRole("option", { name: /Health/ }));
+  expect(fold()).toBeNull();
+  await user.click(screen.getByRole("option", { name: /Education/ }));
+  expect(fold()).toBe("Health");
+  cleanup();
+  // no box says it, so the rows do
+  act(() => setShared("t.ministries", ["Education"]));
+  setup({ columns: [columns[0]!, { ...columns[1]!, bind: "t.ministries", filter: false }, columns[2]!] });
+  expect(fold()).toBe("Education");
 });

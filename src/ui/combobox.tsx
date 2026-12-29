@@ -41,16 +41,20 @@ export function useAnchored(open: boolean, control: RefObject<HTMLElement | null
     let side: "top" | "bottom" | undefined;
     const place = (choose: boolean) => {
       const width = document.documentElement.clientWidth, height = window.innerHeight;
-      // an iPhone's keyboard covers the page instead of shortening it; what is left to see is the visual viewport
-      const see = window.visualViewport, zoomed = !see || see.scale !== 1;
-      const from = zoomed ? 0 : Math.max(0, see.offsetTop), to = zoomed ? height : Math.min(height, see.offsetTop + see.height);
-      let r = box.getBoundingClientRect(), below = to - r.bottom, above = r.top - from;
+      const room = () => {
+        // an iPhone's keyboard covers the page instead of shortening it; what is left to see is the visual viewport
+        const see = window.visualViewport, zoomed = !see || see.scale !== 1, r = box.getBoundingClientRect();
+        const from = zoomed ? 0 : Math.max(0, see.offsetTop), to = zoomed ? height : Math.min(height, see.offsetTop + see.height);
+        return { r, below: Math.max(0, to - r.bottom), above: Math.max(0, r.top - from) };
+      };
+      let { r, below, above } = room();
       // the side is chosen when it opens and on resize, not while the list changes length
       if (!side || choose) {
         el.style.removeProperty("--available-height"); // measured at the height it would like
         const wants = el.offsetHeight;
-        // too little room either way, as with a keyboard open: move the control to the top and use all that is under it
-        if (Math.max(above, below) < Math.min(wants, ROOM) && finger()) { box.scrollIntoView?.({ block: "start", behavior: "instant" }); r = box.getBoundingClientRect(); below = to - r.bottom; above = r.top - from; }
+        // too little room either way, as with a keyboard open: move the control to the top and use all that is under it.
+        // That scroll can also slide the visible part down the page, so all of it is measured again
+        if (Math.max(above, below) < Math.min(wants, ROOM) && finger()) { box.scrollIntoView?.({ block: "start", behavior: "instant" }); ({ r, below, above } = room()); }
         side = below < wants && above > below ? "top" : "bottom";
       }
       el.dataset.side = side;
@@ -152,7 +156,7 @@ export function Combobox(props: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null), drop = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
-  const moved = usePointerMoved();
+  const moved = usePointerMoved(), touched = useRef(false); // the click on its way is a finger's
 
   const chosen = options.find((o) => o.value === value);
   const typed = query ?? "";
@@ -168,9 +172,11 @@ export function Combobox(props: ComboboxProps) {
 
   const start = () => { setActive(Math.max(0, query === null ? rows.findIndex((o) => o.value === value) : 0)); setOpen(true); };
   const close = () => { setOpen(false); setQuery(null); };
-  const pick = (o?: ComboboxOption) => {
+  /** `done`: picked by a finger, whose keyboard would stay up over what it went to. */
+  const pick = (o?: ComboboxOption, done = false) => {
     if (!o || o.disabled) return;
     close();
+    if (done) input.current?.blur();
     set(o.value);
     onSelect?.(o);
     if (href) window.location.assign(href.replaceAll("{value}", encodeURIComponent(o.value)));
@@ -178,7 +184,7 @@ export function Combobox(props: ComboboxProps) {
   const step = (by: number) => { if (rows.length) setActive((active + by + rows.length) % rows.length); };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (shown) step(e.key === "ArrowDown" ? 1 : -1); else start(); }
-    else if (e.key === "Enter" && shown) { e.preventDefault(); pick(rows[active]); }
+    else if (e.key === "Enter" && shown) { e.preventDefault(); pick(rows[active], finger()); }
     else if (e.key === "Escape" && (shown || query)) { e.preventDefault(); e.stopPropagation(); close(); }
   };
 
@@ -194,16 +200,17 @@ export function Combobox(props: ComboboxProps) {
           onClick={() => { if (!shown && !jump) start(); }}
           onFocus={(e) => { if (!jump && chosen) e.target.select(); }}
           onKeyDown={onKeyDown} />
-        {!jump && chosen && query === null && !disabled ? <button type="button" className="ub-clear" aria-label={`Clear ${chosen.label}`} onClick={() => { set(""); input.current?.focus(); }}><Icon name="close" /></button>
+        {typed && !disabled ? <button type="button" className="ub-clear" aria-label="Clear what you typed" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(""); setActive(0); input.current?.focus(); }}><Icon name="close" /></button>
+          : !jump && chosen && query === null && !disabled ? <button type="button" className="ub-clear" aria-label={`Clear ${chosen.label}`} onClick={() => { set(""); input.current?.focus(); }}><Icon name="close" /></button>
           : shortcut && !typed ? <kbd className="ub-kbd" aria-hidden="true">{shortcut}</kbd> : null}
       </span>
       {name && <input type="hidden" name={name} value={value} />}
       {shown && (
-        <div ref={drop} className="ub-drop" data-anchored="" popover="manual" onMouseDown={(e) => e.preventDefault()}>
+        <div ref={drop} className="ub-drop" data-anchored="" popover="manual" onPointerDown={(e) => { touched.current = e.pointerType === "touch"; }} onMouseDown={(e) => e.preventDefault()}>
           <div ref={list} className="ub-listbox ub-scroll-cue" id={`${uid}-list`} role="listbox" aria-label={label}>
             {rows.map((o, i) => (
               <div key={o.value} id={`${uid}-${i}`} data-i={i} role="option" className="ub-option" aria-selected={jump ? i === active : o.value === value} data-active={i === active ? "" : undefined} aria-disabled={o.disabled || undefined}
-                onMouseMove={(e) => { if (moved(e) && i !== active) setActive(i); }} onClick={() => pick(o)}>
+                onMouseMove={(e) => { if (moved(e) && i !== active) setActive(i); }} onClick={() => pick(o, touched.current || finger())}>
                 <span className="ub-option-text"><span><Marked text={o.label} query={typed} /></span>{o.description && <span className="ub-option-desc">{o.description}</span>}</span>
                 {o.hint && <span className="ub-option-hint">{o.hint}</span>}
                 {!jump && <Icon name="check" className="ub-option-tick" />}

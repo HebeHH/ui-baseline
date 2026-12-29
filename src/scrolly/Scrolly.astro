@@ -19,7 +19,7 @@ interface Props {
   side?: "left" | "right" | "center";
   /** Also report how far through the current step the reader is, on every frame that changes it. Off by default because it redraws the graphic that often. */
   progress?: boolean;
-  /** Below 980 wide, side and over become stack. "keep" leaves `over` as it is. */
+  /** Below 980 wide the window's shape decides: upright, the graphic is pinned on top; wider than tall, it stands beside the text. "keep" leaves `over` as it is. */
   narrow?: "stack" | "keep";
   /** Inside an <Article>: how far it breaks out of the text column. */
   width?: "wide" | "full";

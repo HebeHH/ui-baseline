@@ -43,6 +43,8 @@ export interface SankeyProps {
   only?: Only;
   /** A tap also opens the card a mouse gets by hovering. Default true; false where a panel beside the chart already says it all. */
   tapTip?: boolean;
+  /** "chart" draws the columns, "steps" one parent and its children at a time. Left out, its own width decides: steps up to 640px. */
+  view?: "chart" | "steps";
   /** "fill" takes its parent's height, "screen" the window's, a number is px. */
   height?: "fill" | "screen" | number;
   /** Fixes the width instead of measuring it, for a picture that never changes size. */
@@ -64,7 +66,7 @@ export const isNarrow = (size: Size) => size.w <= NARROW;
 
 /** A flow diagram of one budget: money in on the left, through the hub, out to the right, each box opening into its parts. */
 export function Sankey(props: SankeyProps) {
-  const { label, nodes, format, titles, sides = { in: "Where it comes from", out: "Where it goes" }, only, tapTip = true, height = "fill", width, persist, className } = props;
+  const { label, nodes, format, titles, sides = { in: "Where it comes from", out: "Where it goes" }, only, tapTip = true, view, height = "fill", width, persist, className } = props;
   const [open, setOpen] = useValue<string[]>({ value: props.open, defaultValue: props.defaultOpen, onValueChange: props.onOpenChange, bind: props.bindOpen, persist }, NONE);
   const [selected, setSelected] = useValue<string | null>({ value: props.selected, defaultValue: props.defaultSelected, onValueChange: props.onSelectedChange, bind: props.bindSelected, persist }, null);
   const [mode] = useValue<SankeyMode>({ value: props.mode, defaultValue: props.defaultMode, onValueChange: props.onModeChange, bind: props.bindMode, persist }, "fit");
@@ -75,9 +77,12 @@ export function Sankey(props: SankeyProps) {
   const measured = useBox(host, width);
   const { metrics, measure } = useType(host);
   // before the first measurement both views are in the page and CSS shows the one that fits
-  const narrow = measured ? isNarrow(measured) : null;
+  const narrow = measured ? (view ? view === "steps" : isNarrow(measured)) : null;
   // kept here, not in the two views: a fold that opens or a tablet that turns swaps one for the other
   const zoom = useState<View | null>(null), column = useState<number | null>(null);
+  // picked anywhere, also in the find box or the panel: its column shows, wherever the reader had moved to
+  const [was, setWas] = useState(selected);
+  if (was !== selected) { setWas(selected); if (selected) column[1](null); }
   const [side, setSide] = useState<SankeySide>(() => (tree.root.kids.some((k) => k.side === "out") ? "out" : "in"));
   /** One step in the narrow view. The branches on the way open too, so the wide view would show the same box. */
   const go = (id: string) => {
@@ -359,9 +364,17 @@ function Steps({ tree, money, label, selected, metrics, measure, sides, side, se
   const has = (s: SankeySide) => tree.root.kids.some((k) => k.side === s);
   // a leaf shows among its siblings, so the last step is not a dead end
   const parent = here.kids.length || !here.up ? here : here.up;
-  const m = useMemo(() => ({ ...metrics, slot: metrics.line * 2.5, gap: metrics.gap / 2 }), [metrics]);
-  const layout = useMemo(() => layoutBranch(tree, parent.id, parent === tree.root ? (isHub ? side : here.side) : parent.side, width, m), [tree, parent, side, isHub, here.side, width, m]);
-  const labels = useMemo(() => placeLabels({ ...layout, boxes: layout.boxes.slice(1) }, { format: money, measure, width: width - m.line * 1.6, height: layout.height, leads: false }), [layout, money, measure, width, m]);
+  // the row the picture stands in takes what is left of the window. The picture fills it, and in larger type when that fits
+  const room = useRef<HTMLDivElement>(null), free = useBox(room), across = free?.w ?? width, down = free?.h ?? 0;
+  const from = parent === tree.root ? (isHub ? side : here.side) : parent.side;
+  const { layout, large, least } = useMemo(() => {
+    const type = (size: number): SankeyMetrics => { const line = (metrics.line * size) / metrics.textLabel; return { ...metrics, textLabel: size, line, slot: line * 2.5, gap: metrics.gap / 2 }; };
+    const at = (size: number, tall: number) => layoutBranch(tree, parent.id, from, across, type(size), tall);
+    const least = at(metrics.textLabel, 0).height, large = down > 0 && at(metrics.textRow, 0).height <= down;
+    return { layout: at(large ? metrics.textRow : metrics.textLabel, down), large, least };
+  }, [tree, parent, from, across, down, metrics]);
+  const m = layout.metrics;
+  const labels = useMemo(() => placeLabels({ ...layout, boxes: layout.boxes.slice(1) }, { format: money, measure, width: across - m.line * 1.6, height: layout.height, leads: false }), [layout, money, measure, across, m]);
   const on = useMemo(() => new Set(here === parent ? [] : [here.id]), [here, parent]);
   const press = (e: { target: EventTarget }) => { const id = (e.target as Element).closest<SVGElement>("[data-box]")?.dataset.box; if (id) go(id); return !!id; };
   const kids = layout.boxes.slice(1);
@@ -376,21 +389,21 @@ function Steps({ tree, money, label, selected, metrics, measure, sides, side, se
       {isHub && has("in") && has("out") && (
         <ToggleGroup label="Direction" labelHidden className="ub-sankey-side" options={[{ value: "in", label: sides.in }, { value: "out", label: sides.out }]} value={side} onValueChange={(v) => setSide(v as SankeySide)} />
       )}
-      {kids.length > 0 && (
-        <svg className="ub-sankey" role="group" aria-label={here === parent ? `What ${parent.label} is made of` : `Beside the rest of ${parent.label}`} viewBox={`0 0 ${width} ${layout.height}`}
+      <div ref={room} className="ub-sankey-room" data-live={free ? "" : undefined} style={free ? { minHeight: `${Math.ceil(least)}px` } : undefined}>
+        <svg className="ub-sankey" data-type={large ? "large" : undefined} role="group" aria-label={here === parent ? `What ${parent.label} is made of` : `Beside the rest of ${parent.label}`} viewBox={`0 0 ${across} ${layout.height}`}
           onClick={press} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && press(e)) e.preventDefault(); }}>
           <rect className="ub-sankey-bar ub-sankey-trunk" data-tone={tone({ col: parent === tree.root ? 0 : 1, color: parent.color })} style={paint("--node", parent.color)} x={layout.boxes[0]!.x0} y={layout.boxes[0]!.y0} width={m.nodeWidth} height={layout.boxes[0]!.y1 - layout.boxes[0]!.y0} />
           {layout.flows.map((f) => <path key={f.id} className="ub-sankey-link" data-tone={f.color == null ? "neutral" : undefined} data-on={on.has(f.id) ? "" : undefined} d={flowPath(f)} style={paint("--flow", f.color)} />)}
           {kids.map((b) => (
             <g key={b.id} className="ub-sankey-node" role="button" tabIndex={0} data-box={b.id} data-tone={tone(b)} aria-current={b.id === here.id ? "true" : undefined} aria-label={`${b.label}, ${money(b.value)}`}>
-              <rect className="ub-sankey-hit" x={b.x0} y={b.slot0} width={width - b.x0 - 1} height={b.slot1 - b.slot0} />
+              <rect className="ub-sankey-hit" x={b.x0} y={b.slot0} width={across - b.x0 - 1} height={b.slot1 - b.slot0} />
               <rect className="ub-sankey-bar" x={b.x0} y={b.y0} width={m.nodeWidth} height={Math.max(2, b.y1 - b.y0)} style={paint("--node", b.color)} />
-              {b.openable && <Icon name="chevron-right" x={width - m.line - 1} y={(b.slot0 + b.slot1 - m.line) / 2} width={m.line} height={m.line} />}
+              {b.openable && <Icon name="chevron-right" x={across - m.line - 1} y={(b.slot0 + b.slot1 - m.line) / 2} width={m.line} height={m.line} />}
             </g>
           ))}
           <Labels labels={labels} on={on} selected={here.id} />
         </svg>
-      )}
+      </div>
       {here.description && <p className="ub-small">{here.description}</p>}
     </section>
   );
@@ -450,13 +463,13 @@ function useType(ref: RefObject<HTMLElement | null>): { metrics: SankeyMetrics; 
       const slot = finger?.matches ? Math.max(line, px("--space-6", 24)) : line;
       const metrics: SankeyMetrics = {
         nodeWidth: px("--chart-node-width", METRICS.nodeWidth), gap: px("--chart-node-gap", METRICS.gap), line, slot, colMin: px("--chart-col-min", METRICS.colMin), pitch: px("--chart-col-pitch", METRICS.pitch),
-        textLabel: px("--text-xs", METRICS.textLabel), textLead: px("--text-lg", METRICS.textLead), textHub: px("--text-xl", METRICS.textHub),
+        textLabel: px("--text-xs", METRICS.textLabel), textLead: px("--text-lg", METRICS.textLead), textHub: px("--text-xl", METRICS.textHub), textRow: px("--text-base", METRICS.textRow),
       };
       const pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
       const get = (name: string) => cs.getPropertyValue(name).trim(), cache = new Map<string, number>();
       const ui = get("--font-ui"), data = get("--font-data"), display = get("--font-display"), strong = get("--font-weight-figure") || "700";
       const measure: Measure = !pen || !ui ? estimate : (text, size, role) => {
-        const key = `${role}|${text}`;
+        const key = `${role}|${size}|${text}`;
         let w = cache.get(key);
         if (w === undefined) { pen.font = role === "name" ? `600 ${size}px ${ui}` : role === "value" ? `400 ${size}px ${data}` : `${strong} ${size}px ${display}`; w = pen.measureText(text).width * 1.02; cache.set(key, w); }
         return w;

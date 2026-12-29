@@ -92,7 +92,7 @@ Every control takes `value`, `defaultValue`, `onValueChange` or `bind`. `persist
 </Scrolly>
 ```
 
-The scroll script writes `story.step` and `story.id`; the graphic reads them with `useShared`. Text beside the graphic, cards over it, or pinned on top for phones. It reads fine with JavaScript off.
+The scroll script writes `story.step` and `story.id`; the graphic reads them with `useShared`. Text beside the graphic, cards over it, or pinned on top for upright phones. It reads fine with JavaScript off.
 
 ## Looks
 

@@ -135,6 +135,8 @@ export interface SankeyMetrics {
     textLabel: number;
     textLead: number;
     textHub: number;
+    /** Names in the narrow view, where the window has the room. */
+    textRow: number;
 }
 export declare const METRICS: SankeyMetrics;
 export interface Only {
@@ -180,8 +182,11 @@ export interface SankeyLayout {
 /** How far a closed box's fan reaches, in bar widths. */
 export declare const FAN = 2.6;
 export declare function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout;
-/** One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children need. */
-export declare function layoutBranch(tree: SankeyTree, id: string, side: SankeySide, width: number, metrics?: SankeyMetrics): SankeyLayout;
+/**
+ * One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children
+ * need, and at least `least`: the room left in the window. A few boxes are not blown up to fill it.
+ */
+export declare function layoutBranch(tree: SankeyTree, id: string, side: SankeySide, width: number, metrics?: SankeyMetrics, least?: number): SankeyLayout;
 /** The filled shape of a flow: straight ends, same thickness all the way across. */
 export declare function flowPath(f: Pick<Flow, "x0" | "x1" | "y0" | "y1" | "w">, least?: number): string;
 /** The short fan of flows that shows a closed box has more inside, split the way its children are. */

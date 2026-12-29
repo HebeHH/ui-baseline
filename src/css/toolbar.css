@@ -14,6 +14,10 @@
   Put a component (multiselect, combobox) inside a group, never on the group
   itself: the group is the flex row, the component fills it. The group carries
   the least width, so a control can never spill over the one beside it.
+
+  On a phone held sideways it stays one line: the groups give up width first, then
+  .ub-toolbar-end slides sideways, fading out on the side where there is more.
+  --scroll-bg is the ground it fades into.
 */
 .ub-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .ub-toolbar-group { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0; }
@@ -23,4 +27,18 @@
 .ub-toolbar-label { flex: none; font: var(--font-weight-label) var(--text-2xs) / var(--leading-none) var(--font-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-ink-muted); white-space: nowrap; }
 .ub-toolbar-sep { align-self: stretch; width: 0; border-left: var(--border-width-hair) solid var(--color-rule); }
 .ub-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-left: auto; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-toolbar { flex-wrap: nowrap; }
+  .ub-toolbar-group:has(.ub-ms, .ub-cb) { flex: 1 1 calc(var(--space-16) * 2.25); }
+  .ub-toolbar-group:has(.ub-cb) { flex-basis: calc(var(--space-16) * 3); }
+  /* the padding is room for a focus ring, which a box that scrolls would cut off */
+  .ub-toolbar-end { flex: 0 1 auto; flex-wrap: nowrap; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: var(--space-1); margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) calc(var(--space-1) * -1) auto; }
+  .ub-toolbar-end > * { flex: none; }
+  .ub-toolbar-end::after { content: ""; position: sticky; right: calc(var(--space-1) * -1); flex: none; align-self: stretch; width: var(--space-6); margin-left: calc(var(--space-6) * -1 - var(--space-1)); pointer-events: none; opacity: 0; background: linear-gradient(to right, transparent, var(--scroll-bg, var(--color-ground))); }
+  @supports (animation-timeline: scroll()) {
+    /* as in scroll.css: nothing to scroll, no timeline, no fade. The timeline sits in a rule of its own for the minifier */
+    .ub-toolbar-end::after { animation: ub-cue-show linear both reverse; animation-range: calc(100% - var(--space-6)) 100%; }
+    .ub-toolbar > .ub-toolbar-end::after { animation-timeline: scroll(nearest inline); }
+  }
+}
 }

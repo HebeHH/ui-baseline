@@ -99,7 +99,7 @@ export function nextLevel(tree, open) {
 }
 /** Everything that can be open, down to this many levels from the hub. */
 export const openToDepth = (tree, depth) => [...tree.byId.values()].filter((n) => n.depth > 0 && n.depth <= depth && n.kids.length).map((n) => n.id);
-export const METRICS = { nodeWidth: 10, gap: 6, line: 15, slot: 15, colMin: 200, pitch: 250, textLabel: 12, textLead: 21, textHub: 26 };
+export const METRICS = { nodeWidth: 10, gap: 6, line: 15, slot: 15, colMin: 200, pitch: 250, textLabel: 12, textLead: 21, textHub: 26, textRow: 15 };
 /** How far a closed box's fan reaches, in bar widths. */
 export const FAN = 2.6;
 const plural = (n, nouns) => (nouns ? nouns[n === 1 ? 0 : 1] : n === 1 ? "item" : "items");
@@ -142,7 +142,10 @@ const need = (col, k, height, m) => {
     return sum(col, (b) => slotOf(b, k, m)) + sum(col.map((_, i) => gapAfter(col, i, pad)), (x) => x);
 };
 /** Folds the smallest siblings, a pair or one at a time, until the column fits at this scale. */
-function foldToFit(parents, k, height, m, kept, open, side) {
+function foldToFit(parents, k, height, m, kept, open, side, last) {
+    // a phone held sideways has room for a handful of rows: what the reader has just opened is folded after everything else
+    if (last && height < m.slot * 12)
+        foldToFit(parents.filter((p) => p.id !== last), k, height - need(parents.find((p) => p.id === last)?.kids ?? [], k, height, m), m, kept, open, side);
     const kidsOf = () => parents.flatMap((p) => p.kids.filter((b) => b.side === side));
     const foldable = (b) => !b.fold && !b.kids.length && !kept.has(b.id) && !open.has(MORE + b.up.id);
     for (let col = kidsOf(); need(col, k, height, m) > height; col = kidsOf()) {
@@ -292,7 +295,7 @@ export function layoutSankey(tree, input) {
                 continue;
             const side = c < 0 ? "in" : "out";
             cols = colsNow();
-            foldToFit(cols.get(c < 0 ? c + 1 : c - 1) ?? [hub], decent, height, m, kept, open, side);
+            foldToFit(cols.get(c < 0 ? c + 1 : c - 1) ?? [hub], decent, height, m, kept, open, side, input.keep);
         }
         cols = colsNow();
     }
@@ -409,16 +412,21 @@ export function layoutSankey(tree, input) {
     }
     return { boxes, flows, columns, width, height, scale, step, moreLeft: first, moreRight: present.length - first - shown.length, start: shown[0], metrics: m };
 }
-/** One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children need. */
-export function layoutBranch(tree, id, side, width, metrics = METRICS) {
+/**
+ * One parent and its children, for a narrow screen. The parent is the first box; heights are as tall as the children
+ * need, and at least `least`: the room left in the window. A few boxes are not blown up to fill it.
+ */
+export function layoutBranch(tree, id, side, width, metrics = METRICS, least = 0) {
     const node = tree.byId.get(id) ?? tree.root, m = metrics;
     const parent = { ...boxOf(node, null, new Set(), true), col: 0 };
     parent.kids = node.kids.filter((n) => node !== tree.root || n.side === side).map((n) => ({ ...boxOf(n, parent, new Set(), false), side: "out", col: 1 }));
     const col = parent.kids;
     let scale = (width * 0.9) / Math.max(node.flow, 1e-9);
-    const tallEnough = 1e6, at60 = need(col, scale * 0.6, tallEnough, m), height = Math.max(width * 0.9, at60); // full gaps: the page scrolls, so nothing is squeezed
+    const tallEnough = 1e6, at60 = need(col, scale * 0.6, tallEnough, m), own = Math.max(width * 0.9, at60); // full gaps: the page scrolls, so nothing is squeezed
+    const height = Math.max(own, Math.min(least, col.length * m.slot * 3));
+    scale = Math.max(scale, height / Math.max(node.flow, 1e-9));
     while (need(col, scale, tallEnough, m) > height && scale > 1e-9)
-        scale *= 0.97;
+        scale *= 0.99;
     let y = 0;
     const pad = m.gap;
     settleColumn(col, scale, pad, height, m, (b, i) => { const at = y + slotOf(b, scale, m) / 2; y += slotOf(b, scale, m) + gapAfter(col, i, pad); return [at, 1]; });

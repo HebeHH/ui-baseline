@@ -116,6 +116,19 @@ describe("layout", () => {
     expect(col.map((b) => b.label)).toContain("7 other ministries");
     expect(col.map((b) => b.id)).toEqual(expect.arrayContaining(["sp:h-O", "tr:fund", "tr:house", "tr:biz"]));
   });
+  it.each([[740, 180], [440, 180], [331, 180], [830, 190]])("a phone held sideways, also beside the panel: %i by %i", (width, height) => {
+    const l = layoutSankey(tree, { width, height, open: budgetOpen, keep: "sec:economic", metrics: { ...METRICS, slot: 24 } });
+    conserves(l); noOverlap(l);
+    expect(l.columns.map((c) => c.col)).toEqual(expect.arrayContaining([1, 2])); // what was pressed, and what it opened
+    expect(l.boxes.filter((b) => b.up?.id === "sec:economic" && !b.fold).length).toBeGreaterThan(0); // by name, not only as a fold
+    expect(placeLabels(l, { format: money, width, height: l.height })).toHaveLength(l.boxes.length);
+  });
+  it.each([[667, 3], [893, 4], [351, 2], [597, 3]])("an open fold %i wide shows %i columns with whole names, the picked one's branch among them", (width, count) => {
+    const id = "sec:economic", l = layoutSankey(tree, { width, height: 560, open: budgetOpen, keep: id, metrics: { ...METRICS, slot: 24 } });
+    expect(l.columns).toHaveLength(count); expect(l.columns.map((c) => c.col)).toEqual(expect.arrayContaining([1, 2]));
+    const cut = placeLabels(l, { format: money, width, height: l.height }).filter((x) => x.lines.some((n) => n.parts.some((p) => p.text.endsWith("…"))));
+    expect(cut.map((x) => x.box.label)).toEqual([]);
+  });
   it("leaves columns out rather than squeezing them, and can move along", () => {
     const l = layoutSankey(tree, { width: 700, height: 600, open: budgetOpen });
     expect([l.columns.length, l.moreLeft, l.moreRight]).toEqual([3, 2, 0]);
@@ -132,6 +145,13 @@ describe("layout", () => {
     const labels = placeLabels({ ...l, boxes: l.boxes.slice(1) }, { format: money, width: 304, height: l.height, leads: false });
     expect(labels).toHaveLength(l.boxes.length - 1);
     for (const x of labels) expect(x.x + x.room).toBeLessThanOrEqual(304);
+  });
+  it.each(["budget", "sp:h-K", "tr:fund"])("one branch takes the room left in the window, without blowing up a few boxes: %s", (id) => {
+    const m = { ...METRICS, slot: 38, gap: 3 }, own = layoutBranch(tree, id, "out", 328, m).height, l = layoutBranch(tree, id, "out", 328, m, 620), n = l.boxes.length - 1;
+    conserves(l); noOverlap({ ...l, boxes: l.boxes.slice(1) });
+    const want = Math.max(own, Math.min(620, n * 38 * 3));
+    expect(l.height).toBeGreaterThan(want * 0.97); expect(l.height).toBeLessThan(want * 1.01);
+    expect(layoutBranch(tree, id, "out", 328, m, 100).height).toBeCloseTo(own, 0);
   });
 });
 
@@ -394,6 +414,33 @@ describe("a window that changes size", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Where it comes from" }));
     to(707, 700); expect(current()).toBeUndefined();
     to(369, 700); expect(box(/^Operating revenue/)).toBeTruthy();
+  });
+  it("on a phone the picture fills what is left of the window, in larger type when that fits, and gives it back", () => {
+    begin(369, 640); draw();
+    const svg = () => document.querySelector(".ub-sankey-steps svg.ub-sankey")!, tall = () => Number(svg().getAttribute("viewBox")!.split(" ")[3]);
+    expect(tall()).toBeGreaterThan(600); expect(tall()).toBeLessThanOrEqual(641); expect(svg().getAttribute("data-type")).toBe("large");
+    const least = parseFloat(document.querySelector<HTMLElement>(".ub-sankey-room")!.style.minHeight);
+    expect(least).toBeLessThan(400);
+    to(369, 300); expect(tall()).toBeLessThanOrEqual(least + 1); expect(svg().getAttribute("data-type")).toBeNull();
+    expect(parseFloat(document.querySelector<HTMLElement>(".ub-sankey-room")!.style.minHeight)).toBe(least);
+  });
+  it("the explorer goes from columns to steps and back as one, and turning keeps what is open, picked and filtered", () => {
+    begin(647, 180);
+    render(<SankeyExplorer bind="turn" label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} filter={ministryFilter} defaultOpen={budgetOpen} />);
+    setShared("turn.filter", ["sp:h-O"]);
+    fireEvent.click(box(/^Sector: Social/)); expect(screen.getByRole("complementary")).toBeTruthy(); expect(steps()).toBeNull();
+    const all = () => ["open", "selected", "filter", "mode"].map((k) => getShared(`turn.${k}`)), was = all();
+    to(600, 200); expect(steps()).not.toBeNull(); expect(screen.queryByRole("complementary")).toBeNull();
+    to(1000, 700); expect(steps()).toBeNull(); expect(screen.getByRole("complementary")).toBeTruthy();
+    expect(all()).toEqual(was); expect(current()).toBe("sec:social");
+  });
+  it("shows the column of what the find box went to, also after moving to other columns", () => {
+    begin(700, 560);
+    render(<SankeyExplorer label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} defaultOpen={budgetOpen} find="Find" />);
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole("button", { name: /Show the column to the left/ }));
+    expect(document.querySelector('[data-box="sp:h-O"]')).toBeNull();
+    const find = screen.getByRole("combobox"); fireEvent.change(find, { target: { value: "health" } }); fireEvent.keyDown(find, { key: "Enter" });
+    expect(current()).toBe("sp:h-O");
   });
   it("keeps the zoom through the narrow side, and everything stays everything", () => {
     begin(900, 560); draw({ mode: "zoom", defaultOpen: deep });

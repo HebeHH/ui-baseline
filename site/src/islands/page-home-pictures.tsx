@@ -61,13 +61,14 @@ function Flow({ layout: l, name }: { layout: SankeyLayout; name: string }) {
 }
 const named = (short: Record<string, string>) => buildTree(budgetNodes().map((n) => ({ ...n, label: short[n.label] ?? n.label })));
 const TRANSFERS = { "Special transfers and top-ups": "Transfers and top-ups" };
-/** Which figures there is room for depends on the width, so it is drawn for three and CSS shows the one that fits. Only the widest has room for every name in full. */
+/** Which figures there is room for depends on the width, so it is drawn for three widths, and once more for a phone held sideways; CSS shows the one that fits. Only the widest has room for every name in full. */
 export function BudgetFlow() {
   return (
     <>
       <Flow name="wide" layout={layoutSankey(named({ "Land betterment and annual tonnage taxes": "Land betterment and tonnage taxes" }), { width: 1200, height: 500, open: budgetOpen, titles: budgetTitles })} />
       <Flow name="mid" layout={layoutSankey(named({ ...SHORT, ...TRANSFERS, "COE / vehicle quota premiums": "Vehicle quotas (COE)", "Customs, excise and carbon taxes": "Customs, excise, carbon", "Fees and charges excluding COE": "Fees and charges", "Statutory boards’ contributions": "Statutory boards", "Land betterment and annual tonnage taxes": "Land betterment, tonnage" }), { width: 960, height: 500, open: budgetOpen, titles: budgetTitles })} />
       <Flow name="narrow" layout={layoutSankey(named(TRANSFERS), { width: 320, height: 410, open: [], titles: budgetTitles, start: 0 })} />
+      <Flow name="low" layout={layoutSankey(named({ "Security and external relations": "Security, foreign affairs", "Economic development": "Economy", "Government administration": "Government", "Special transfers and top-ups": "Transfers, top-ups" }), { width: 290, height: 160, open: [], titles: budgetTitles, start: 0 })} />
     </>
   );
 }

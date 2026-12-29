@@ -28,11 +28,11 @@ export default function Summary({ rows }: { rows: Pick<ProgrammeRow, "ministry" 
   const names = [...new Set(mine.map((r) => r.ministry))];
   const sum = mine.reduce((n, r) => n + r.amount, 0), all = rows.reduce((n, r) => n + r.amount, 0);
   return (
-    <div className="ub-cluster" data-justify="end">
+    <div className="ub-cluster" data-justify="end" data-idle={mine.length === rows.length ? "" : undefined}>
       <span role="status">
         {!mine.length ? "No programme is in both choices." : <><strong>{names.length === 1 ? names[0] : count(names.length, "ministry", "ministries")}</strong>, {money(sum, { symbol: "S$" })}{mine.length < rows.length && `, ${share(sum, all)} of ministry spending`}, {count(mine.length, "programme")}</>}
       </span>
-      {ministries.length > 0 ? <Button size="sm" onClick={() => setMinistries([])}>Show all ministries</Button> : <span className="ub-small">Click a ministry to follow it</span>}
+      {ministries.length > 0 ? <Button size="sm" onClick={() => setMinistries([])}>Show all ministries</Button> : <span className="ub-small">Choose a ministry to follow it</span>}
     </div>
   );
 }

@@ -61,6 +61,7 @@
 .ub-table td { padding: var(--cell-y) var(--cell-x); border-bottom: var(--border-width-hair) solid var(--color-rule); vertical-align: top; }
 .ub-table th:not([data-num]), .ub-table td:not([data-num]) { min-width: var(--col-min, calc(var(--space-16) * 1.5)); }
 .ub-table [data-num] { text-align: right; white-space: nowrap; }
+.ub-table th[data-num] { white-space: normal; } /* figures stay whole; a long heading over them wraps, or it pushes the next column off the screen */
 .ub-table td[data-num] { font-family: var(--font-data); }
 .ub-table tfoot td { font-weight: var(--font-weight-semibold); border-top: var(--border-width-table-head) solid var(--color-rule-strong); border-bottom: 0; }
 @media (hover: hover) { .ub-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-ink) 5%, transparent); } }
@@ -84,13 +85,18 @@
 }
 .ub-table-wrap[data-fixed] col { width: calc(var(--fix) * 1ch + var(--bar) * var(--strip) + max(0px, 100cqw - var(--needs)) * var(--flex) / var(--flex-now)); }
 .ub-table-wrap[data-fixed] :is(th, td) { min-width: 0; overflow-wrap: anywhere; }
-.ub-table-wrap[data-fixed] th[data-num] { white-space: normal; }
 
-/* narrow: the quieter columns fold into a line under the first, and the bars give up their strip */
+/* a tablet: a shorter strip for the bars, so the words get the room */
+@container ub-table (max-width: 980px) { .ub-table { --bar-room: var(--space-16); } }
+/* narrow: the quieter columns fold into a line under the first, and the bars leave their strip for a thin line under the
+   figure, as wide as its cell */
 @container ub-table (max-width: 640px) {
+  .ub-table { --cell-x: var(--space-1-5); }
+  .ub-table-wrap:not([data-fixed]) :is(th, td):not([data-num]) { min-width: var(--col-min, calc(var(--space-16) * 1.25)); }
   .ub-table-wrap[data-fixed] > .ub-table { --fix-now: var(--fix-kept); --flex-now: var(--flex-kept); --strip: 0px; }
-  .ub-table [data-narrow], .ub-table .ub-bar { display: none; }
+  .ub-table [data-narrow] { display: none; }
   .ub-table [data-bar] { padding-right: var(--cell-x); }
+  .ub-table .ub-bar { position: static; display: block; width: 100%; height: var(--size-track); margin-top: var(--space-0-5); }
   .ub-table td[data-fold]::after { content: attr(data-fold); display: block; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 }
 
@@ -99,7 +105,8 @@
 /* filters from the left, the count and Clear filters on the same row at the table's right edge */
 .ub-dt-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .ub-dt-filters { flex: 1 1 0; min-width: min(100%, calc(var(--space-16) * 4)); display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
-.ub-dt-filters > * { flex: 1 1 calc(var(--space-16) * 2.5); max-width: calc(var(--space-16) * 4.5); }
+/* no wider than they need beside the count; in a bar under 640 wide no limit, so they end where the table does */
+.ub-dt-filters > * { flex: 1 1 calc(var(--space-16) * 2.5); max-width: max(calc(var(--space-16) * 4.5), calc((var(--space-16) * 10 - 100%) * 999)); }
 .ub-dt-status { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); min-width: min(100%, calc(var(--words, 0) * 1ch)); min-height: var(--size-control); margin-left: auto; white-space: nowrap; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 /* --hold: as tall as it has been, up to most of a screen, so a filter doesn't pull up the page below */
 .ub-dt-body { display: flex; flex-direction: column; gap: var(--space-3); min-height: min(var(--hold, 0px), 80vh); }
@@ -137,6 +144,8 @@
   /* at its end, a finger's scroll goes on to the page */
   .ub-table-wrap[data-scroll="box"] { overscroll-behavior: auto; }
 }
+/* a phone held sideways: a box that scrolls inside the page has the whole screen, or its head takes most of it */
+@media (max-height: 480px) and (orientation: landscape) { .ub-table-wrap[data-scroll="box"] { max-height: max(var(--table-height, 70vh), 85vh); } }
 /* nine places in a row on a phone, joined up */
 @media (pointer: coarse) and (max-width: 640px) { .ub-pages { gap: 0; } .ub-pages :is(button, a, span) { min-width: var(--space-8); } }
 }

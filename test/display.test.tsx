@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { renderToString } from "react-dom/server";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { headLines, layTiles } from "../src/charts/treemap.js";
 import { Alert } from "../src/ui/alert.js";
 import { Avatar, AvatarGroup, initials } from "../src/ui/avatar.js";
 import { BarList, Meter } from "../src/ui/bars.js";
@@ -195,5 +196,28 @@ describe("code block", () => {
     render(<CodeBlock code="select 1" />);
     await user.click(screen.getByRole("button", { name: "Copy" }));
     expect(screen.getByRole("button", { name: "Couldn’t copy" })).toBeTruthy();
+  });
+});
+
+describe("a treemap group's name", () => {
+  const fmt = (v: number) => `S$${v}bn`, node = { name: "Security and external relations", v: 37.3 };
+  const flat = (l: ReturnType<typeof headLines>) => l?.map((x) => (typeof x === "string" ? x : [x.text, x.value].filter(Boolean).join(" ")));
+  it("keeps its words and its figure where there is height, and is cut only in one line", () => {
+    expect(flat(headLines(node, 400, 1, fmt))).toEqual(["Security and external relations S$37.3bn"]);
+    expect(flat(headLines(node, 120, 3, fmt))).toEqual(["Security and", "external relations", "S$37.3bn"]);
+    expect(flat(headLines(node, 98, 1, fmt))![0]).toMatch(/…$/);
+    // the short form with its figure beats three lines without one, but not the whole name on one line
+    expect(flat(headLines({ ...node, short: "Security" }, 98, 3, fmt))).toEqual(["Security", "S$37.3bn"]);
+    expect(flat(headLines({ ...node, short: "Security" }, 215, 1, fmt))).toEqual(["Security and external relations"]);
+  });
+  it("gets a taller strip in a narrow, tall group, and the tiles start under it", () => {
+    const leaf = (name: string, v: number) => ({ node: { id: name, name, v, group: "", kids: [], up: null }, kids: [] });
+    const group = (name: string, vs: number[]) => ({ ...leaf(name, vs.reduce((a, b) => a + b, 0)), kids: vs.map((v, i) => leaf(`${name}${i}`, v)) });
+    const { heads, tiles } = layTiles({ ...leaf("all", 0), kids: [group("Social development", [24, 22, 14, 5]), group("Security and external relations", [25, 9, 1.5, 1]), group("Economy", [15, 14])] }, 310, 384, fmt);
+    const tall = heads[1]!, own = tiles.filter((t) => t.top === tall.node), rows = tall.head!.rows;
+    expect(rows).toBeGreaterThan(1);
+    expect(heads[0]!.head!.rows).toBe(1);
+    expect(Math.min(...own.map((t) => t.y0)) - tall.y0).toBeGreaterThanOrEqual(rows * 15);
+    expect(Math.max(...own.map((t) => t.y1))).toBeLessThanOrEqual(tall.y1 + 0.01);
   });
 });

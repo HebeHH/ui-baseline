@@ -291,6 +291,66 @@ describe("find one", () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
     expect(box).toHaveProperty("value", "");
   });
+  it("has an x once something is typed, and stays in the box after it", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="Go to" mode="jump" options={SECTORS} />);
+    const box = screen.getByRole("combobox"), x = () => screen.queryByRole("button", { name: "Clear what you typed" });
+    expect(x()).toBeNull();
+    await user.type(box, "sec"); await user.click(x()!);
+    expect(box).toHaveProperty("value", ""); expect(document.activeElement).toBe(box); expect(x()).toBeNull(); expect(screen.queryByRole("listbox")).toBeNull();
+  });
+  it("lets go of the keyboard after a pick by finger, and keeps the box after one by mouse", () => {
+    const onSelect = vi.fn();
+    render(<Combobox label="Go to" mode="jump" options={SECTORS} onSelect={onSelect} />);
+    const box = screen.getByRole("combobox");
+    for (const pointerType of ["mouse", "touch"]) {
+      box.focus(); fireEvent.change(box, { target: { value: "sec" } });
+      const row = screen.getByRole("option", { name: "Security" });
+      fireEvent.pointerDown(row, { pointerType }); fireEvent.click(row);
+      expect(document.activeElement === box).toBe(pointerType === "mouse");
+    }
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  /** A 320 by 568 phone with 260 of keyboard over it. `slide`: how far a scroll moves the box up, and how much of that is the screen sliding down the page. */
+  const phone = (top: number, slide: { page: number; screen: number }) => {
+    let at = top;
+    const see = Object.assign(new EventTarget(), { scale: 1, offsetTop: 0, height: 308, width: 320 });
+    vi.stubGlobal("visualViewport", see); vi.stubGlobal("innerHeight", 568);
+    vi.stubGlobal("matchMedia", (q: string) => Object.assign(new EventTarget(), { matches: /coarse/.test(q) }));
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) { return (this.classList.contains("ub-cb") ? new DOMRect(20, at, 280, 38) : new DOMRect(0, 0, 0, 0)) as DOMRect; });
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(350);
+    const scroll = vi.fn(() => { at -= slide.page; see.offsetTop += slide.screen; });
+    HTMLElement.prototype.scrollIntoView = scroll;
+    return { scroll, undo: () => { rect.mockRestore(); tall.mockRestore(); delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView; } };
+  };
+  it.each([
+    // [box's top, what a scroll moves, side, room]
+    ["the page can scroll", 130, { page: 130, screen: 0 }, "bottom", 308 - 38],
+    ["only the screen can slide down the page", 130, { page: 0, screen: 130 }, "bottom", 130 + 308 - 168],
+    ["nothing can move", 130, { page: 0, screen: 0 }, "bottom", 308 - 168],
+  ] as const)("with a keyboard open and little room, the box goes to the top and the list opens under it: %s", (_, top, slide, side, room) => {
+    const p = phone(top, slide);
+    render(<Combobox label="Go to" mode="jump" options={SECTORS} />);
+    const box = screen.getByRole("combobox");
+    box.focus(); fireEvent.change(box, { target: { value: "e" } });
+    const drop = document.querySelector<HTMLElement>(".ub-drop")!;
+    expect(p.scroll).toHaveBeenCalledTimes(1);
+    expect(drop.dataset.side).toBe(side); expect(drop.style.getPropertyValue("--available-height")).toBe(`${room}px`);
+    p.undo();
+  });
+  it("above the box, the list ends where the visible part of the page does", () => {
+    const p = phone(265, { page: 0, screen: 0 });
+    window.visualViewport!.dispatchEvent(new Event("scroll"));
+    Object.assign(window.visualViewport!, { offsetTop: 10 });
+    render(<Combobox label="Go to" mode="jump" options={SECTORS} />);
+    const box = screen.getByRole("combobox");
+    box.focus(); fireEvent.change(box, { target: { value: "e" } });
+    const drop = document.querySelector<HTMLElement>(".ub-drop")!;
+    expect(p.scroll).not.toHaveBeenCalled(); // 255 above is enough
+    expect(drop.dataset.side).toBe("top"); expect(drop.style.getPropertyValue("--available-height")).toBe("255px"); expect(drop.style.getPropertyValue("--drop-y")).toBe(`${568 - 265}px`);
+    p.undo();
+  });
 });
 
 describe("the command palette", () => {

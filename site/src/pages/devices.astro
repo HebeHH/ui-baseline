@@ -70,11 +70,18 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
   let shownFrames: { d: Device; frame: HTMLIFrameElement; holder: HTMLElement; name: HTMLElement; cover: HTMLElement }[] = [];
+  /** An iPhone's keyboard doesn't resize the page; it only shortens the page's "visual viewport", so say so there. */
+  const covered = (frame: HTMLIFrameElement, cover: number, height: number) => {
+    const see = frame.contentWindow?.visualViewport; if (!see) return;
+    if (cover) Object.defineProperty(see, "height", { configurable: true, get: () => height - cover }); else delete (see as any).height;
+    see.dispatchEvent(new Event("resize"));
+  };
   const fit = () => {
     for (const s of shownFrames) {
       const b = box(s.d);
       Object.assign(s.frame.style, { width: `${b.w}px`, height: `${b.h}px`, transform: scale === 1 ? "" : `scale(${scale})` });
       Object.assign(s.holder.style, { width: `${b.w * scale}px`, height: `${b.h * scale}px` });
+      covered(s.frame, b.cover, b.h);
       s.cover.hidden = !b.cover; s.cover.style.height = `${b.cover * scale}px`;
       s.name.textContent = `${s.d.label}${turned ? ", sideways" : ""}: ${b.w} × ${b.h}`;
     }
@@ -88,7 +95,7 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
       const d = devices.find((x) => x.id === id); if (!d) return [];
       const fig = document.createElement("figure"), name = document.createElement("figcaption"), holder = document.createElement("div"), frame = document.createElement("iframe"), cover = document.createElement("div");
       holder.className = "devices-screen"; cover.className = "devices-keys"; cover.textContent = "keyboard"; frame.title = d.label;
-      frame.src = url(page.value); void loaded(frame).then(() => { if (touch.checked) pretendTouch(frame.contentDocument!); });
+      frame.src = url(page.value); void loaded(frame).then(() => { if (touch.checked) pretendTouch(frame.contentDocument!); fit(); });
       holder.append(frame, cover); fig.append(name, holder); stage.append(fig);
       return [{ d, frame, holder, name, cover }];
     });

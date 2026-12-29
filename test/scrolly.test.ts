@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getShared } from "../src/state/index.js";
-import { pickStep, startAll, startScrolly } from "../src/scrolly/scrolly-observer.js";
+import { pickStep, readPlace, startAll, startScrolly, topFor } from "../src/scrolly/scrolly-observer.js";
+import { coinSteps } from "../site/src/data/story.js";
+import { plan, rowSet } from "../site/src/islands/page-story-coins.js";
 
 const boxes = (...tops: number[]) => tops.map((top, i) => ({ top, bottom: tops[i + 1] ?? top + 500 }));
 
@@ -22,11 +24,34 @@ describe("pickStep", () => {
   });
 });
 
+describe("a place in a step", () => {
+  const box = (top: number, h: number) => ({ top, bottom: top + h });
+  it("puts a step that was where a link lands where a link would land it", () => {
+    expect(readPlace(box(300, 400), 300, 480)).toBe(0);
+    expect(topFor(0, 900, 16, 170)).toBe(16);
+  });
+  it("keeps the share of a long step that has gone by", () => {
+    const at = readPlace(box(100, 800), 300, 480);
+    expect(at).toBe(-0.25);
+    expect(topFor(at, 400, 16, 170)).toBe(-84);
+  });
+  it("never lands in the step before or the next one", () => {
+    for (const top of [479, 400, 300, 100, -200, -318]) for (const h of [180, 300, 2000]) {
+      const at = topFor(readPlace(box(top, 800), 300, 480), h, 16, 170);
+      expect(at).toBeLessThan(170);
+      expect(at + h).toBeGreaterThan(170);
+    }
+  });
+});
+
 describe("startScrolly", () => {
   let y = 0, frames: FrameRequestCallback[] = [], seen: (on: boolean) => void = () => {}, n = 0;
-  const TOPS = [0, 700, 1400];
+  const EVEN = [0, 700, 1400];
+  let TOPS = EVEN, TALL = 700;
   const flush = () => { const f = frames; frames = []; f.forEach((cb) => cb(0)); };
-  const scrollTo = (to: number) => { y = to; window.dispatchEvent(new Event("scroll")); flush(); };
+  const scrollTo = (to: number, now = true) => { y = to; vi.stubGlobal("scrollY", y); window.dispatchEvent(new Event("scroll")); if (now) flush(); };
+  /** The window changes shape, and with it every step's height. The browser leaves the page scrolled as many px as before. */
+  const turn = (w: number, h: number, tall: number) => { TALL = tall; TOPS = [0, tall, 2 * tall]; vi.stubGlobal("innerWidth", w); vi.stubGlobal("innerHeight", h); window.dispatchEvent(new Event("resize")); flush(); flush(); };
   let stops: Array<() => void> = [];
 
   const page = (attrs = "") => {
@@ -34,7 +59,7 @@ describe("startScrolly", () => {
     document.body.innerHTML = `<section data-scrolly data-bind="${bind}" ${attrs}><nav>${["a", "b", "c"].map((id) => `<a href="#${id}" data-scrolly-link="${id}">${id}</a>`).join("")}</nav>${["a", "b", "c"].map((id) => `<div id="${id}" data-scrolly-step tabindex="0"></div>`).join("")}</section>`;
     const root = document.querySelector<HTMLElement>("[data-scrolly]")!;
     root.querySelectorAll<HTMLElement>("[data-scrolly-step]").forEach((s, i) => {
-      s.getBoundingClientRect = () => ({ top: TOPS[i]! - y, bottom: TOPS[i]! + 700 - y }) as DOMRect;
+      s.getBoundingClientRect = () => ({ top: TOPS[i]! - y, bottom: TOPS[i]! + TALL - y }) as DOMRect;
       s.scrollIntoView = vi.fn(() => scrollTo(TOPS[i]!));
     });
     stops.push(startScrolly(root));
@@ -44,7 +69,11 @@ describe("startScrolly", () => {
   };
 
   beforeEach(() => {
-    y = 0; frames = []; stops = [];
+    y = 0; frames = []; stops = []; TOPS = EVEN; TALL = 700;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.stubGlobal("scrollY", 0);
+    vi.stubGlobal("innerWidth", 400);
+    vi.stubGlobal("scrollBy", ({ top }: { top: number }) => scrollTo(y + top, false));
     vi.stubGlobal("innerHeight", 1000); // the line falls at 600
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
     vi.stubGlobal("cancelAnimationFrame", () => { frames = []; });
@@ -53,7 +82,7 @@ describe("startScrolly", () => {
       observe() {} disconnect() {}
     });
   });
-  afterEach(() => { stops.forEach((s) => s()); vi.unstubAllGlobals(); });
+  afterEach(() => { stops.forEach((s) => s()); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
   it("starts on the first step and writes it to the root and to shared state", () => {
     const { root, bind } = page();
@@ -122,6 +151,51 @@ describe("startScrolly", () => {
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(root.dataset.keys).toBeUndefined();
   });
+  it("keeps the reader in the same step and place when the window turns, and back again", () => {
+    const { root, bind } = page();
+    scrollTo(600); // the heading of b is 100 down
+    expect(root.dataset.step).toBe("1");
+    turn(800, 400, 300); // 600 would now be c
+    expect(root.dataset.step).toBe("1");
+    expect(getShared(`${bind}.step`)).toBe(1);
+    expect(y).toBe(260);
+    turn(400, 1000, 700);
+    expect(y).toBe(600);
+  });
+  it("puts them back again when the browser moves the page while it settles, but not after they touch it", () => {
+    const { root } = page();
+    scrollTo(600);
+    turn(800, 400, 300);
+    scrollTo(20); flush();
+    expect(y).toBe(260);
+    window.dispatchEvent(new Event("touchstart"));
+    scrollTo(20); flush();
+    expect(y).toBe(20);
+    expect(root.dataset.step).toBe("0");
+  });
+  it("lets go by itself once the window has settled", () => {
+    page();
+    scrollTo(600);
+    turn(800, 400, 300);
+    vi.advanceTimersByTime(600);
+    scrollTo(20); flush();
+    expect(y).toBe(20);
+  });
+  it("leaves the page alone when only an address bar slides away", () => {
+    page();
+    scrollTo(600);
+    turn(400, 1100, 700);
+    expect(y).toBe(600);
+    TOPS = [0, 710, 1420]; // whatever else moved
+    window.dispatchEvent(new Event("resize")); flush();
+    expect(y).toBe(600);
+  });
+  it("does nothing for someone who isn't in it", () => {
+    page();
+    scrollTo(3000);
+    turn(800, 400, 300);
+    expect(y).toBe(3000);
+  });
   it("starts each scrolly once and lets go when stopped", () => {
     const { root, bind } = page();
     const again = startScrolly(root);
@@ -131,5 +205,27 @@ describe("startScrolly", () => {
     expect(root.dataset.live).toBeUndefined();
     scrollTo(150);
     expect(getShared(`${bind}.step`)).toBe(0);
+  });
+});
+
+describe("the story's coins", () => {
+  // phones upright and sideways, open folds, tablets, desktops: the box the coins get, after the text and the headings
+  const BOXES = [[320, 240], [328, 300], [372, 330], [294, 160], [418, 200], [370, 290], [520, 300], [500, 510], [667, 380], [700, 540], [640, 1100], [860, 660], [900, 250], [120, 60], [40, 400]] as const;
+  it.each(BOXES)("are all inside a box of %i by %i, and none lies on a name", (w, h) => {
+    for (const step of coinSteps) {
+      const { spots, tags } = plan(step, w, h, rowSet(coinSteps, step, w, h));
+      expect(spots.filter(Boolean)).toHaveLength(100);
+      for (const [x, y, r] of spots) { expect(x - r).toBeGreaterThanOrEqual(-0.01); expect(y - r).toBeGreaterThanOrEqual(-0.01); expect(x + r).toBeLessThanOrEqual(w + 0.01); expect(y + r).toBeLessThanOrEqual(h + 0.01); }
+      for (const t of tags) {
+        if (!t.group.label || t.as !== "row") continue;
+        expect(t.y).toBeGreaterThanOrEqual(-0.01); expect(t.y + t.h).toBeLessThanOrEqual(h + 0.01);
+        for (const [x, y, r] of spots) expect(x + r > t.x + 0.01 && x - r < t.x + t.w - 0.01 && y + r > t.y + 0.01 && y - r < t.y + t.h - 0.01).toBe(false);
+      }
+    }
+  });
+  it("stand in columns only where the box is wide and low", () => {
+    const rows = coinSteps[3]!;
+    expect(rowSet(coinSteps, rows, 418, 200).cols).toBeGreaterThan(1);
+    for (const [w, h] of [[328, 300], [500, 510], [860, 660]] as const) expect(rowSet(coinSteps, rows, w, h)).toMatchObject({ cols: 1, amount: "beside" });
   });
 });

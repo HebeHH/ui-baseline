@@ -45,20 +45,22 @@ export function useAnchored(open, control, drop) {
         let side;
         const place = (choose) => {
             const width = document.documentElement.clientWidth, height = window.innerHeight;
-            // an iPhone's keyboard covers the page instead of shortening it; what is left to see is the visual viewport
-            const see = window.visualViewport, zoomed = !see || see.scale !== 1;
-            const from = zoomed ? 0 : Math.max(0, see.offsetTop), to = zoomed ? height : Math.min(height, see.offsetTop + see.height);
-            let r = box.getBoundingClientRect(), below = to - r.bottom, above = r.top - from;
+            const room = () => {
+                // an iPhone's keyboard covers the page instead of shortening it; what is left to see is the visual viewport
+                const see = window.visualViewport, zoomed = !see || see.scale !== 1, r = box.getBoundingClientRect();
+                const from = zoomed ? 0 : Math.max(0, see.offsetTop), to = zoomed ? height : Math.min(height, see.offsetTop + see.height);
+                return { r, below: Math.max(0, to - r.bottom), above: Math.max(0, r.top - from) };
+            };
+            let { r, below, above } = room();
             // the side is chosen when it opens and on resize, not while the list changes length
             if (!side || choose) {
                 el.style.removeProperty("--available-height"); // measured at the height it would like
                 const wants = el.offsetHeight;
-                // too little room either way, as with a keyboard open: move the control to the top and use all that is under it
+                // too little room either way, as with a keyboard open: move the control to the top and use all that is under it.
+                // That scroll can also slide the visible part down the page, so all of it is measured again
                 if (Math.max(above, below) < Math.min(wants, ROOM) && finger()) {
                     box.scrollIntoView?.({ block: "start", behavior: "instant" });
-                    r = box.getBoundingClientRect();
-                    below = to - r.bottom;
-                    above = r.top - from;
+                    ({ r, below, above } = room());
                 }
                 side = below < wants && above > below ? "top" : "bottom";
             }
@@ -142,7 +144,7 @@ export function Combobox(props) {
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const root = useRef(null), drop = useRef(null), list = useRef(null), input = useRef(null);
-    const moved = usePointerMoved();
+    const moved = usePointerMoved(), touched = useRef(false); // the click on its way is a finger's
     const chosen = options.find((o) => o.value === value);
     const typed = query ?? "";
     const found = useMemo(() => search(options, typed), [options, typed]);
@@ -163,10 +165,13 @@ export function Combobox(props) {
         showRow(active); }, [active, shown]);
     const start = () => { setActive(Math.max(0, query === null ? rows.findIndex((o) => o.value === value) : 0)); setOpen(true); };
     const close = () => { setOpen(false); setQuery(null); };
-    const pick = (o) => {
+    /** `done`: picked by a finger, whose keyboard would stay up over what it went to. */
+    const pick = (o, done = false) => {
         if (!o || o.disabled)
             return;
         close();
+        if (done)
+            input.current?.blur();
         set(o.value);
         onSelect?.(o);
         if (href)
@@ -184,7 +189,7 @@ export function Combobox(props) {
         }
         else if (e.key === "Enter" && shown) {
             e.preventDefault();
-            pick(rows[active]);
+            pick(rows[active], finger());
         }
         else if (e.key === "Escape" && (shown || query)) {
             e.preventDefault();
@@ -195,7 +200,8 @@ export function Combobox(props) {
     return c.frame(_jsxs("div", { ...c.root("ub-cb"), ref: root, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
             close(); }, children: [_jsxs("span", { className: "ub-search", children: [_jsx(Icon, { name: "search" }), _jsx("input", { ref: input, id: c.id, ...c.aria, className: "ub-input", type: "search", role: "combobox", autoComplete: "off", spellCheck: false, disabled: disabled, "aria-expanded": shown, "aria-controls": `${uid}-list`, "aria-autocomplete": "list", "aria-activedescendant": shown && rows[active] ? `${uid}-${active}` : undefined, placeholder: placeholder ?? (jump ? `${label}…` : "Type to find…"), value: query ?? (jump ? "" : chosen?.label ?? ""), onChange: (e) => { setQuery(e.target.value); setActive(0); setOpen(true); }, onClick: () => { if (!shown && !jump)
                             start(); }, onFocus: (e) => { if (!jump && chosen)
-                            e.target.select(); }, onKeyDown: onKeyDown }), !jump && chosen && query === null && !disabled ? _jsx("button", { type: "button", className: "ub-clear", "aria-label": `Clear ${chosen.label}`, onClick: () => { set(""); input.current?.focus(); }, children: _jsx(Icon, { name: "close" }) })
-                        : shortcut && !typed ? _jsx("kbd", { className: "ub-kbd", "aria-hidden": "true", children: shortcut }) : null] }), name && _jsx("input", { type: "hidden", name: name, value: value }), shown && (_jsxs("div", { ref: drop, className: "ub-drop", "data-anchored": "", popover: "manual", onMouseDown: (e) => e.preventDefault(), children: [_jsxs("div", { ref: list, className: "ub-listbox ub-scroll-cue", id: `${uid}-list`, role: "listbox", "aria-label": label, children: [rows.map((o, i) => (_jsxs("div", { id: `${uid}-${i}`, "data-i": i, role: "option", className: "ub-option", "aria-selected": jump ? i === active : o.value === value, "data-active": i === active ? "" : undefined, "aria-disabled": o.disabled || undefined, onMouseMove: (e) => { if (moved(e) && i !== active)
-                                    setActive(i); }, onClick: () => pick(o), children: [_jsxs("span", { className: "ub-option-text", children: [_jsx("span", { children: _jsx(Marked, { text: o.label, query: typed }) }), o.description && _jsx("span", { className: "ub-option-desc", children: o.description })] }), o.hint && _jsx("span", { className: "ub-option-hint", children: o.hint }), !jump && _jsx(Icon, { name: "check", className: "ub-option-tick" })] }, o.value))), !rows.length && _jsxs("div", { className: "ub-listbox-empty", children: ["Nothing matches \u201C", typed, "\u201D"] })] }), rows.length > 0 && _jsxs("div", { className: "ub-drop-foot", children: [_jsx("span", { children: found.length > limit ? `First ${limit} of ${found.length}. Keep typing to narrow it.` : `${found.length} ${found.length === 1 ? "match" : "matches"}` }), _jsxs("span", { children: [_jsx("kbd", { className: "ub-kbd", children: "Enter" }), " to ", jump ? "go" : "choose"] })] })] })), _jsx("span", { className: "ub-sr-only", "aria-live": "polite", children: shown && typed ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "" })] }));
+                            e.target.select(); }, onKeyDown: onKeyDown }), typed && !disabled ? _jsx("button", { type: "button", className: "ub-clear", "aria-label": "Clear what you typed", onMouseDown: (e) => e.preventDefault(), onClick: () => { setQuery(""); setActive(0); input.current?.focus(); }, children: _jsx(Icon, { name: "close" }) })
+                        : !jump && chosen && query === null && !disabled ? _jsx("button", { type: "button", className: "ub-clear", "aria-label": `Clear ${chosen.label}`, onClick: () => { set(""); input.current?.focus(); }, children: _jsx(Icon, { name: "close" }) })
+                            : shortcut && !typed ? _jsx("kbd", { className: "ub-kbd", "aria-hidden": "true", children: shortcut }) : null] }), name && _jsx("input", { type: "hidden", name: name, value: value }), shown && (_jsxs("div", { ref: drop, className: "ub-drop", "data-anchored": "", popover: "manual", onPointerDown: (e) => { touched.current = e.pointerType === "touch"; }, onMouseDown: (e) => e.preventDefault(), children: [_jsxs("div", { ref: list, className: "ub-listbox ub-scroll-cue", id: `${uid}-list`, role: "listbox", "aria-label": label, children: [rows.map((o, i) => (_jsxs("div", { id: `${uid}-${i}`, "data-i": i, role: "option", className: "ub-option", "aria-selected": jump ? i === active : o.value === value, "data-active": i === active ? "" : undefined, "aria-disabled": o.disabled || undefined, onMouseMove: (e) => { if (moved(e) && i !== active)
+                                    setActive(i); }, onClick: () => pick(o, touched.current || finger()), children: [_jsxs("span", { className: "ub-option-text", children: [_jsx("span", { children: _jsx(Marked, { text: o.label, query: typed }) }), o.description && _jsx("span", { className: "ub-option-desc", children: o.description })] }), o.hint && _jsx("span", { className: "ub-option-hint", children: o.hint }), !jump && _jsx(Icon, { name: "check", className: "ub-option-tick" })] }, o.value))), !rows.length && _jsxs("div", { className: "ub-listbox-empty", children: ["Nothing matches \u201C", typed, "\u201D"] })] }), rows.length > 0 && _jsxs("div", { className: "ub-drop-foot", children: [_jsx("span", { children: found.length > limit ? `First ${limit} of ${found.length}. Keep typing to narrow it.` : `${found.length} ${found.length === 1 ? "match" : "matches"}` }), _jsxs("span", { children: [_jsx("kbd", { className: "ub-kbd", children: "Enter" }), " to ", jump ? "go" : "choose"] })] })] })), _jsx("span", { className: "ub-sr-only", "aria-live": "polite", children: shown && typed ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "" })] }));
 }

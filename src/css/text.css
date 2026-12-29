@@ -57,7 +57,9 @@
 .ub-section-label :is(h1, h2, h3, h4, h5, h6, p) { font: inherit; }
 /* data-weight="light": a quiet hairline label inside a panel */
 .ub-section-label[data-weight="light"] { border-bottom: var(--border-width-hair) solid var(--color-rule); padding-bottom: var(--space-1); margin-bottom: var(--space-1-5); }
-.ub-section-label > span, .ub-section-label-note { flex: none; max-width: 60%; font: var(--font-weight-regular) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); text-align: right; }
+/* a long note goes under the title instead of squeezing it */
+.ub-section-label:has(> .ub-section-label-note) { flex-wrap: wrap; row-gap: 0; }
+.ub-section-label > span, .ub-section-label-note { flex: 0 1 auto; font: var(--font-weight-regular) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-section-label > a, .ub-section-label > .ub-btn, .ub-section-label-link { flex: none; font: var(--font-weight-medium) var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-link); text-underline-offset: 0.18em; }
 
 /* breaks between sections */

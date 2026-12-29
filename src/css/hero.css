@@ -27,4 +27,13 @@
   .ub-hero[data-print] .ub-hero-copy { margin-bottom: var(--space-3); }
   .ub-hero[data-print] .ub-hero-print { min-height: calc(var(--space-16) * 2.5); }
 }
+/* a phone held sideways: a band of the screen, not all of it, so what the page is about shows under it. A print goes back beside the words */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-hero[data-print] .ub-hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-6); }
+  .ub-hero .ub-hero-copy, .ub-hero[data-print] .ub-hero-copy { row-gap: var(--space-2); margin-block: var(--space-3); }
+  .ub-hero[data-print] .ub-hero-print { min-height: calc(var(--space-16) * 2); }
+  .ub-hero .ub-heading[data-size] { font-size: var(--text-lg); }
+  .ub-hero .ub-dek { font-size: var(--text-sm); }
+  .ub-hero-more { gap: var(--space-2); }
+}
 }

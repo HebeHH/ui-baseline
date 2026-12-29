@@ -37,11 +37,17 @@
   .ub-main-nav:popover-open { display: grid; align-content: start; gap: 0; position: fixed; inset: 0 0 auto 0; width: 100%; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--layout-gutter) var(--space-4); background: var(--color-masthead); color: var(--color-ink); border-bottom: var(--border-width-section) solid var(--color-rule-strong); }
   .ub-main-nav::backdrop { background: var(--color-scrim); }
   .ub-nav-head { position: sticky; top: 0; z-index: 1; background: var(--color-masthead); display: flex; align-items: center; justify-content: space-between; min-height: var(--size-control-lg); font: var(--font-weight-display) var(--text-md) / var(--leading-none) var(--font-display); }
-  .ub-main-nav > ul { display: grid; gap: 0; border-top: var(--border-width-hair) solid var(--color-rule); }
-  .ub-main-nav a { flex: 1; min-height: var(--size-control-lg); font-size: var(--text-base); border: 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
-  .ub-main-nav a[aria-current] { border-bottom-color: var(--color-rule); padding-left: var(--space-3); box-shadow: inset var(--border-width-current) 0 0 var(--color-masthead-current); }
-  .ub-main-nav > form { width: 100%; margin: var(--space-3) 0 0; }
-  .ub-main-nav .ub-input { min-height: var(--size-control-lg); }
+  .ub-main-nav:popover-open > ul { display: grid; gap: 0; border-top: var(--border-width-hair) solid var(--color-rule); }
+  .ub-main-nav:popover-open a { flex: 1; min-height: var(--size-control-lg); font-size: var(--text-base); border: 0; border-bottom: var(--border-width-hair) solid var(--color-rule); }
+  .ub-main-nav:popover-open a[aria-current] { border-bottom-color: var(--color-rule); padding-left: var(--space-3); box-shadow: inset var(--border-width-current) 0 0 var(--color-masthead-current); }
+  .ub-main-nav:popover-open > form { width: 100%; margin: var(--space-3) 0 0; }
+  .ub-main-nav:popover-open .ub-input { min-height: var(--size-control-lg); }
+}
+/* a few short names (data-few, worked out by Masthead.astro) fit in the row from 640px up: an open fold or a tablet needs no Menu */
+@media (max-width: 980px) and (not (max-width: 640px)) {
+  .ub-masthead[data-few] .ub-nav-open { display: none; }
+  .ub-masthead[data-few] .ub-main-nav:not(:popover-open) { display: flex; }
+  .ub-masthead[data-few] .ub-masthead-row { flex-wrap: nowrap; }
 }
 
 /* a page title in the bar, for tools and standalone figures */
@@ -57,6 +63,12 @@
 .ub-escape-trail > a { display: inline-block; flex: none; max-width: 50%; padding-block: var(--space-1); color: inherit; text-underline-offset: 0.25em; }
 .ub-escape-tools { display: flex; flex: none; align-items: center; gap: var(--space-1); margin-left: auto; }
 @media (max-width: 640px) { .ub-escape-trail > a + span { display: none; } }
+/* a phone held sideways has little height to give away */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-masthead-row, .ub-masthead[data-variant="compact"] .ub-masthead-row, .ub-masthead-row > .ub-brand { min-height: var(--size-control-sm); }
+  .ub-masthead-tools > .ub-btn, .ub-masthead-tools .ub-theme .ub-btn { min-height: var(--size-control-sm); }
+  :root:has(.ub-masthead[data-sticky]), :root:has(.ub-masthead[data-sticky][data-variant="compact"]) { --sticky-top: var(--size-control-sm); }
+}
 
 /* ---------- ribbon: the edition strip under the masthead (scope, totals, basis) ---------- */
 .ub-ribbon { border-bottom: var(--border-width-section) solid var(--color-rule-strong); font: var(--text-xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }

@@ -1,12 +1,12 @@
 ---
 // One strip of numbers. The first is the one that matters: it is bigger and takes the look's colour. Four to
-// seven work; put them in the order a reader needs them.
+// seven work; put them in the order a reader needs them. On a phone the strip is one row that slides sideways.
 import "ui-baseline/css/surface.css";
 import "ui-baseline/css/layout.css";
 import type { Figure } from "./site";
 interface Props { figures: Figure[]; label?: string }
 const { figures, label = "Key figures" } = Astro.props;
-// Which row each figure falls in is worked out here, for three widths, so none is ever left alone in the last one.
+// Which row each figure falls in is worked out here, for two widths, so none is ever left alone in the last one.
 const n = figures.length;
 /** One row while there are at most this many, else two of about the same length. The first figure is twice as wide. */
 const rows = (most: number): number[] => {
@@ -14,8 +14,6 @@ const rows = (most: number): number[] => {
   return figures.map((_, i) => (i < top ? (i ? 1 : 2) / (top + 1) : 1 / (n - top)));
 };
 const wide = rows(7), mid = rows(4);
-/** The first across, then pairs, and three at the end when they don't pair up. */
-const narrow = figures.map((_, i) => (i === 0 || n === 2 ? 1 : n % 2 === 0 && i >= n - 3 ? 1 / 3 : 1 / 2));
-const part = (i: number) => `--wide:${wide[i]!.toFixed(4)};--mid:${mid[i]!.toFixed(4)};--narrow:${narrow[i]!.toFixed(4)}`;
+const part = (i: number) => `--wide:${wide[i]!.toFixed(4)};--mid:${mid[i]!.toFixed(4)}`;
 ---
 <div class="ub-key-figures-box"><dl class="ub-key-figures ub-on-feature" aria-label={label}>{figures.map((f, i) => <div style={part(i)}><dt>{f.label}{f.note && <small>{f.note}</small>}</dt><dd>{f.value}</dd></div>)}</dl></div>

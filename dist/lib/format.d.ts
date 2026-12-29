@@ -16,7 +16,7 @@ export interface MoneyOptions {
 }
 /** S$22.5bn, S$480m, S$9.5m, S$750k: two or three significant figures. */
 export declare function money(value: number | null | undefined, opts?: MoneyOptions): string;
-/** 16%, 9.4%, <0.1%, or – when the whole is 0. */
+/** 16%, 9.4%, <0.1%, 0%, or – when the whole is 0. */
 export declare function share(part: number, whole: number): string;
 /** "1 programme", "12 programmes". */
 export declare const count: (n: number, noun: string, plural?: string) => string;

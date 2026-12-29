@@ -1,9 +1,10 @@
 ---
 // The steps as a thin segmented bar over the graphic: where you are, and a link to each. Arrow keys walk through it.
+// Where they don't all fit (a phone, or a column beside text) only the current step is named.
 //   <ScrollyProgress slot="progress" steps={[{ id: "total", label: "The whole" }, …]} />
 interface Props { steps: Array<{ id: string; label: string }>; label?: string }
 const { steps, label = "Steps in this story" } = Astro.props;
 ---
 <nav class="ub-scrolly-progress" aria-label={label}>
-  <ol>{steps.map((s, i) => <li><a href={`#${s.id}`} data-scrolly-link={s.id} title={s.label} aria-current={i === 0 ? "step" : undefined}>{s.label}</a></li>)}</ol>
+  <ol>{steps.map((s, i) => <li><a href={`#${s.id}`} data-scrolly-link={s.id} title={s.label} aria-current={i === 0 ? "step" : undefined}><span>{s.label}</span></a></li>)}</ol>
 </nav>

@@ -3,6 +3,7 @@
 import "ui-baseline/css/legend.css";
 import "ui-baseline/css/card.css";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { textWidth } from "ui-baseline/charts/geometry";
 import { fill } from "ui-baseline/lib/chart-theme";
 import { useShared } from "ui-baseline/state";
 
@@ -11,7 +12,7 @@ export interface CoinStep {
   /**
    * block     all of them in a square
    * bands     the same square, with each group named beside its rows
-   * rows      a line of coins per group
+   * rows      a line of coins per group, in two or three columns where the box is wide and low
    * clusters  a pile of coins per group, three across
    */
   as: "block" | "bands" | "rows" | "clusters";
@@ -32,7 +33,7 @@ export interface CoinStep {
 export interface CoinFieldProps { steps: CoinStep[]; /** The Scrolly's bind. */ bind: string }
 
 type Spot = [x: number, y: number, r: number];
-interface Tag { group: CoinGroup; x: number; y: number; w: number; h: number; as: "row" | "pile" | "rest" }
+interface Tag { group: CoinGroup; x: number; y: number; w: number; h: number; as: "row" | "pile" | "rest"; /** The amount under the name (true), or left out (null). */ stacked?: boolean | null }
 export interface Plan { spots: Spot[]; tags: Tag[] }
 const SERVER = { w: 860, h: 660 };
 const BIGGEST = 64; // past this a coin stops looking like one of a hundred
@@ -40,53 +41,79 @@ const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i)
 /** The option with the biggest coin. */
 const best = (options: number[], size: (n: number) => number) => options.reduce((a, b) => (size(b) > size(a) + 0.01 ? b : a));
 
-/** Everything about rows of coins `d` wide, or null when they don't fit the box. */
-function rowsOf(step: CoinStep, w: number, h: number, d: number) {
-  const narrow = w < 560, name = narrow ? Math.round(w * 0.46) : Math.min(300, Math.round(w * 0.38)), gap = narrow ? 8 : 16, n = step.groups.length;
-  const across = Math.floor((w - name - gap) / d), most = Math.max(...step.groups.map((g) => g.coins.length));
+/** How the rows of a step are drawn. */
+export interface RowSet { /** Across a coin. */ d: number; cols: number; /** The amount: beside the name, under it, or nowhere. */ amount: "beside" | "under" | "none" }
+const shortName = (g: CoinGroup) => g.short ?? g.label;
+
+/** Everything about a step's rows drawn as `set` says, or null when they don't fit the box. */
+function rowsOf(step: CoinStep, w: number, h: number, { d, cols, amount }: RowSet) {
+  const narrow = w < 560, n = Math.ceil(step.groups.length / cols), between = cols > 1 ? 14 : 0, wide = (w - between * (cols - 1)) / cols;
+  const size = narrow ? 12 : 13; // --text-xs and --text-sm
+  const names = Math.max(...step.groups.map((g) => textWidth(shortName(g), { size, bold: true }))), amounts = Math.max(...step.groups.map((g) => textWidth(g.value, { size, face: "data" })));
+  // one column has room to spare; in two or three the names take what they need, so the coins get the rest
+  const name = Math.ceil(cols === 1 ? (narrow ? w * 0.46 : Math.min(300, w * 0.38)) : amount === "none" ? names : amount === "under" ? Math.max(names, amounts) : names + 12 + amounts);
+  const gap = narrow || cols > 1 ? 8 : 16, across = Math.floor((wide - name - gap) / d), most = Math.max(...step.groups.map((g) => g.coins.length));
   if (across < 1) return null;
-  const lines = Math.ceil(most / across), text = narrow ? 14 : 20;
-  const rest = step.rest ? { across: Math.floor(w / d), title: narrow ? 22 : 30, gap: narrow ? 6 : 16, high: Math.ceil(step.rest.coins.length / Math.floor(w / d)) * d } : null;
+  const lines = Math.ceil(most / across), text = amount === "under" ? size * 2.2 : narrow ? 14 : 20;
+  const over = Math.floor(w / d), title = narrow ? 22 : 30;
+  const rest = step.rest ? { across: over, title, gap: narrow ? 6 : 16, high: Math.ceil(step.rest.coins.length / over) * d } : null;
   const under = rest ? rest.title + rest.gap + rest.high : 0, least = Math.max(text, lines * d * 1.12);
   if (n * least + under > h) return null;
   // rows open up when there is room, but not so far that they stop reading as a list. Above a rest block, which stands
   // at the bottom, they share all the space there is
-  return { name, gap, lines, rest, row: rest && h < Infinity ? (h - under) / n : Math.min((h - under) / n, lines * d * 1.12 + (narrow ? 10 : 28)) };
+  return { n, name, gap, wide, between, lines, rest, row: rest ? (h - under) / n : Math.min(h / n, lines * d * 1.12 + (narrow ? 10 : 28)) };
 }
+const PLAIN: Omit<RowSet, "d"> = { cols: 1, amount: "beside" };
+const WAYS: Omit<RowSet, "d">[] = [{ cols: 2, amount: "beside" }, { cols: 2, amount: "under" }, { cols: 3, amount: "under" }, { cols: 2, amount: "none" }, { cols: 3, amount: "none" }];
+/** Smaller than this, coins in a row can't be told apart at a glance. */
+const LEAST = 9;
 /**
- * How big the coins of a step made of rows are: the biggest that fits every such step, so S$1 doesn't change size
- * from one to the next. The steps that look inside one group and leave the rest under it have fewer rows, and one
- * bigger size of their own.
+ * The biggest coin that fits every step made of rows. The steps that look inside one group and leave the rest under it
+ * have fewer rows, and one bigger size of their own. A low, wide box (a phone held sideways) can't take that many rows
+ * under each other. There each step is drawn for itself, in columns if it needs them: the first way that gives coins
+ * worth looking at, or else the biggest.
  */
-export function rowCoin(steps: readonly CoinStep[], step: CoinStep, w: number, h: number): number {
-  const all = steps.filter((s) => !s.rest === !step.rest && (s.as === "rows" || (s.as === "bands" && w < 560)));
-  for (let d = BIGGEST; d > 4; d--) if (all.every((s) => rowsOf(s, w, h, d))) return d;
-  return 4;
+export function rowSet(steps: readonly CoinStep[], step: CoinStep, w: number, h: number): RowSet {
+  const biggest = (some: readonly CoinStep[], way: Omit<RowSet, "d">): RowSet => { let d = BIGGEST; while (d > 0 && !some.every((s) => rowsOf(s, w, h, { ...way, d }))) d--; return { ...way, d }; };
+  const one = biggest(steps.filter((s) => !s.rest === !step.rest && (s.as === "rows" || (s.as === "bands" && w < 560))), PLAIN);
+  if (one.d >= LEAST || w < h * 1.3) return one;
+  const ways = [PLAIN, ...WAYS].map((way) => biggest([step], way));
+  return ways.find((o) => o.d >= LEAST) ?? ways.reduce((a, b) => (b.d > a.d ? b : a));
+}
+
+/** A box too small for any names: only the coins, group after group, filling it. Nothing is ever drawn outside. */
+function pour(step: CoinStep, w: number, h: number): Plan {
+  const across = best(range(1, 100), (n) => Math.min(w / n, h / Math.ceil(100 / n))), d = Math.min(w / across, h / Math.ceil(100 / across)), spots: Spot[] = [];
+  [...step.groups, ...(step.rest ? [step.rest] : [])].flatMap((g) => g.coins).forEach((c, i) => { spots[c] = [(i % across + 0.5) * d, (Math.floor(i / across) + 0.5) * d, d * 0.46]; });
+  return { spots, tags: [] };
 }
 
 /** Where every coin and label goes in a box this big. Pure, so it can be tested and drawn without a browser. */
-export function plan(step: CoinStep, w: number, h: number, coin = rowCoin([step], step, w, h)): Plan {
+export function plan(step: CoinStep, w: number, h: number, set = rowSet([step], step, w, h)): Plan {
   const spots: Spot[] = [], tags: Tag[] = [], narrow = w < 560;
   const put = (coin: number, x: number, y: number, d: number) => { spots[coin] = [x, y, d * 0.46]; };
 
   const as = step.as === "bands" && narrow ? "rows" : step.as; // no room for names beside the square
   if (as === "block" || as === "bands") {
-    const d = Math.min(h, as === "bands" ? w - 210 : w) / 10, left = narrow ? (w - d * 10) / 2 : 0;
+    // ten to a row, or twenty where the box is that much wider than it is high
+    const per = as === "block" && w >= h * 2.5 ? 20 : 10, d = Math.min(h / (100 / per), (as === "bands" ? w - 210 : w) / per), left = narrow ? (w - d * per) / 2 : 0;
     let n = 0;
     for (const group of step.groups) {
       const middle = (n + group.coins.length / 2) / 10;
-      for (const c of group.coins) { put(c, left + (n % 10 + 0.5) * d, (Math.floor(n / 10) + 0.5) * d, d); n++; }
+      for (const c of group.coins) { put(c, left + (n % per + 0.5) * d, (Math.floor(n / per) + 0.5) * d, d); n++; }
       if (as === "bands") tags.push({ group, x: d * 10 + 20, y: middle * d - 20, w: w - d * 10 - 20, h: 40, as: "pile" });
     }
   } else if (as === "rows") {
-    const d = coin, fit = rowsOf(step, w, h, d) ?? rowsOf(step, w, Infinity, d)!, { name, gap, lines, rest } = fit, row = Math.min(fit.row, h);
+    const { d } = set, fit = rowsOf(step, w, h, set);
+    if (!fit) return pour(step, w, h);
+    const { n, name, gap, wide, between, lines, rest, row } = fit;
     step.groups.forEach((group, i) => {
-      const y = (i + 0.5) * row;
-      group.coins.forEach((c, j) => put(c, name + gap + (Math.floor(j / lines) + 0.5) * d, y + (j % lines - (lines - 1) / 2) * d, d));
-      tags.push({ group, x: 0, y: y - row / 2, w: name, h: row, as: "row" });
+      const x = Math.floor(i / n) * (wide + between), y = (i % n + 0.5) * row;
+      group.coins.forEach((c, j) => put(c, x + name + gap + (Math.floor(j / lines) + 0.5) * d, y + (j % lines - (lines - 1) / 2) * d, d));
+      tags.push({ group, x, y: y - row / 2, w: name, h: row, as: "row", stacked: set.amount === "under" ? true : set.amount === "none" ? null : undefined });
     });
     if (step.rest && rest) {
-      const top = Math.max(step.groups.length * row + rest.gap, h - rest.title - rest.high);
+      const top = Math.max(n * row + rest.gap, h - rest.title - rest.high);
       tags.push({ group: step.rest, x: 0, y: top, w, h: rest.title, as: "rest" });
       step.rest.coins.forEach((c, i) => put(c, (i % rest.across + 0.5) * d, top + rest.title + (Math.floor(i / rest.across) + 0.5) * d, d));
     }
@@ -95,7 +122,8 @@ export function plan(step: CoinStep, w: number, h: number, coin = rowCoin([step]
     const shelves = range(0, Math.ceil(step.groups.length / across) - 1).map((i) => step.groups.slice(i * across, (i + 1) * across));
     const tall = (cols: number) => shelves.map((s) => Math.ceil(Math.max(...s.map((g) => g.coins.length)) / cols));
     const size = (cols: number) => Math.min((cell - gap) / cols, (h - shelves.length * title - (shelves.length - 1) * gap) / tall(cols).reduce((a, b) => a + b, 0), BIGGEST);
-    const cols = best(range(3, 14), size), d = size(cols), deep = tall(cols);
+    const cols = best(range(3, 20), size), d = size(cols), deep = tall(cols);
+    if (d < 2) return pour(step, w, h);
     let y = 0;
     shelves.forEach((shelf, s) => {
       shelf.forEach((group, i) => {
@@ -133,8 +161,8 @@ export function CoinField({ steps, bind }: CoinFieldProps) {
   }, []);
 
   const { w, h } = size ?? SERVER, narrow = w < 560;
-  const coin = useMemo(() => rowCoin(steps, step, w, h), [steps, step, w, h]);
-  const { spots, tags } = plan(step, w, h, coin);
+  const rows = useMemo(() => rowSet(steps, step, w, h), [steps, step, w, h]);
+  const { spots, tags } = plan(step, w, h, rows);
   const dim = (label: string) => (step.lit && !step.lit.includes(label) ? "" : undefined);
   const back = useMemo(() => new Set(step.groups.filter((g) => step.lit && !step.lit.includes(g.label)).flatMap((g) => g.coins)), [step]);
   const said = [...step.groups, ...(step.rest ? [step.rest] : [])].filter((g) => g.label).map((g) => `${g.label} ${g.value}`).join(", ");
@@ -146,7 +174,7 @@ export function CoinField({ steps, bind }: CoinFieldProps) {
           {spots.map(([x, y, r], i) => <circle key={i} r={1} data-quiet={step.slots[i]! < 0 ? "" : undefined} data-dim={back.has(i) ? "" : undefined} style={{ "--i": i, transform: `translate(${px(x)}px, ${px(y)}px) scale(${px(r)})`, fill: step.slots[i]! < 0 ? undefined : fill(step.slots[i]!) } as CSSProperties} />)}
         </svg>
         {/* text needs the real box: before the first measurement only the first step, which has none, is ever drawn */}
-        {size && <div key={at} className="story-coins-tags" aria-hidden="true">{tags.map((t) => t.group.label && <p key={t.group.label} data-as={t.as} data-dim={t.as === "rest" ? undefined : dim(t.group.label)} style={{ left: px(t.x), top: px(t.y), width: px(t.w), height: px(t.h) }}><b>{narrow ? t.group.short ?? t.group.label : t.group.label}</b><span>{t.group.value}</span></p>)}</div>}
+        {size && <div key={at} className="story-coins-tags" aria-hidden="true">{tags.map((t) => t.group.label && <p key={t.group.label} data-as={t.as} data-stacked={t.stacked ? "" : undefined} data-dim={t.as === "rest" ? undefined : dim(t.group.label)} style={{ left: px(t.x), top: px(t.y), width: px(t.w), height: px(t.h) }}><b>{narrow || rows.cols > 1 && t.as === "row" ? shortName(t.group) : t.group.label}</b>{t.stacked !== null && <span>{t.group.value}</span>}</p>)}</div>}
       </div>
       <div className="story-coins-foot">
         {step.note && <span>{step.note}</span>}

@@ -252,7 +252,9 @@ export function DataTable(props: DataTableProps) {
   const filterable = plain ? [] : columns.filter((c) => c.ask);
   const shape = useMemo(() => shapeOf(columns, rows), [columns, rows]);
   const step = (c: Ready, i: number) => ({ "data-num": c.type === "number" ? "" : undefined, "data-bar": c.bar && c.max > 0 ? "" : undefined, "data-narrow": shape.narrow[i] === "keep" ? undefined : shape.narrow[i] });
-  const folded = columns.filter((_, i) => shape.narrow[i] === "fold");
+  // a filter box that names one value says it for every row, so the line under each needn't
+  const said = (c: Ready) => c.by === "multiselect" && c.ask && !plain && picks(filters[c.key]).length === 1;
+  const folded = columns.filter((c, i) => shape.narrow[i] === "fold" && !said(c));
   const under = (row: Row) => foldLine(folded.map((c) => ({ label: c.label, isNumber: c.type === "number", text: blank(row[c.key]) ? "" : c.write(row[c.key]) }))) || undefined;
   const clearable = active.length > 0 && !plain;
   // room for the longest it can say, so a filter doesn't nudge the boxes beside it

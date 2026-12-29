@@ -23,7 +23,7 @@
 .ub-sankey-host[data-static] .ub-sankey { width: 100%; height: auto; }
 .ub-sankey-host[data-static] > .ub-sankey-steps { display: none; }
 @container (max-width: 640px) {
-  .ub-sankey-host[data-static] > .ub-sankey-steps { display: grid; }
+  .ub-sankey-host[data-static] > .ub-sankey-steps { display: flex; }
   .ub-sankey-host[data-static] > .ub-sankey-wide { display: none; }
 }
 .ub-sankey-host:has(> .ub-sankey-steps:only-child) { height: auto; min-height: 0; }
@@ -51,6 +51,19 @@
 .ub-sankey-more[data-side="right"] { right: 0; }
 .ub-sankey-wide:has(> .ub-sankey-more[data-side="left"]) .ub-sankey-head:first-child > * { margin-left: calc(var(--size-control-sm) + var(--space-2)); }
 .ub-sankey-wide:has(> .ub-sankey-more[data-side="right"]) .ub-sankey-head:last-child > * { margin-right: calc(var(--size-control-sm) + var(--space-2)); }
+
+/* a phone held sideways: a column's name and its total on one line; the name is what gives way */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-sankey-heads { height: calc(var(--space-6) + var(--space-1)); }
+  .ub-sankey-head { grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); align-items: baseline; gap: 0 var(--space-1-5); }
+  .ub-sankey-head::before { grid-column: 1 / -1; margin-bottom: var(--space-1); }
+  .ub-sankey-wide:has(> .ub-sankey-more[data-side="left"]) .ub-sankey-head:first-child > span { margin-left: 0; }
+  .ub-sankey-wide:has(> .ub-sankey-more[data-side="right"]) .ub-sankey-head:last-child > strong { margin-right: 0; }
+  /* as tall as the heads, and a finger may land a little outside */
+  .ub-sankey-wide { --size-control-sm: var(--space-6); }
+  .ub-sankey-more { top: var(--border-width-emphasis); }
+  .ub-sankey-more::after { content: ""; position: absolute; inset: calc(var(--space-1-5) * -1); }
+}
 
 /* ---------- flows ---------- */
 .ub-sankey-link { fill: color-mix(in srgb, var(--flow, var(--color-ink)) calc(var(--chart-flow-mix) * 0.72), transparent); cursor: pointer; transition: fill var(--duration-fast) var(--ease-out); }
@@ -113,20 +126,36 @@
 .ub-sankey[data-dragging], .ub-sankey[data-dragging] * { cursor: grabbing !important; }
 .ub-sankey-host[data-mode="zoom"] .ub-sankey-area { margin-bottom: calc(var(--space-6) + var(--space-3)); border-bottom: var(--border-width-hair) solid var(--color-rule); }
 @media (pointer: coarse) { .ub-sankey-host[data-mode="zoom"] .ub-sankey-area { margin-bottom: calc(var(--size-control-sm) + var(--space-3)); } }
+@media (max-height: 480px) and (orientation: landscape) { .ub-sankey-host[data-mode="zoom"] .ub-sankey-area { margin-bottom: calc(var(--space-8) + var(--space-2)); } }
 .ub-sankey-zoom { position: absolute; z-index: var(--z-sticky); right: 0; top: calc(100% + var(--space-1-5)); display: flex; align-items: center; background: var(--color-overlay); border: var(--border-width-control) solid var(--color-control-edge); border-radius: var(--radius-control); }
 .ub-sankey-zoom output { min-width: 5ch; text-align: center; font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
 
 /* ---------- narrow: one parent and its children ---------- */
-.ub-sankey-steps { display: grid; gap: var(--space-3); align-content: start; }
+.ub-sankey-steps { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.ub-sankey-steps > * { flex: none; }
+/* the picture's row takes the height that is left in the window (sankey.tsx measures it), and never less than the picture needs */
+.ub-sankey-steps > .ub-sankey-room { flex: 1 0 auto; position: relative; width: 100%; }
+.ub-sankey-room[data-live] > .ub-sankey { position: absolute; inset: 0 0 auto; }
 .ub-sankey-steps .ub-breadcrumb button { min-height: var(--space-6); }
 .ub-sankey-step-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2) var(--space-4); padding-top: var(--space-2); border-top: var(--border-width-emphasis) solid var(--color-rule-strong); }
 .ub-sankey-step-head > .ub-sankey-meters { grid-column: 1 / -1; }
-.ub-sankey-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ub-sankey-side > label { justify-content: center; text-align: center; }
+/* two equal halves, edge to edge. Named through its parent, so it wins over .ub-segmented whichever file comes last */
+.ub-sankey-steps > .ub-sankey-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.ub-sankey-steps > .ub-sankey-side > label { padding-inline: var(--space-1-5); text-align: center; white-space: normal; }
 .ub-sankey-steps .ub-sankey { width: 100%; height: auto; }
 .ub-sankey-steps .ub-sankey-label { pointer-events: none; }
+.ub-sankey-steps .ub-sankey[data-type="large"] .ub-sankey-label :is(text, [data-role="value"]) { font-size: var(--text-base); }
 .ub-sankey-steps .ub-sankey .ub-icon { stroke: var(--color-ink-muted); pointer-events: none; }
 .ub-sankey-steps .ub-sankey-node[aria-current="true"] .ub-sankey-hit { fill: var(--color-highlight); }
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-sankey-steps { flex-flow: row wrap; align-content: start; gap: var(--space-2) var(--space-4); }
+  .ub-sankey-steps > * { flex: 0 0 100%; }
+  .ub-sankey-steps > .ub-sankey-room { flex: 0 0 100%; }
+  .ub-sankey-steps > .ub-sankey-step-head:has(+ .ub-sankey-side), .ub-sankey-steps > .ub-sankey-side { flex: 1 1 0; width: auto; }
+  .ub-sankey-step-head:has(> .ub-sankey-meters) { grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr); }
+  .ub-sankey-step-head > .ub-sankey-meters { grid-column: auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
+}
 
 /* ---------- figures shared by the panel and the narrow view ---------- */
 .ub-sankey-figure { margin: 0; font: var(--font-weight-figure) var(--text-xl) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); }
@@ -137,14 +166,27 @@
 .ub-sankey-explorer { container-type: inline-size; display: flex; flex-direction: column; width: 100%; height: var(--sankey-height, 100%); min-height: calc(var(--space-16) * 7); }
 .ub-sankey-explorer[data-height="screen"] { height: 100dvh; }
 .ub-sankey-explorer > .ub-toolbar { flex: none; padding-block: var(--space-2) var(--space-3); }
+@media (max-height: 480px) and (orientation: landscape) { .ub-sankey-explorer > .ub-toolbar { padding-block: var(--space-1); } }
+/* in a Stage the window sets the height: a least height of its own would push its foot out of sight in a low, wide window */
+.ub-stage-figure .ub-sankey-explorer, .ub-stage-figure .ub-sankey-host, .ub-stage-figure .ub-sankey-panel[data-docked] { min-height: 0; }
 .ub-sankey-explorer .ub-sankey-main { flex: 1 1 auto; min-height: 0; }
 /* the panel is flush with the toolbar's rule and the chart's foot; the chart keeps clear of its edge */
 .ub-sankey-main:has(> .ub-sankey-panel:not([hidden])) > .ub-sankey-host { padding-right: var(--space-4); }
 /* the panel's title takes focus so a screen reader starts there; it isn't a control, so it gets no box */
 .ub-sankey-panel .ub-overlay-title :focus-visible { outline: none; }
-/* too narrow for both side by side: over the chart, rather than squeezing it */
+/* Beside the chart at every width that has columns: over it, it hid the column that the same press had just opened. The
+   chart shows fewer columns instead, starting from the box that was picked. */
+@container (min-width: 640px) {
+  .ub-sankey-explorer .ub-sankey-panel[data-docked] { position: relative; inset: auto; z-index: auto; width: var(--sheet-width); }
+}
+/* there it is fixed to the window (overlay.css), so the chart leaves the room for it */
+@media (max-width: 980px) and (max-height: 480px) and (orientation: landscape) {
+  .ub-sankey-explorer .ub-sankey-main > .ub-sankey-panel[data-docked] { position: fixed; inset: 0 0 var(--over-keyboard) auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
+  .ub-sankey-explorer .ub-sankey-main:has(> .ub-sankey-panel:not([hidden])) > .ub-sankey-host { padding-right: calc(var(--sheet-width) + var(--space-4)); }
+}
 @container (max-width: 980px) {
-  .ub-sankey-explorer .ub-sankey-panel[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
+  /* the buttons take a line of their own here, so nothing holds the end of the first: the two boxes share all of it */
+  .ub-sankey-explorer > .ub-toolbar > .ub-toolbar-group[data-grow] { max-width: none; }
 }
 @container (max-width: 640px) {
   .ub-sankey-explorer [data-wide-only] { display: none; }

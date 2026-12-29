@@ -86,6 +86,8 @@ export function Difference(common: Common) {
           {top(narrow) - top(wide) < 0.05 ? `Both lean on their largest programme about equally: ${share(top(a), 1)} of ${a.name} and ${share(top(b), 1)} of ${b.name}.`
             : `${narrow.name} is the more concentrated: ${narrow.programmes.length === 1 ? "all of it is one programme" : `${share(top(narrow), 1)} of it is one programme, ${narrow.programmes[0]![0]}`}. In ${wide.name} the largest, ${wide.programmes[0]![0]}, takes ${share(top(wide), 1)}.`}
         </p>
+      </div>
+      <div className="ub-stack">
         <div className="ub-table-wrap" role="region" aria-label="The two ministries side by side" tabIndex={0}>
           <table className="ub-table">
             <caption className="ub-sr-only">The two ministries side by side</caption>

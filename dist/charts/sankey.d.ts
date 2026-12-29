@@ -45,6 +45,8 @@ export interface SankeyProps {
     only?: Only;
     /** A tap also opens the card a mouse gets by hovering. Default true; false where a panel beside the chart already says it all. */
     tapTip?: boolean;
+    /** "chart" draws the columns, "steps" one parent and its children at a time. Left out, its own width decides: steps up to 640px. */
+    view?: "chart" | "steps";
     /** "fill" takes its parent's height, "screen" the window's, a number is px. */
     height?: "fill" | "screen" | number;
     /** Fixes the width instead of measuring it, for a picture that never changes size. */

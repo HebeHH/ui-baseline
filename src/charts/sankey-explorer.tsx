@@ -93,7 +93,7 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
         </div>
       </div>
       <div className="ub-docked ub-sankey-main">
-        <Sankey label={label} nodes={nodes} format={format} titles={titles} sides={sides} only={only} open={open} onOpenChange={setOpen} selected={selected} onSelectedChange={setSelected} mode={mode} tapTip={false} />
+        <Sankey label={label} nodes={nodes} format={format} titles={titles} sides={sides} only={only} open={open} onOpenChange={setOpen} selected={selected} onSelectedChange={setSelected} mode={mode} view={size ? (narrow ? "steps" : "chart") : undefined} tapTip={false} />
         <Panel tree={tree} id={narrow ? null : selected} open={open} money={money} format={format} goTo={goTo} close={() => setSelected(null)} toggle={() => { if (selected) setOpen(toggleBranch(tree, open, selected)); }} />
       </div>
     </div>
