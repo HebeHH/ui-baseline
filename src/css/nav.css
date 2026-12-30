@@ -54,7 +54,7 @@
 
 /* ---------- breadcrumb ---------- */
 .ub-breadcrumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-0-5) var(--space-1); list-style: none; margin: 0; padding: 0; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
-.ub-breadcrumb li { min-width: 0; overflow-wrap: anywhere; }
+.ub-breadcrumb li { min-width: 0; overflow-wrap: break-word; }
 /* each step keeps its mark at its start when the trail wraps; the empty alt text keeps it out of screen readers */
 .ub-breadcrumb li + li::before { content: "/"; content: "/" / ""; margin-right: var(--space-1); color: var(--color-ink-faint); }
 .ub-breadcrumb[data-sep="chevron"] li + li::before { content: "›"; content: "›" / ""; }

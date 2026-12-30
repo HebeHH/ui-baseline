@@ -57,7 +57,7 @@ const rowMenu: MenuEntry[] = [
   { label: "Copy figure", icon: "copy", shortcut: "⌘C", set: { "demo.did": "Copy figure" } },
 ];
 ---
-<Demo title="Docked sheet" from="ui/sheet · DockedSheet"><Fragment slot="note">Beside a chart, which stays usable. Choose a ministry. It closes on ×, Escape, a click elsewhere, or the same bar again. On a tablet it covers the chart's side; on a phone it comes from the bottom.</Fragment>
+<Demo title="Docked sheet" from="ui/sheet · DockedSheet"><Fragment slot="note">Beside a chart, which stays usable. Choose a ministry. It closes on ×, Escape, a click elsewhere, or the same bar again. On a tablet the chart makes room for it; on a phone it comes from the bottom.</Fragment>
   <div class="demo-row"><Button id="open-health" icon="panel-right">Open Health from a plain button</Button><Button variant="ghost" id="open-longest">Open Education, which has the most to scroll</Button></div>
   <div class="ub-docked" style="border-block: var(--border-width-hair) solid var(--color-rule-strong)">
     <div style="padding: var(--space-3) var(--space-4) var(--space-3) 0"><div style="max-width: calc(var(--space-16) * 9)"><BarList client:load bind="demo.open" items={ministries.map(({ id, label, value, series }) => ({ id, label, value, series }))} format={FMT} total={total} label="Ministry spending, FY2026/27" /></div></div>

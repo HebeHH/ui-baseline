@@ -43,7 +43,7 @@ export const SHORT: Record<string, string> = {
 };
 /** The same for the programmes big enough to be named in a treemap, longest first: plain words before initials. */
 export const PROGRAMME_SHORT: Record<string, string[]> = {
-  "National Defence": ["Defence"], "Public Housing Development": ["Public housing", "Housing"], "Government Schools and Junior Colleges": ["Government schools", "Schools"],
+  "National Defence": ["Defence"], "Public Housing Development": ["Public housing", "Housing", "Homes"], "Government Schools and Junior Colleges": ["Government schools", "Schools"],
   "Land Transport Authority": ["Land transport", "LTA"], "Family and Child Development": ["Family and child", "Families"], "Economic Development Board": ["EDB"],
   "Ministry of Health Headquarters": ["Health headquarters", "Health HQ"], "Financial Security for Singaporeans": ["Financial security"], "Immigration and Checkpoint Control": ["Immigration", "Borders"],
   "Agency for Science, Technology and Research": ["Research agency", "A*STAR"], "National Environment Agency": ["Environment agency", "NEA"], "Government-Aided Schools and Junior Colleges": ["Aided schools"],

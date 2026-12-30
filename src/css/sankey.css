@@ -104,7 +104,7 @@
 
 /* ---------- labels: on the flows, held clear of them by an outline in the ground's colour ---------- */
 /* the large figures are in the display face: a monospaced one leaves a hole either side of the decimal point */
-.ub-sankey-label { cursor: pointer; transition: opacity var(--duration-fast) var(--ease-out); }
+.ub-sankey-label { cursor: pointer; pointer-events: bounding-box; /* the gap between name and amount counts as the label (Chrome) */ transition: opacity var(--duration-fast) var(--ease-out); }
 .ub-sankey-label text { paint-order: stroke; stroke: var(--color-chart-halo); stroke-width: var(--chart-halo); stroke-linejoin: round; font: var(--font-weight-medium) var(--text-xs) var(--font-ui); fill: var(--color-ink); }
 .ub-sankey-label [data-role="value"] { font: var(--font-weight-regular) var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); }
 .ub-sankey-label [data-role="lead"] { font: var(--font-weight-figure) var(--text-lg) var(--font-figure); font-variant-numeric: var(--numeric); }

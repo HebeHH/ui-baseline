@@ -60,7 +60,7 @@ const sizes = [{ value: "s25,fold6,iphone", label: "Three phones" }, { value: "f
   const here = () => { at("here").textContent = `This screen: ${innerWidth} × ${innerHeight}, ${mm("(pointer: coarse)") ? "finger" : "mouse"}, ${mm("(hover: hover)") ? "can hover" : "no hover"}${mm("(horizontal-viewport-segments: 2)") ? ", folded in two" : ""}.`; };
   here(); addEventListener("resize", here);
 
-  const url = (p: string) => `${base}${p === "home" ? "" : p}${p.includes("?") ? "&" : "?"}look=${q.get("look") ?? getLook()}&mode=${q.get("mode") ?? (isDark() ? "dark" : "light")}${q.get("density") ? `&density=${q.get("density")}` : ""}${p.includes("#") ? "" : q.get("hash") ? `#${q.get("hash")}` : ""}`;
+  const url = (p: string) => `${base}${p === "home" ? "" : p}${p.includes("?") ? "&" : "?"}look=${q.get("look") ?? getLook()}&mode=${q.get("mode") ?? (isDark() ? "dark" : "light")}${q.get("fresh") ? `&fresh=${q.get("fresh")}` : ""}${q.get("density") ? `&density=${q.get("density")}` : ""}${p.includes("#") ? "" : q.get("hash") ? `#${q.get("hash")}` : ""}`;
   const box = (d: Device, turn = turned, k = keys, whole = full.checked) => {
     const w = turn ? d.h : d.w, screen = turn ? d.w : d.h, sideways = w > screen;
     const h = whole ? screen : screen - (sideways ? bars.sideways : bars.upright);
