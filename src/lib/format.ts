@@ -57,17 +57,40 @@ export const change = (ratio: number, digits = 1) => {
   return Number(Math.abs(p).toFixed(digits)) === 0 ? "0%" : `${p > 0 ? "+" : "−"}${s}%`;
 };
 
+/** A time of day from minutes after midnight: 8:52am, 6pm, noon, midnight. Past 24 hours it wraps. */
+export const clock = (minutes: number) => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440, h = Math.floor(m / 60), rest = m % 60;
+  if (m === 0) return "midnight";
+  if (m === 720) return "noon";
+  return `${h % 12 || 12}${rest ? `:${String(rest).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+};
+
+/** A length of time, always in the same words: 45 s, 1 min 15 s, 14 min, 1 h 10 min, 2 days 3 h. Two units at most; no seconds from ten minutes up. */
+export function duration(value: number, unit: "s" | "min" | "h" = "min"): string {
+  const sign = value < 0 ? "−" : "";
+  let s = Math.round(Math.abs(value) * { s: 1, min: 60, h: 3600 }[unit]);
+  if (s >= 86400) s = Math.round(s / 3600) * 3600; else if (s >= 600) s = Math.round(s / 60) * 60;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), left = s % 60;
+  const parts = d ? [count(d, "day"), h && `${h} h`] : h ? [`${h} h`, m && `${m} min`] : m ? [`${m} min`, left && `${left} s`] : [unit === "s" || left ? `${left} s` : `0 ${unit}`];
+  return sign + parts.filter(Boolean).join(" ");
+}
+
 /** Serialisable formatter names, so an .astro page can pass one to an island (functions can't cross). */
 export type FormatSpec =
   | { kind: "money"; symbol?: string; unit?: Unit; exact?: boolean }
   | { kind: "percent"; digits?: number }
   | { kind: "number"; digits?: number; suffix?: string; prefix?: string }
-  | { kind: "year" };
+  | { kind: "year" }
+  /** The value is minutes after midnight. */
+  | { kind: "clock" }
+  | { kind: "duration"; unit?: "s" | "min" | "h" };
 
 export function formatter(spec: FormatSpec = { kind: "number" }): (v: number) => string {
   switch (spec.kind) {
     case "money": return (v) => money(v, spec);
     case "percent": return (v) => percent(v, spec.digits ?? 1);
+    case "clock": return clock;
+    case "duration": return (v) => duration(v, spec.unit);
     case "year": return (v) => String(Math.round(v));
     default: return (v) => `${spec.prefix ?? ""}${num(v, spec.digits ?? 0)}${spec.suffix ?? ""}`;
   }

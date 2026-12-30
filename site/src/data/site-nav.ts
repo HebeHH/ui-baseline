@@ -14,6 +14,6 @@ export const site: Site = {
     { label: "Compare", href: `${base}/compare/` },
     { label: "Kitchen sink", href: `${base}/kitchen/` },
   ],
-  about: "Test pages for ui-baseline. Figures are Singapore's original Budget 2026 estimates for April 2026 to March 2027, from the Ministry of Finance.",
+  about: "Test pages for ui-baseline. The budget pages use Singapore's original estimates for April 2026 to March 2027, from the Ministry of Finance.",
   lookSwitch: true,
 };

@@ -1,0 +1,44 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import "ui-baseline/css/drawing.css";
+import { cx } from "../lib/cx.js";
+/** The frame for anything drawn: a cup, a building, a coast. Give its shapes data-ink (drawing.css lists the seven). */
+export function Drawing({ width, height, label, className, children, ...rest }) {
+    return _jsx("svg", { className: cx("ub-drawing", className), viewBox: `0 0 ${width} ${height}`, role: label ? "img" : undefined, "aria-label": label, "aria-hidden": label ? undefined : "true", ...rest, children: children });
+}
+const n = (v) => Math.round(v * 100) / 100;
+/** The same small unevenness every time, so marks look cut by hand but never move. */
+const wobble = (i) => (Math.abs(Math.sin(i * 12.9898 + 4) * 43758.5453) % 1) - 0.5;
+/** One pull of the gouge: a sliver that starts at a point, widens and closes again. */
+export const gouge = (x1, y1, x2, y2, width, bend = 0) => {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
+    return `M${n(x1)} ${n(y1)}Q${n(mx + nx * width)} ${n(my + ny * width)} ${n(x2)} ${n(y2)}Q${n(mx - nx * width)} ${n(my - ny * width)} ${n(x1)} ${n(y1)}Z`;
+};
+/** The one texture on the site: gouges in Linocut, dots in Halftone. One patch on each main object, none on small ones. */
+export function Cut({ x, y, width, height, on = "object", run = "down", count }) {
+    const down = run === "down", wide = down ? width : height, long = down ? height : width, many = count ?? Math.max(3, Math.round(wide / 9)), gap = wide / many;
+    const at = (a, b) => (down ? [x + a, y + b] : [x + b, y + a]);
+    const cuts = Array.from({ length: many }, (_, i) => {
+        const a = (i + 0.5) * gap, from = (0.08 + (wobble(i) + 0.5) * 0.2) * long, to = (0.72 + (wobble(i + 9) + 0.5) * 0.26) * long;
+        return gouge(...at(a, from), ...at(a + wobble(i + 3) * gap * 0.3, to), Math.min(gap * 0.42, 1.2 + (i / many) * 2.4));
+    }).join("");
+    const pitch = Math.max(3.4, gap * 0.55), dots = [];
+    for (let r = 0, b = pitch / 2; b < long; r++, b += pitch * 0.87)
+        for (let a = (r % 2 ? 1 : 0.5) * pitch; a < wide; a += pitch) {
+            const size = pitch * 0.44 * Math.min(1, 0.25 + (a / wide) * 0.5 + (b / long) * 0.45), [px, py] = at(a, b);
+            dots.push(`M${n(px - size)} ${n(py)}a${n(size)} ${n(size)} 0 1 0 ${n(size * 2)} 0a${n(size)} ${n(size)} 0 1 0 ${n(-size * 2)} 0`);
+        }
+    return _jsxs("g", { className: "ub-cut", "data-on": on, "aria-hidden": "true", children: [_jsx("path", { "data-cut": "carved", d: cuts }), _jsx("path", { "data-cut": "dots", d: dots.join("") })] });
+}
+/** Feet at 0,0, one unit tall, facing right: [torso, limbs, head x, head y]. */
+const POSES = {
+    stand: ["M0 -.68V-.42", "M-.05 -.42L-.06 -.05M.05 -.42L.06 -.05M-.1 -.66L-.15 -.42M.1 -.66L.15 -.42", 0, -0.89],
+    walk: ["M.03 -.68L0 -.42", "M0 -.4L.12 -.24L.13 -.05M0 -.4L-.06 -.22L-.2 -.07M.05 -.66L.18 -.5M0 -.66L-.13 -.5", 0.05, -0.89],
+    wave: ["M0 -.68V-.42", "M-.05 -.42L-.06 -.05M.05 -.42L.06 -.05M-.1 -.66L-.15 -.42M.1 -.66L.2 -.8L.2 -.98", 0, -0.89],
+    sit: ["M0 -.52V-.3", "M.02 -.28H.22V-.05M.06 -.5L.2 -.38", 0, -0.73],
+    asleep: ["M-.2 -.1H.1", "M.1 -.07H.46", -0.4, -0.12],
+};
+/** The one way to draw a person. */
+export function Person({ x, y, height = 40, pose = "stand", yours, behind, flip }) {
+    const [torso, limbs, hx, hy] = POSES[pose];
+    return (_jsxs("g", { className: "ub-person", "data-behind": behind ? "" : undefined, transform: `translate(${n(x)} ${n(y)}) scale(${flip ? -height : height} ${height})`, children: [_jsx("path", { strokeWidth: 0.09, d: limbs }), _jsx("path", { strokeWidth: 0.25, d: torso }), yours && _jsx("path", { "data-coat": "", strokeWidth: 0.17, d: torso }), _jsx("circle", { cx: hx, cy: hy, r: 0.11 })] }));
+}

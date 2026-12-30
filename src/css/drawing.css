@@ -1,0 +1,46 @@
+@layer theme, base, ui, components, utilities;
+@layer ui {
+/*
+  drawing.css: how things are drawn, in every drawing on the site. DESIGN.md, "Drawing".
+
+  Put data-ink on any shape in a <svg class="ub-drawing">:
+    solid    filled with ink: hulls, rock, roofs, people
+    object   paper inside, heavy ink outline: a thing you look at or into
+    yours    accent inside, heavy ink outline: the one thing the reader moves, picked or is following
+    behind   thinned ink, no outline: what stands behind, what wasn't picked, what is over
+    fine     no fill, thin ink line: detail inside an object, cables, steam
+    line     no fill, heavy ink line: the ground, a rope that matters
+    tint     a pale area with no outline: sea, sky, grass. Set --tint: var(--color-tint-2)
+  Lines keep their width however the drawing is scaled.
+*/
+.ub-drawing { display: block; width: 100%; height: var(--bench-h, auto); overflow: visible; }
+.ub-drawing :is([data-ink], [data-ink] *) { vector-effect: non-scaling-stroke; }
+.ub-drawing [data-ink] { stroke: none; stroke-linejoin: round; stroke-linecap: round; }
+.ub-drawing [data-ink="solid"] { fill: var(--color-ink); }
+.ub-drawing [data-ink="object"] { fill: var(--color-surface); stroke: var(--color-ink); stroke-width: var(--draw-line); }
+.ub-drawing [data-ink="yours"] { fill: var(--color-accent); stroke: var(--color-ink); stroke-width: var(--draw-line); }
+.ub-drawing [data-ink="behind"] { fill: color-mix(in srgb, var(--color-ink) 26%, var(--color-ground)); }
+.ub-drawing [data-ink="fine"] { fill: none; stroke: var(--color-ink); stroke-width: var(--draw-line-fine); }
+.ub-drawing [data-ink="line"] { fill: none; stroke: var(--color-ink); stroke-width: var(--draw-line); }
+.ub-drawing [data-ink="tint"] { fill: var(--tint, var(--color-surface-sunk)); }
+/* words in a drawing: same face as a chart's, with a halo so no line runs through them */
+.ub-drawing text { font: var(--font-weight-semibold) var(--text-xs) var(--font-ui); fill: var(--color-ink); paint-order: stroke; stroke: var(--halo, var(--color-ground)); stroke-width: var(--chart-halo); stroke-linejoin: round; }
+.ub-drawing text[data-quiet] { font-weight: var(--font-weight-regular); fill: var(--color-ink-muted); }
+.ub-drawing text[data-on] { stroke: none; }
+.ub-drawing text[data-on="solid"] { fill: var(--color-ground); }
+.ub-drawing text[data-on="yours"] { fill: var(--color-on-accent); }
+
+/* Cut: the one texture. Gouges in Linocut, dots in Halftone */
+.ub-cut { --cut: var(--color-ink); fill: var(--cut); }
+.ub-cut[data-on="solid"] { --cut: var(--color-ground); }
+.ub-cut[data-on="yours"] { --cut: var(--color-on-accent); }
+.ub-cut > [data-cut="carved"] { display: var(--print-carved); }
+.ub-cut > [data-cut="dots"] { display: var(--print-dots); }
+
+/* Person: a solid figure with a round head. Yours wears an accent coat */
+.ub-person { fill: var(--color-ink); stroke: var(--color-ink); stroke-linecap: round; stroke-linejoin: round; }
+.ub-person > * { fill: none; }
+.ub-person > circle { fill: inherit; stroke: none; }
+.ub-person > [data-coat] { stroke: var(--color-accent); }
+.ub-person[data-behind] { color: inherit; opacity: 0.45; }
+}

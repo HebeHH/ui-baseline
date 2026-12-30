@@ -102,6 +102,16 @@
   --hit-inset: min(0px, (100% - var(--size-control-sm)) / 2);
   --hit-pad: max(0px, (var(--size-control-sm) - 1lh) / 2);
 
+  /* tints: a chart colour thinned with paper, for areas that lie behind ink: sea, sky, grass, "asleep" */
+  --color-tint-1: color-mix(in srgb, var(--color-fill-1) 34%, var(--color-surface));
+  --color-tint-2: color-mix(in srgb, var(--color-fill-2) 34%, var(--color-surface));
+  --color-tint-3: color-mix(in srgb, var(--color-fill-3) 34%, var(--color-surface));
+  --color-tint-4: color-mix(in srgb, var(--color-fill-4) 34%, var(--color-surface));
+  --color-tint-5: color-mix(in srgb, var(--color-fill-5) 34%, var(--color-surface));
+  --color-tint-6: color-mix(in srgb, var(--color-fill-6) 34%, var(--color-surface));
+  --color-tint-7: color-mix(in srgb, var(--color-fill-7) 34%, var(--color-surface));
+  --color-tint-8: color-mix(in srgb, var(--color-fill-8) 34%, var(--color-surface));
+
   /* charts (shared geometry) */
   --chart-tick: 4px;
   --chart-bar-gap: 6px;

@@ -1,0 +1,28 @@
+---
+// One interactive thing on a page of its own: title, the bench (an island that draws <Bench> from ui/bench), and notes.
+// DESIGN.md says what goes where. The footer's line is about this page, so say what its figures are.
+//   slots: head, default (the island), notes (two or three <BenchNote>)
+import "ui-baseline/css/bench.css";
+import Page from "./Page.astro";
+import PageHead from "./PageHead.astro";
+import { filled } from "./slots";
+import type { PageProps } from "./site";
+interface Props extends PageProps {
+  title: string;
+  /** One line: what to do and what you'll see. */
+  dek: string;
+  /** The footer's line: where this page's figures come from, or that they are rough. */
+  about: string;
+}
+const { title, dek, about, site, ...rest } = Astro.props;
+const { notes } = await filled(Astro.slots, "notes");
+---
+<Page site={{ ...site, about }} title={title} {...rest}>
+  <slot name="head" slot="head" />
+  <div class="ub-bench-page">
+    <PageHead title={title} dek={dek} />
+    <slot />
+    {notes && <div class="ub-bench-notes"><Fragment set:html={notes} /></div>}
+    <div class="ub-bench-end"></div>
+  </div>
+</Page>

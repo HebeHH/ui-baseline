@@ -24,6 +24,10 @@ export declare const count: (n: number, noun: string, plural?: string) => string
 export declare const number: (v: number, digits?: number) => string;
 /** +2.4%, −0.8%, 0%: a change with its sign. */
 export declare const change: (ratio: number, digits?: number) => string;
+/** A time of day from minutes after midnight: 8:52am, 6pm, noon, midnight. Past 24 hours it wraps. */
+export declare const clock: (minutes: number) => string;
+/** A length of time, always in the same words: 45 s, 1 min 15 s, 14 min, 1 h 10 min, 2 days 3 h. Two units at most; no seconds from ten minutes up. */
+export declare function duration(value: number, unit?: "s" | "min" | "h"): string;
 /** Serialisable formatter names, so an .astro page can pass one to an island (functions can't cross). */
 export type FormatSpec = {
     kind: "money";
@@ -40,6 +44,13 @@ export type FormatSpec = {
     prefix?: string;
 } | {
     kind: "year";
+}
+/** The value is minutes after midnight. */
+ | {
+    kind: "clock";
+} | {
+    kind: "duration";
+    unit?: "s" | "min" | "h";
 };
 export declare function formatter(spec?: FormatSpec): (v: number) => string;
 export {};

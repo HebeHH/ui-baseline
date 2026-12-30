@@ -1,0 +1,17 @@
+---
+// The worked example for DESIGN.md: one interactive thing on its own page.
+import Bench from "ui-baseline/layouts/Bench.astro";
+import BenchNote from "ui-baseline/layouts/BenchNote.astro";
+import QuerySwitch from "../components/QuerySwitch.astro";
+import { PaintWall } from "../islands/bench-paint";
+import { site } from "../data/site-nav";
+---
+<Bench site={site} title="How long to paint a wall" description="Set the wall, the coats and who helps, and watch it get painted." dek="Set the wall, the coats and who helps, then press Paint."
+  about="Test pages for ui-baseline. The times on this page are rough sums, not measurements.">
+  <QuerySwitch slot="head" />
+  <PaintWall client:load />
+  <Fragment slot="notes">
+    <BenchNote title="Why a friend saves so little"><p>Two people paint twice as fast, but paint dries at its own speed. With two coats on a short wall, most of the day is the wait in the middle.</p></BenchNote>
+    <BenchNote title="How rough this is"><p>It allows 5 minutes a square metre for each coat and 2 hours between coats. It leaves out taping, cleaning up and the cup of tea.</p></BenchNote>
+  </Fragment>
+</Bench>

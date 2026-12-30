@@ -27,7 +27,8 @@
     "src",
     "docs",
     "README.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "DESIGN.md"
   ],
   "exports": {
     ".": {

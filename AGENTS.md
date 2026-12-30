@@ -2,6 +2,8 @@
 
 A UI library for Astro sites with React islands. Tokens → primitives → layouts; each layer only uses the one below.
 
+**Read [`DESIGN.md`](DESIGN.md) before you design a page, a drawing or anything interactive.** It settles where things go, how they are drawn, what orange means and how times are written, so that separate people's pages match. This file is about how to build.
+
 ## The rules
 
 1. **Values live in `src/tokens/` only.** No hex, `rgb()`, `oklch()`, px, rem or font name anywhere else. If a value is missing, use the nearest token; add a token only if two components need it, and add it to *both* looks (or `base.css`). `npm run check:tokens` fails otherwise.
@@ -50,9 +52,10 @@ Keyboard for everything, visible focus (the global `:focus-visible`), names on i
 | `src/astro` | zero-JavaScript components, PascalCase: `ui-baseline/astro/Card.astro` |
 | `src/charts` | charts, and the frame and legend they share |
 | `src/layouts`, `src/scrolly` | page layouts and scrollytelling (`.astro`) |
+| `src/ui/bench.tsx`, `src/ui/drawing.tsx`, `src/layouts/Bench.astro` | the parts of an interactive page, and how things are drawn |
 | `src/state` | shared state between islands |
 | `src/lib` | plain TypeScript: format, match, chart-theme, theme, icons |
 | `site` | the test pages. `site/src/demos/<area>.astro` is that area's part of the kitchen sink |
 | `test` | vitest + Testing Library |
 
-`npm run check` runs everything. `npm run site` builds the test pages; add `UB_OUT=/tmp/x UB_CACHE=/tmp/x-cache` to build somewhere of your own.
+`npm run check` runs everything. `npm run site` builds the test pages; add `UB_OUT=./out UB_CACHE=./out-cache` to build somewhere of your own. Keep it inside the repo: from outside, the build can't find `react`.

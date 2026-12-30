@@ -59,7 +59,8 @@ You get `bg-ground`, `text-ink`, `font-display`, `rounded-card`, `p-4` and so on
 | `ui-baseline/astro/Card.astro` | Static components | none, or a few lines of plain script |
 | `ui-baseline/ui/multi-select` | React components | only with a `client:` directive |
 | `ui-baseline/charts/line-chart` | Charts | same: static without a directive, hover and keys with one |
-| `ui-baseline/layouts/Dashboard.astro` | Page, Article, Explorer, Stage, Dashboard, Index, Split, Embed | none |
+| `ui-baseline/layouts/Dashboard.astro` | Page, Article, Explorer, Stage, Dashboard, Index, Split, Bench, Embed | none |
+| `ui-baseline/ui/bench`, `ui-baseline/ui/drawing` | One interactive thing on its own page: answer, figure, playback, settings; and the kit for drawing it | island |
 | `ui-baseline/scrolly/Scrolly.astro` | Scrollytelling | one small script, no React |
 | `ui-baseline/state` | Shared state, with React hooks (`/state/store` without) | small |
 | `ui-baseline/lib/*` | Money and share formatting, search matching, chart colours, theme | plain functions |
@@ -106,7 +107,7 @@ npm run dev      # the test pages
 npm run check    # tokens, contrast, types, tests, build, package files
 ```
 
-`AGENTS.md` has the rules, for people and agents. `dist/` is committed so that installing from GitHub needs no build: run `npm run build` before you commit. `scripts/deploy-pages.sh` publishes the test pages.
+`DESIGN.md` says what pages should look like and `AGENTS.md` how to build them, for people and agents. `dist/` is committed so that installing from GitHub needs no build: run `npm run build` before you commit. `scripts/deploy-pages.sh` publishes the test pages.
 
 **Publishing to npm** isn't set up. When you want it: choose a name and a licence, change both in `package.json`, then `npm publish`.
 

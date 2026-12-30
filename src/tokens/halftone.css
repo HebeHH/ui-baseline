@@ -94,6 +94,10 @@
   --print-carved: none;   /* which cut of a Print shows: carved ink or halftone dots */
   --print-dots: block;
 
+  /* drawings: the outline of a thing, and the detail inside it */
+  --draw-line: 2px;
+  --draw-line-fine: 1px;
+
   /* shape */
   --radius-control: 0px;
   --radius-card: 0px;

@@ -24,6 +24,7 @@ import { Accordion } from "../src/ui/accordion.js";
 import { Alert, Callout } from "../src/ui/alert.js";
 import { Avatar, AvatarGroup } from "../src/ui/avatar.js";
 import { BarList, Meter } from "../src/ui/bars.js";
+import { Answer, Bench, BenchBar, BenchGroup, Playback } from "../src/ui/bench.js";
 import { Button, ButtonGroup, IconButton } from "../src/ui/button.js";
 import { Card, Delta, Stat, StatRow } from "../src/ui/card.js";
 import { Carousel } from "../src/ui/carousel.js";
@@ -35,6 +36,7 @@ import { ContextMenu } from "../src/ui/context-menu.js";
 import { DataTable } from "../src/ui/data-table.js";
 import { Calendar, DateInput, DatePicker, DateRangePicker, TimeInput } from "../src/ui/date-picker.js";
 import { AlertDialog, Dialog } from "../src/ui/dialog.js";
+import { Cut, Drawing, Person } from "../src/ui/drawing.js";
 import { DropdownMenu } from "../src/ui/dropdown-menu.js";
 import { Empty, Progress, Skeleton, Spinner } from "../src/ui/feedback.js";
 import { Field, FieldGroup, Fieldset, Label } from "../src/ui/field.js";
@@ -71,6 +73,8 @@ const options = ["Health", "Defence", "Education"], links = [{ label: "Budget", 
 
 /** One entry per module, named after its file. */
 const ui: Record<string, ReactElement> = {
+  bench: <Bench answer={<Answer figure="14 min" detail="Rough.">to wait</Answer>} figure={<i />} bar={<><Playback playing={false} onPlayingChange={() => {}} at={3} onAtChange={() => {}} max={9} track="Minute" steps speeds={["1×", "4×"]} onRestart={() => {}} /><BenchBar>x</BenchBar></>} rail={<BenchGroup label="Your tea" note="One">x</BenchGroup>} />,
+  drawing: <Drawing width={100} height={50} label="A person"><rect data-ink="object" width={9} height={9} /><Cut x={0} y={0} width={30} height={20} /><Cut x={0} y={0} width={30} height={20} run="across" on="solid" /><Person x={9} y={40} yours /><Person x={9} y={40} pose="asleep" flip behind /></Drawing>,
   accordion: <Accordion items={[{ value: "a", title: "Health", content: "Text" }]} />,
   alert: <><Alert title="Late">Text</Alert><Callout title="Note">Text</Callout></>,
   avatar: <><Avatar name="Health" /><AvatarGroup people={[{ name: "A B" }, { name: "C D" }]} max={1} /></>,

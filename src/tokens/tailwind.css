@@ -45,6 +45,15 @@
   --tracking-normal: var(--tracking-normal);
   --tracking-wide: var(--tracking-wide);
   --radius-round: var(--radius-round);
+  --text-input-min: var(--text-input-min);
+  --color-tint-1: var(--color-tint-1);
+  --color-tint-2: var(--color-tint-2);
+  --color-tint-3: var(--color-tint-3);
+  --color-tint-4: var(--color-tint-4);
+  --color-tint-5: var(--color-tint-5);
+  --color-tint-6: var(--color-tint-6);
+  --color-tint-7: var(--color-tint-7);
+  --color-tint-8: var(--color-tint-8);
   --ease-out: var(--ease-out);
   --ease-in-out: var(--ease-in-out);
   --font-display: var(--font-display);

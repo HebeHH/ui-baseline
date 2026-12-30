@@ -69,7 +69,8 @@
 .ub-btn[data-size="sm"] { min-height: var(--size-control-sm); padding: 0 calc(var(--pad-control-x) * 0.7); }
 .ub-btn[data-size="lg"] { min-height: var(--size-control-lg); padding: 0 calc(var(--pad-control-x) * 1.4); font-size: var(--text-base); }
 .ub-btn[aria-pressed="true"] { --btn-bg: var(--color-selected); --btn-ink: var(--color-on-selected); --btn-border: var(--color-selected); --btn-bg-hover: var(--color-selected); }
-.ub-btn:disabled, .ub-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+/* flat and quiet rather than see-through: a faded accent can't be read at night, and still looks like the main button */
+.ub-btn:disabled, .ub-btn[aria-disabled="true"] { --btn-bg: transparent; --btn-bg-hover: transparent; --btn-ink: var(--color-ink-faint); --btn-border: var(--color-rule); --btn-border-width: var(--border-width-hair); cursor: not-allowed; }
 .ub-btn[aria-busy="true"] { cursor: progress; }
 .ub-btn[aria-busy="true"]::after {
   content: "";
