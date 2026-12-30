@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -241,7 +242,9 @@ describe("Sankey", () => {
   it("zooms with the buttons and the keys", () => {
     chart({ mode: "zoom", defaultOpen: deep });
     const zoom = within(screen.getByRole("group", { name: "Zoom" })), level = () => parseInt(zoom.getByRole("status").textContent!);
-    // it opens on everything, with nothing cropped
+    // it opens at full size; showing everything is a press away
+    expect(level()).toBe(100);
+    fireEvent.click(zoom.getByRole("button", { name: /Show everything/ }));
     const start = level(); expect(start).toBeLessThan(100);
     expect(zoom.getByRole("button", { name: /Zoom out/ })).toHaveProperty("disabled", true);
     fireEvent.click(zoom.getByRole("button", { name: /Zoom in/ })); expect(Math.abs(level() - start * 1.4)).toBeLessThan(1.5);
@@ -259,7 +262,6 @@ describe("Sankey", () => {
   it("in zoom, letting go of a box far from the hub brings the hub back into view", () => {
     const { container } = chart({ mode: "zoom", defaultOpen: deep });
     const y = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!, hub = container.querySelector('[data-box="budget"] .ub-sankey-bar')!; return Number(ty) + Number(s) * (Number(hub.getAttribute("y")) + Number(hub.getAttribute("height")) / 2); };
-    zoomIn(4);
     fireEvent.click(box(/^Transfers to businesses/)); // the foot of the chart
     const svg = container.querySelector("svg.ub-sankey")!;
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 700, pointerType: "mouse", button: 0 });
@@ -280,12 +282,13 @@ describe("Sankey", () => {
     expect(dim).toEqual(expect.arrayContaining(["sec:security", "sec:economic", "tr:t", "surplus"]));
     for (const id of ["budget", "sec:social", "sp:h-O", "rv:operating"]) expect(dim).not.toContain(id);
   });
-  it("shows everything until it is zoomed, whatever opens or closes, and names a column that is half off the edge", () => {
+  it("once it shows everything it goes on doing so while nothing is chosen, and names a column that is half off the edge", () => {
     const { container, rerender } = chart({ mode: "zoom", defaultOpen: budgetOpen });
     const lowest = () => { const [, ty, s] = /translate\(\S+ (\S+)\) scale\(\S+ (\S+)\)/.exec(container.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!; return Number(ty) + Number(s) * Math.max(...[...container.querySelectorAll(".ub-sankey-bar")].map((b) => Number(b.getAttribute("y")) + Number(b.getAttribute("height")))); };
     const height = Number(container.querySelector("svg.ub-sankey")!.getAttribute("viewBox")!.split(" ")[3]);
+    fireEvent.click(screen.getByRole("button", { name: /Show everything/ }));
     expect(lowest()).toBeLessThanOrEqual(height + 0.5);
-    fireEvent.click(box(/^Ministry: Health/)); expect(lowest()).toBeLessThanOrEqual(height + 0.5);
+    fireEvent.keyDown(box(/^Ministry: Health/), { key: " " }); expect(box(/^Ministry: Health/).getAttribute("aria-expanded")).toBe("true"); expect(lowest()).toBeLessThanOrEqual(height + 0.5);
     rerender(<Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} width={1000} height={760} mode="zoom" defaultOpen={budgetOpen} />);
     expect(lowest()).toBeLessThanOrEqual(height + 0.5);
     zoomIn(3);
@@ -361,6 +364,7 @@ describe("Sankey", () => {
     const svg = container.querySelector("svg.ub-sankey")!;
     const drag = (from: number, to: number) => { fireEvent.pointerDown(svg, finger(1, 400, from)); fireEvent.pointerMove(svg, finger(1, 400, (from + to) / 2)); fireEvent.pointerMove(svg, finger(1, 400, to)); fireEvent.pointerUp(svg, finger(1, 400, to)); };
     const moved = () => scrollBy.mock.calls.reduce((t, [o]) => t + (o as unknown as ScrollToOptions).top!, 0);
+    fireEvent.click(screen.getByRole("button", { name: /Show everything/ }));
     expect(svg.hasAttribute("data-whole")).toBe(true); // touch-action: pan-y
     drag(500, 300); expect(scrollBy).not.toHaveBeenCalled(); // the browser does it
     zoomIn(3); expect(svg.hasAttribute("data-whole")).toBe(false);
@@ -445,6 +449,7 @@ describe("a window that changes size", () => {
   it("keeps the zoom through the narrow side, and everything stays everything", () => {
     begin(900, 560); draw({ mode: "zoom", defaultOpen: deep });
     const svg = () => document.querySelector("svg.ub-sankey")!;
+    fireEvent.click(screen.getByRole("button", { name: /Show everything/ }));
     to(369, 560); to(1000, 700); expect(svg().hasAttribute("data-whole")).toBe(true);
     zoomIn(3);
     const was = view();
@@ -458,6 +463,102 @@ describe("a window that changes size", () => {
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 400, clientY: 600 }); fireEvent.pointerMove(svg, { pointerId: 1, clientX: 400, clientY: 600 - (y() - 600) }); fireEvent.pointerUp(svg, { pointerId: 1 });
     const seen = y() > 0 && y() < 700; expect(seen).toBe(true);
     to(1000, 420); expect(y()).toBeGreaterThan(0); expect(y()).toBeLessThan(420);
+  });
+});
+
+describe("zoom opens where the names and amounts are whole", () => {
+  const text = (l: { lines: { parts: { text: string }[] }[] }) => l.lines.flatMap((x) => x.parts.map((p) => p.text)).join(" ");
+  // the chart's room at 707×713, 823×637, 678×396 and a desktop, each without and with the panel
+  const rooms = [[667, 560], [371, 560], [783, 480], [467, 480], [638, 240], [342, 240], [1360, 660], [964, 660]] as const;
+  it.each(rooms.flatMap(([w, h]) => [15, 24].flatMap((slot) => [["ministries", budgetOpen], ["programmes", deep]].map(([name, open]) => ({ w, h, slot, name: name as string, open: open as string[] })))))("at 100%: $name, $w×$h, rows of $slot", ({ w, h, slot, open }) => {
+    const l = layoutSankey(tree, { width: w, height: h, open, mode: "zoom", format: money, metrics: { ...METRICS, slot } });
+    conserves(l); noOverlap(l);
+    const labels = placeLabels(l, { format: money, width: l.width, height: l.height, canvas: true });
+    expect(labels).toHaveLength(l.boxes.length);
+    const words = (s: string) => s.split(" ").sort().join(" ");
+    for (const x of labels) expect(words(text(x))).toBe(words(`${x.box.label} ${money(x.box.value)}`));
+    // whole columns, at least two of them
+    const n = l.columns.filter((c) => c.x + c.width <= w + 0.5).length;
+    expect(n).toBeGreaterThanOrEqual(2); if (n < l.columns.length) expect(w - l.columns[n]!.x).toBeLessThan(27);
+  });
+
+  let size = { w: 667, h: 560 }, tell: (() => void)[] = [];
+  const spies: { mockRestore: () => void }[] = [];
+  const to = (w: number, h: number) => { size = { w, h }; act(() => tell.forEach((f) => f())); };
+  const begin = (w: number, h: number, p: Partial<SankeyProps> = {}) => {
+    size = { w, h }; tell = [];
+    vi.stubGlobal("ResizeObserver", class { constructor(private f: () => void) {} observe() { tell.push(this.f); } disconnect() { tell = tell.filter((x) => x !== this.f); } });
+    spies.push(vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => size.w), vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => size.h));
+    return render(<Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} mode="zoom" view="chart" defaultOpen={budgetOpen} {...p} />);
+  };
+  afterEach(() => { spies.splice(0).forEach((x) => x.mockRestore()); vi.unstubAllGlobals(); });
+  const level = () => within(screen.getByRole("group", { name: "Zoom" })).getByRole("status").textContent;
+  const at = (id: string) => {
+    const [, tx, ty, sx, s] = /translate\((\S+) (\S+)\) scale\((\S+) (\S+)\)/.exec(document.querySelector("svg.ub-sankey g")!.getAttribute("transform")!)!.map(Number), r = document.querySelector(`[data-box="${id}"] .ub-sankey-bar`)!, n = (a: string) => Number(r.getAttribute(a));
+    return { x: tx! + sx! * n("x"), y: ty! + s! * (n("y") + n("height") / 2) };
+  };
+  const label = (id: string) => document.querySelector(`[data-label="${id}"]`)?.textContent ?? "";
+
+  it.each([[667, 560], [783, 480], [638, 240], [1360, 660]])("on the budget, at 100%%: %i by %i", (w, h) => {
+    begin(w, h);
+    expect(level()).toBe("100%");
+    const hub = at("budget"); expect(hub.x).toBeGreaterThan(0); expect(hub.x).toBeLessThan(w - 150); expect(hub.y).toBeGreaterThan(0); expect(hub.y).toBeLessThan(h);
+    expect(document.querySelectorAll(".ub-sankey-head").length).toBeGreaterThanOrEqual(3);
+    for (const el of document.querySelectorAll(".ub-sankey-label")) expect(el.textContent).not.toContain("…");
+  });
+  it("on what is chosen, else on what was opened last", () => {
+    const { unmount } = begin(667, 480, { defaultSelected: "sp:h-O" });
+    expect(at("sp:h-O").y).toBeGreaterThan(0); expect(at("sp:h-O").y).toBeLessThan(480); expect(at("sp:h-O").x).toBeLessThan(480); expect(label("sp:h-O")).toContain("Health");
+    unmount(); spies.splice(0).forEach((x) => x.mockRestore());
+    const again = begin(667, 480, { mode: "fit" }), page = (mode: "fit" | "zoom") => <Sankey label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} mode={mode} defaultOpen={budgetOpen} />;
+    fireEvent.click(box(/^Fund top-ups/)); fireEvent.keyDown(box(/^Fund top-ups/), { key: "Escape" });
+    again.rerender(page("zoom"));
+    expect(level()).toBe("100%"); expect(at("tr:fund").x).toBeGreaterThan(0); expect(at("tr:fund").y).toBeGreaterThan(0); expect(at("tr:fund").y).toBeLessThan(480);
+  });
+  it("opening the panel and turning the screen keep the zoom, and what is chosen in view with its name whole", () => {
+    begin(667, 560);
+    fireEvent.click(box(/^Ministry: Health/));
+    for (const [w, h] of [[371, 560], [467, 480], [964, 660], [342, 240], [667, 560]] as const) {
+      to(w, h);
+      expect(level()).toBe("100%"); expect(label("sp:h-O")).toMatch(/Health.*S\$/);
+      const o = at("sp:h-O"); expect(o.x).toBeGreaterThanOrEqual(0); expect(o.x).toBeLessThan(w - 150); expect(o.y).toBeGreaterThan(0); expect(o.y).toBeLessThan(h);
+      // and what it opened beside it
+      const first = tree.byId.get("sp:h-O")!.kids[0]!.id; expect(at(first).x).toBeGreaterThan(o.x); expect(at(first).x).toBeLessThan(w);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Show everything/ }));
+    const small = level(); expect(small).not.toBe("100%");
+    fireEvent.click(box(/^Ministry: Education/)); to(371, 560); expect(level()).toBe(small); expect(at("sp:h-K").x).toBeGreaterThanOrEqual(0); expect(at("sp:h-K").x).toBeLessThan(371);
+  });
+  it("brings what the find box went to into view", () => {
+    begin(667, 480); cleanup();
+    render(<SankeyExplorer label="Budget" nodes={nodes} format={budgetFormat} titles={budgetTitles} defaultOpen={budgetOpen} defaultMode="zoom" find="Find" />);
+    const find = screen.getByRole("combobox"); fireEvent.change(find, { target: { value: "changi" } }); fireEvent.keyDown(find, { key: "Enter" });
+    expect(at("tr:fund0").x).toBeGreaterThan(0); expect(at("tr:fund0").x).toBeLessThan(500); expect(at("tr:fund0").y).toBeGreaterThan(0); expect(at("tr:fund0").y).toBeLessThan(480);
+  });
+});
+
+describe("a press with the card up", () => {
+  it.each(["mouse", "touch"])("the box is the same element from hover to click, and the press lands: %s", (pointerType) => {
+    const { container } = chart({ defaultOpen: budgetOpen });
+    const g = box(/^Ministry: Health/), hit = g.querySelector(".ub-sankey-hit")!, o = { pointerId: 1, pointerType, isPrimary: true, button: 0, clientX: 5, clientY: 5 };
+    fireEvent.pointerEnter(hit, o); fireEvent.pointerOver(hit, o); fireEvent.pointerMove(hit, o);
+    if (pointerType === "mouse") expect(container.querySelector(".ub-datatip")!.hasAttribute("hidden")).toBe(false);
+    expect(hit.isConnected).toBe(true);
+    fireEvent.pointerDown(hit, o); fireEvent.focus(g); fireEvent.pointerMove(hit, { ...o, clientX: 6 });
+    expect(hit.isConnected).toBe(true); expect(g.contains(hit)).toBe(true);
+    fireEvent.pointerUp(hit, o); if (pointerType === "touch") fireEvent.pointerLeave(hit, o);
+    fireEvent.click(hit, o);
+    expect(box(/^Ministry: Health/)).toBe(g); expect(g.getAttribute("aria-current")).toBe("true"); expect(g.getAttribute("aria-expanded")).toBe("true");
+  });
+  it("the card never takes a pointer", () => { expect(readFileSync("src/css/datatip.css", "utf8")).toMatch(/\.ub-datatip \{[^}]*pointer-events: none/); });
+  it.each(["fit", "zoom"] as const)("the middle of a box's target is its bar, not its label: %s", (mode) => {
+    const { container } = chart({ mode, defaultOpen: budgetOpen });
+    for (const g of container.querySelectorAll(".ub-sankey-node")) {
+      const [hit, bar] = [".ub-sankey-hit", ".ub-sankey-bar"].map((q) => { const r = g.querySelector(q)!; return [Number(r.getAttribute("x")), Number(r.getAttribute("width"))] as const; });
+      const xs = [...g.querySelectorAll(".ub-sankey-fan path")].flatMap((p) => [...p.getAttribute("d")!.matchAll(/(-?[\d.]+),/g)].map((m) => Number(m[1])));
+      const lo = Math.min(hit![0], ...xs), hi = Math.max(hit![0] + hit![1], ...xs), mid = (lo + hi) / 2;
+      expect(mid).toBeGreaterThan(bar![0]); expect(mid).toBeLessThan(bar![0] + bar![1]);
+    }
   });
 });
 

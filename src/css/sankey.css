@@ -44,6 +44,9 @@
 .ub-sankey-head::before { content: ""; height: var(--border-width-emphasis); margin-bottom: var(--space-1-5); background: var(--color-rule-strong); }
 .ub-sankey-head > * { overflow: hidden; text-overflow: ellipsis; }
 .ub-sankey-head strong { font: var(--font-weight-label) var(--text-sm) / var(--leading-snug) var(--font-label); }
+/* too narrow for its name on one line: the name takes the total's line too */
+.ub-sankey-head[data-tight] strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ub-sankey-head[data-tight] span { display: none; }
 .ub-sankey-head span { font: var(--text-xs) / var(--leading-snug) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
 /* where the columns carry on past the edge */
 .ub-sankey-more { position: absolute; z-index: var(--z-sticky); top: calc(var(--border-width-emphasis) + var(--space-1)); }
@@ -56,6 +59,7 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .ub-sankey-heads { height: calc(var(--space-6) + var(--space-1)); }
   .ub-sankey-head { grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); align-items: baseline; gap: 0 var(--space-1-5); }
+  .ub-sankey-head[data-tight] strong { -webkit-line-clamp: 1; }
   .ub-sankey-head::before { grid-column: 1 / -1; margin-bottom: var(--space-1); }
   .ub-sankey-wide:has(> .ub-sankey-more[data-side="left"]) .ub-sankey-head:first-child > span { margin-left: 0; }
   .ub-sankey-wide:has(> .ub-sankey-more[data-side="right"]) .ub-sankey-head:last-child > strong { margin-right: 0; }
@@ -119,8 +123,8 @@
 
 /* ---------- zoom ---------- */
 /* the control has a strip of its own under the canvas: over it, it covered whatever label came last */
-/* One finger pans and two zoom. While everything shows there is nothing to pan, so a finger going up or down scrolls the
-   page as usual; zoomed in, sankey.tsx passes the finger on to the page when the chart is at its top or foot. */
+/* One finger pans and two zoom. While the chart's height fits there is nothing to pan up or down, so a finger going that way
+   scrolls the page as usual; otherwise sankey.tsx passes the finger on to the page when the chart is at its top or foot. */
 .ub-sankey-host[data-mode="zoom"] .ub-sankey-area .ub-sankey { cursor: grab; touch-action: none; }
 .ub-sankey-host[data-mode="zoom"] .ub-sankey-area .ub-sankey[data-whole] { touch-action: pan-y; }
 .ub-sankey[data-dragging], .ub-sankey[data-dragging] * { cursor: grabbing !important; }
@@ -172,6 +176,9 @@
 .ub-sankey-explorer .ub-sankey-main { flex: 1 1 auto; min-height: 0; }
 /* the panel is flush with the toolbar's rule and the chart's foot; the chart keeps clear of its edge */
 .ub-sankey-main:has(> .ub-sankey-panel:not([hidden])) > .ub-sankey-host { padding-right: var(--space-4); }
+/* a finger's scrollbar lies over the list, and the page's own may lie over the panel's edge: the figures stay clear of both */
+@media (pointer: coarse) { .ub-sankey-panel .ub-overlay-body > .ub-overlay-stack { padding-right: var(--space-6); } }
+@media (max-height: 480px) and (orientation: landscape) { .ub-sankey-panel .ub-overlay-body > .ub-overlay-stack { padding-right: var(--space-6); } }
 /* the panel's title takes focus so a screen reader starts there; it isn't a control, so it gets no box */
 .ub-sankey-panel .ub-overlay-title :focus-visible { outline: none; }
 /* Beside the chart at every width that has columns: over it, it hid the column that the same press had just opened. The
@@ -185,8 +192,12 @@
   .ub-sankey-explorer .ub-sankey-main:has(> .ub-sankey-panel:not([hidden])) > .ub-sankey-host { padding-right: calc(var(--sheet-width) + var(--space-4)); }
 }
 @container (max-width: 980px) {
-  /* the buttons take a line of their own here, so nothing holds the end of the first: the two boxes share all of it */
-  .ub-sankey-explorer > .ub-toolbar > .ub-toolbar-group[data-grow] { max-width: none; }
+  /* One row on a tablet and an open foldable: the two boxes give up width first, down to what their words need, and the
+     buttons go without their pictures. Where that still isn't enough the buttons take a second row, and the boxes all of the first. */
+  .ub-sankey-explorer > .ub-toolbar { gap: var(--space-2); }
+  .ub-sankey-explorer > .ub-toolbar > .ub-toolbar-group[data-grow] { flex: 1 1 calc(var(--space-16) * 2); min-width: calc(var(--space-16) * 2); max-width: none; }
+  .ub-sankey-explorer > .ub-toolbar > .ub-toolbar-group[data-grow][data-wide-only] { flex-basis: calc(var(--space-16) * 2.25); min-width: calc(var(--space-16) * 2.25); }
+  .ub-sankey-explorer > .ub-toolbar > .ub-toolbar-end > .ub-btn > .ub-icon { display: none; }
 }
 @container (max-width: 640px) {
   .ub-sankey-explorer [data-wide-only] { display: none; }

@@ -191,6 +191,10 @@ dialog.ub-dialog[open] { animation: ub-dialog-in var(--duration-base) var(--ease
 @media (max-width: 980px) {
   .ub-sheet[data-docked] { position: absolute; inset: 0 0 0 auto; z-index: var(--z-overlay); width: min(var(--sheet-width), 92%); }
 }
+/* an open fold or a tablet: beside the chart, which makes room, so it never covers what was just chosen */
+@media (max-width: 980px) and (not (max-width: 640px)) {
+  :where(.ub-docked) .ub-sheet[data-docked] { position: relative; inset: auto; }
+}
 @media (max-width: 640px) {
   .ub-sheet[data-docked] { --docked-from: 0 100%; contain: none; position: fixed; inset: auto 0 var(--over-keyboard) 0; min-width: 100%; height: auto; min-height: 0; max-height: min(max(70dvh, calc(var(--space-16) * 5)), var(--sheet-max)); border-width: var(--border-width-current) 0 0; border-top-color: var(--sheet-accent, var(--color-panel-edge)); }
 }

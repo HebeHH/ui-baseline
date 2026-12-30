@@ -217,7 +217,7 @@ export function DataTable(props) {
     const clearable = active.length > 0 && !plain;
     // room for the longest it can say, so a filter doesn't nudge the boxes beside it
     const words = String(number(rows.length)).length * 2 + noun.length + 5 + (filterable.length ? 15 : 0);
-    return (_jsxs("div", { className: cx("ub-dt", className), "data-density": density, children: [(filterable.length > 0 || rows.length > 0) && (_jsxs("div", { className: "ub-dt-bar", "data-density": "compact", children: [filterable.length > 0 && (_jsx("div", { className: "ub-dt-filters", role: "search", "aria-label": `Filter ${noun}`, children: filterable.map((c) => {
+    return (_jsxs("div", { className: cx("ub-dt", className), "data-density": density, children: [(filterable.length > 0 || rows.length > 0) && (_jsxs("div", { className: "ub-dt-bar", "data-density": "compact", children: [filterable.length > 0 && (_jsx("div", { className: "ub-dt-filters", role: "search", "aria-label": `Filter ${noun}`, style: { "--filters": filterable.length }, children: filterable.map((c) => {
                             const f = filters[c.key], change = (v) => (c.bind ? share(c, v) : setFilter(c.key, v));
                             if (c.by === "multiselect")
                                 return _jsx(MultiSelect, { label: c.label, noun: c.noun ?? plural(c.label), options: c.options, value: picks(f), onValueChange: change }, c.key);

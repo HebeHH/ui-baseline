@@ -56,9 +56,12 @@ export function Half({ side, ...common }: Common & { side: Side }) {
   );
 }
 
+/** A ministry's name over a column: short on a phone, where four columns share the screen. */
+const Name = ({ of, short }: { of: string; short?: Record<string, string> }) => (short?.[of] ? <><span className="compare-long">{of}</span><span className="compare-short">{short[of]}</span></> : of);
+
 const times = (r: number) => (r >= 10 ? `${number(r)} times` : `${number(r, 1)} times`);
 
-export function Difference(common: Common) {
+export function Difference({ short, ...common }: Common & { /** Shorter names, for the heads of the table on a phone. */ short?: Record<string, string> }) {
   const { a, b } = usePair(common);
   const { ministries } = common;
   const all = ministries.reduce((n, m) => n + m.total, 0);
@@ -88,10 +91,10 @@ export function Difference(common: Common) {
         </p>
       </div>
       <div className="ub-stack">
-        <div className="ub-table-wrap" role="region" aria-label="The two ministries side by side" tabIndex={0}>
+        <div className="ub-table-wrap" data-tight="" role="region" aria-label="The two ministries side by side" tabIndex={0}>
           <table className="ub-table">
             <caption className="ub-sr-only">The two ministries side by side</caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col" data-num="">{a.name}</th><th scope="col" data-num="">{b.name}</th><th scope="col" data-num="">Difference</th></tr></thead>
+            <thead><tr><th scope="col">Measure</th><th scope="col" data-num=""><Name of={a.name} short={short} /></th><th scope="col" data-num=""><Name of={b.name} short={short} /></th><th scope="col" data-num="">Difference</th></tr></thead>
             <tbody>{rows.map(([what, x, y, d]) => <tr key={what}><td>{what}</td><td data-num="">{x}</td><td data-num="">{y}</td><td data-num=""><strong>{d}</strong></td></tr>)}</tbody>
           </table>
         </div>

@@ -12,6 +12,8 @@
   numbers on the <col>s, see lib/table-columns.ts. data-narrow="fold|hide" on a
   <th>, <td> or <col>: gone when the table is narrow, and data-fold on the first
   cell holds what then shows under it.
+
+  data-tight on the wrapper of a plain table: narrow, it squeezes instead of scrolling.
 */
 .ub-table-wrap {
   --table-bg: var(--color-surface);
@@ -100,13 +102,24 @@
   .ub-table td[data-fold]::after { content: attr(data-fold); display: block; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 }
 
+/* data-tight on the wrapper: a small table to compare things in, where every column is the point. Narrow, it takes the width
+   it has and never scrolls: tighter cells, headings that break inside a long word, and a figure's unit on a line of its own */
+@container ub-table (max-width: 640px) {
+  .ub-table-wrap[data-tight] > .ub-table { --cell-x: var(--space-1); --col-min: 0px; table-layout: fixed; font-size: var(--text-xs); }
+  .ub-table-wrap[data-tight] :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+  .ub-table-wrap[data-tight] th { hyphens: auto; }
+  .ub-table-wrap[data-tight] :is(th, td):first-child { width: 27%; padding-left: var(--space-0-5); }
+  .ub-table-wrap[data-tight] :is(th, td):last-child { padding-right: var(--space-0-5); }
+}
+
 /* ---------- data table ---------- */
 .ub-dt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: 100%; }
-/* filters from the left, the count and Clear filters on the same row at the table's right edge */
+/* filters from the left, the count and Clear filters on the same row at the table's right edge, or under them when all the
+   filters (--filters: how many) wouldn't fit beside it. They are equal columns that fill their row, as many as fit, and no
+   wider than they need; in a bar under 640 wide no limit, so they end where the table does */
 .ub-dt-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.ub-dt-filters { flex: 1 1 0; min-width: min(100%, calc(var(--space-16) * 4)); display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
-/* no wider than they need beside the count; in a bar under 640 wide no limit, so they end where the table does */
-.ub-dt-filters > * { flex: 1 1 calc(var(--space-16) * 2.5); max-width: max(calc(var(--space-16) * 4.5), calc((var(--space-16) * 10 - 100%) * 999)); }
+.ub-dt-filters { --room: calc(var(--filters, 1) * var(--space-16) * 2.5 + (var(--filters, 1) - 1) * var(--space-3)); flex: 1 1 min(100%, var(--room)); min-width: 0; max-width: max(calc(var(--filters, 1) * (var(--space-16) * 4.5 + var(--space-3)) - var(--space-3)), calc((var(--space-16) * 10 - 100%) * 999)); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 2.5)), 1fr)); align-items: end; gap: var(--space-2) var(--space-3); }
+.ub-dt-filters > * { min-width: 0; }
 .ub-dt-status { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); min-width: min(100%, calc(var(--words, 0) * 1ch)); min-height: var(--size-control); margin-left: auto; white-space: nowrap; font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 /* --hold: as tall as it has been, up to most of a screen, so a filter doesn't pull up the page below */
 .ub-dt-body { display: flex; flex-direction: column; gap: var(--space-3); min-height: min(var(--hold, 0px), 80vh); }

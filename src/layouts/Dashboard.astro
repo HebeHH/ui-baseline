@@ -16,9 +16,11 @@ const { controls } = await filled(Astro.slots, "controls");
 <Page {...page} width={width}>
   <slot name="head" slot="head" />
   <slot name="ribbon" slot="ribbon" />
-  <PageHead title={page.title} dek={dek}><slot name="actions" slot="actions" /></PageHead>
-  {figures.length > 0 && <KeyFigures figures={figures} />}
-  {controls && <div class="ub-stage-tools"><Fragment set:html={controls} /></div>}
+  <div class="ub-dash-top">
+    <PageHead title={page.title} dek={dek}><slot name="actions" slot="actions" /></PageHead>
+    {figures.length > 0 && <KeyFigures figures={figures} />}
+    {controls && <div class="ub-stage-tools"><Fragment set:html={controls} /></div>}
+  </div>
   <DashboardGrid>
     <slot name="lead" slot="lead" />
     <slot name="side" slot="side" />

@@ -265,7 +265,7 @@ export function DataTable(props: DataTableProps) {
       {(filterable.length > 0 || rows.length > 0) && (
         <div className="ub-dt-bar" data-density="compact">
           {filterable.length > 0 && (
-            <div className="ub-dt-filters" role="search" aria-label={`Filter ${noun}`}>
+            <div className="ub-dt-filters" role="search" aria-label={`Filter ${noun}`} style={{ "--filters": filterable.length } as React.CSSProperties}>
               {filterable.map((c) => {
                 const f = filters[c.key], change = (v: string[] | string) => (c.bind ? share(c, v) : setFilter(c.key, v));
                 if (c.by === "multiselect") return <MultiSelect key={c.key} label={c.label} noun={c.noun ?? plural(c.label)} options={c.options} value={picks(f)} onValueChange={change} />;

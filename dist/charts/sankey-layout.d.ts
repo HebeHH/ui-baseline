@@ -162,6 +162,8 @@ export interface LayoutInput {
     metrics?: SankeyMetrics;
     /** Real letter widths, once there are any. */
     measure?: Measure;
+    /** How amounts are written. Zoom gives every box the lines its name and amount need at full size. */
+    format?: (v: number) => string;
 }
 export interface SankeyLayout {
     boxes: Box[];
@@ -231,10 +233,12 @@ export interface LabelInput {
     height: number;
     /** Set the biggest boxes' figures large, and let a name push its figure out. A plain list of rows wants neither. */
     leads?: boolean;
+    /** A canvas that moves: a column that is partly past the right edge keeps its labels as they are and the edge cuts them off, as on a map. */
+    canvas?: boolean;
 }
 /** Room the last column's labels want beside it, in px. The other columns have the next column to stop at; this one has the edge of the chart. */
 export declare function tailRoom(layout: SankeyLayout, { format, measure, width }: Pick<LabelInput, "format" | "measure" | "width">): number;
 /** Text for the boxes in view, at a constant size whatever the zoom. Biggest first; none ever covers another. */
-export declare function placeLabels(layout: SankeyLayout, { format, measure, view, width, height, leads }: LabelInput): Label[];
+export declare function placeLabels(layout: SankeyLayout, { format, measure, view, width, height, leads, canvas }: LabelInput): Label[];
 /** The kind of thing it is, unless its name says so already ("Development spending" over "Development expenditure"). */
 export declare function kindLine(kind: string | undefined, label: string): string;

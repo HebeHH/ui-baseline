@@ -191,7 +191,7 @@ export function nameTile(t: Leaf, w: number, h: number): Omit<TileName, "in"> | 
  */
 export const maps = [
   { kind: "wide", w: 1320, h: 800, windows: { wide: [1320, 670], mid: [940, 670] } },
-  { kind: "narrow", w: 460, h: 330, windows: { tablet: [600, 330], phone: [320, 270] } },
+  { kind: "narrow", w: 460, h: 330, windows: { tablet: [579, 270], phone: [280, 240] } },
 ].map(({ kind, w, h, windows }) => ({
   kind, w, h,
   tiles: tiles(w, h).map((t) => {

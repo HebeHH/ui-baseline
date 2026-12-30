@@ -21,11 +21,16 @@
   be the current one. The script reads it from here, so each variant can place its own. A linked step
   lands with its top above that line, and every box is tall enough to keep the next top below it.
 
+  --scrolly-head is the masthead's height where a scrolly opens the page and the masthead scrolls away: a graphic beside
+  the text is that much lower, so the first screen holds all of it. Under a masthead that stays, --sticky-top does this.
+
   With JavaScript off nothing is dimmed and the graphic keeps its first state.
 */
 /* ---------- stack, and everything the variants share ---------- */
 /* a block, not a grid: a sticky grid item can't travel past its own row, so the graphic would let go at once */
-.ub-scrolly { --scrolly-text: 4fr; --scrolly-graphic: 8fr; --scrolly-line: 72; --scrolly-top: var(--sticky-top, 0px); --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; position: relative; }
+.ub-scrolly { --scrolly-text: 4fr; --scrolly-graphic: 8fr; --scrolly-line: 72; --scrolly-head: 0px; --scrolly-top: var(--sticky-top, 0px); --scrolly-stage: 46svh; --scrolly-step: 48svh; --scrolly-land: 46svh; position: relative; }
+:root:has(.ub-masthead:not([data-sticky])) :is(#main, #main > .ub-wrap:first-child) > .ub-scrolly:first-child { --scrolly-head: var(--size-control-lg); }
+:root:has(.ub-masthead[data-variant="compact"]:not([data-sticky])) :is(#main, #main > .ub-wrap:first-child) > .ub-scrolly:first-child { --scrolly-head: var(--size-control); }
 .ub-scrolly-graphic { position: sticky; z-index: 1; top: var(--scrolly-top); height: var(--scrolly-stage); align-self: start; padding-block: var(--space-2); background: var(--color-ground); border-bottom: var(--border-width-control) solid var(--color-rule-strong); }
 /* clipped, so a graphic too big for it is cut off instead of lying over the text. The margin is for outlines on its edge */
 .ub-scrolly-stage { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; overflow: clip; overflow-clip-margin: var(--space-1); }
@@ -47,7 +52,7 @@
 
 /* ---------- side ---------- */
 @media not (max-width: 980px), (orientation: landscape) {
-  .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-8); }
+  .ub-scrolly[data-variant="side"] { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--scrolly-head) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-8); }
   .ub-scrolly[data-variant="side"] > .ub-scrolly-graphic { grid-area: 1 / 2; padding-block: 0; background: transparent; border-bottom: 0; }
   .ub-scrolly[data-variant="side"] > .ub-scrolly-steps { grid-area: 1 / 1; }
   .ub-scrolly[data-variant="side"][data-side="right"] { grid-template-columns: minmax(0, var(--scrolly-graphic)) minmax(0, var(--scrolly-text)); }
@@ -84,7 +89,7 @@
 
 /* ---------- over and stack in a window wider than tall: the same arrangement as side ---------- */
 @media (max-width: 980px) and (orientation: landscape), (max-height: 480px) and (orientation: landscape) {
-  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-6); }
+  .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) { --scrolly-line: 60; --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-4)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--scrolly-head) - var(--space-8)); --scrolly-step: 70svh; --scrolly-land: var(--space-4); display: grid; grid-template-columns: minmax(0, var(--scrolly-text)) minmax(0, var(--scrolly-graphic)); column-gap: var(--space-6); }
   .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) > .ub-scrolly-graphic { grid-area: 1 / 2; padding-block: 0; background: transparent; border-bottom: 0; }
   .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"])) > .ub-scrolly-steps { grid-area: 1 / 1; }
   .ub-scrolly:is([data-variant="stack"], [data-variant="over"]:not([data-narrow="keep"]))[data-side="right"] { grid-template-columns: minmax(0, var(--scrolly-graphic)) minmax(0, var(--scrolly-text)); }
@@ -102,7 +107,8 @@
 }
 /* a phone held sideways: the drawing gets every pixel of the height it can */
 @media (max-height: 480px) and (orientation: landscape) {
-  .ub-scrolly[data-variant]:not([data-variant="over"][data-narrow="keep"]) { --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-2)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--space-4)); --scrolly-land: var(--space-2); }
+  .ub-scrolly[data-variant]:not([data-variant="over"][data-narrow="keep"]) { --scrolly-top: calc(var(--sticky-top, 0px) + var(--space-2)); --scrolly-stage: calc(100svh - var(--sticky-top, 0px) - var(--scrolly-head) - var(--space-4)); --scrolly-land: var(--space-2); }
+  :root:has(.ub-masthead:not([data-sticky])) :is(#main, #main > .ub-wrap:first-child) > .ub-scrolly.ub-scrolly:first-child { --scrolly-head: var(--size-control-sm); }
   .ub-scrolly-text > .ub-heading { font-size: var(--text-md); }
 }
 

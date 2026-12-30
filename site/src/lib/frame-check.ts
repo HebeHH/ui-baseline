@@ -25,7 +25,7 @@ export function pretendTouch(doc: Document): number {
   } };
   const win = doc.defaultView!, real = win.matchMedia.bind(win);
   win.matchMedia = (query) => real(swap(query));
-  doc.documentElement.style.scrollbarWidth = "none"; // a phone's scrollbar takes no room
+  const bars = doc.createElement("style"); bars.textContent = "* { scrollbar-width: none !important }"; doc.head.append(bars); // a phone's scrollbars take no room
   for (const sheet of doc.styleSheets) try { walk(sheet.cssRules); } catch { /* another site's sheet */ }
   return changed;
 }

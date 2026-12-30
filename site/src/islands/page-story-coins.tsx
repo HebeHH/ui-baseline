@@ -3,7 +3,7 @@
 import "ui-baseline/css/legend.css";
 import "ui-baseline/css/card.css";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { textWidth } from "ui-baseline/charts/geometry";
+import { declutter, textWidth, wrap } from "ui-baseline/charts/geometry";
 import { fill } from "ui-baseline/lib/chart-theme";
 import { useShared } from "ui-baseline/state";
 
@@ -33,7 +33,7 @@ export interface CoinStep {
 export interface CoinFieldProps { steps: CoinStep[]; /** The Scrolly's bind. */ bind: string }
 
 type Spot = [x: number, y: number, r: number];
-interface Tag { group: CoinGroup; x: number; y: number; w: number; h: number; as: "row" | "pile" | "rest"; /** The amount under the name (true), or left out (null). */ stacked?: boolean | null }
+interface Tag { group: CoinGroup; /** The name, or the short one where the whole wouldn't fit. */ text: string; x: number; y: number; w: number; h: number; /** line: name and amount on one line, beside a band. */ as: "row" | "pile" | "line" | "rest"; /** The amount under the name (true), or left out (null). */ stacked?: boolean | null }
 export interface Plan { spots: Spot[]; tags: Tag[] }
 const SERVER = { w: 860, h: 660 };
 const BIGGEST = 64; // past this a coin stops looking like one of a hundred
@@ -44,17 +44,30 @@ const best = (options: number[], size: (n: number) => number) => options.reduce(
 /** How the rows of a step are drawn. */
 export interface RowSet { /** Across a coin. */ d: number; cols: number; /** The amount: beside the name, under it, or nowhere. */ amount: "beside" | "under" | "none" }
 const shortName = (g: CoinGroup) => g.short ?? g.label;
+/** Text size in the field, --text-xs or --text-sm, its line height (--leading-snug), and the space between a name and its amount. */
+const sizeAt = (w: number) => (w < 560 ? 12 : 13), LEADING = 1.25, APART = 12;
+/** How many px a name and its amount take in a tag, down. The same sum the browser does, with widths on the safe side. */
+export function tagHeight(t: Pick<Tag, "text" | "group" | "w" | "as" | "stacked">, size: number): number {
+  const beside = t.stacked === undefined && t.as !== "pile", under = t.stacked === true || t.as === "pile";
+  const lines = wrap(t.text, t.w - (beside ? textWidth(t.group.value, { size, face: "data" }) + APART : 0), 9, { size, bold: true })?.length ?? 9;
+  return (lines + Number(under)) * size * LEADING;
+}
+/** The whole name where the tag has the lines for it, else the short one. */
+const named = (t: Omit<Tag, "text">, size: number, short: boolean): Tag => {
+  const whole = { ...t, text: t.group.label };
+  return short || tagHeight(whole, size) > t.h + 1 ? { ...t, text: shortName(t.group) } : whole;
+};
 
 /** Everything about a step's rows drawn as `set` says, or null when they don't fit the box. */
 function rowsOf(step: CoinStep, w: number, h: number, { d, cols, amount }: RowSet) {
   const narrow = w < 560, n = Math.ceil(step.groups.length / cols), between = cols > 1 ? 14 : 0, wide = (w - between * (cols - 1)) / cols;
-  const size = narrow ? 12 : 13; // --text-xs and --text-sm
+  const size = sizeAt(w);
   const names = Math.max(...step.groups.map((g) => textWidth(shortName(g), { size, bold: true }))), amounts = Math.max(...step.groups.map((g) => textWidth(g.value, { size, face: "data" })));
-  // one column has room to spare; in two or three the names take what they need, so the coins get the rest
-  const name = Math.ceil(cols === 1 ? (narrow ? w * 0.46 : Math.min(300, w * 0.38)) : amount === "none" ? names : amount === "under" ? Math.max(names, amounts) : names + 12 + amounts);
+  // one column has room to spare, but never less than the short names need on one line; in two or three the names take what they need, so the coins get the rest
+  const name = Math.ceil(cols === 1 ? Math.max(narrow ? w * 0.46 : Math.min(300, w * 0.38), names + APART + amounts) : amount === "none" ? names : amount === "under" ? Math.max(names, amounts) : names + APART + amounts);
   const gap = narrow || cols > 1 ? 8 : 16, across = Math.floor((wide - name - gap) / d), most = Math.max(...step.groups.map((g) => g.coins.length));
   if (across < 1) return null;
-  const lines = Math.ceil(most / across), text = amount === "under" ? size * 2.2 : narrow ? 14 : 20;
+  const lines = Math.ceil(most / across), text = amount === "under" ? size * 2.2 : narrow ? 15 : 20;
   const over = Math.floor(w / d), title = narrow ? 22 : 30;
   const rest = step.rest ? { across: over, title, gap: narrow ? 6 : 16, high: Math.ceil(step.rest.coins.length / over) * d } : null;
   const under = rest ? rest.title + rest.gap + rest.high : 0, least = Math.max(text, lines * d * 1.12);
@@ -93,16 +106,24 @@ export function plan(step: CoinStep, w: number, h: number, set = rowSet([step], 
   const spots: Spot[] = [], tags: Tag[] = [], narrow = w < 560;
   const put = (coin: number, x: number, y: number, d: number) => { spots[coin] = [x, y, d * 0.46]; };
 
+  const size = sizeAt(w), tag = (t: Omit<Tag, "text">) => tags.push(named(t, size, narrow || set.cols > 1 && t.as === "row"));
+
   const as = step.as === "bands" && narrow ? "rows" : step.as; // no room for names beside the square
   if (as === "block" || as === "bands") {
-    // ten to a row, or twenty where the box is that much wider than it is high
-    const per = as === "block" && w >= h * 2.5 ? 20 : 10, d = Math.min(h / (100 / per), (as === "bands" ? w - 210 : w) / per), left = narrow ? (w - d * per) / 2 : 0;
+    // ten to a row, or twenty where the box is that much wider than it is high: a square would leave half of it empty
+    const per = as === "block" && w >= h * 1.7 ? 20 : 10, d = Math.min(h / (100 / per), (as === "bands" ? w - 210 : w) / per), left = narrow ? (w - d * per) / 2 : 0, down = per === 20 ? (h - d * 5) / 2 : 0;
+    // names beside the bands: the amount under each, or on its line where the bands are lower than two lines. Thin bands
+    // side by side push each other's names apart
     let n = 0;
+    const middles = step.groups.map((g) => { const m = (n + g.coins.length / 2) / 10 * d; n += g.coins.length; return m; });
+    n = 0;
+    const two = size * LEADING * 2 + 2, one = size * LEADING + 1, under = middles.every((m, i) => !i || m - middles[i - 1]! >= two), high = under ? two : one;
+    const names = as === "bands" ? declutter(middles.map((y) => ({ y, h: high, rank: 0 })), 0, h) : [];
+    if (names.includes(null)) return pour(step, w, h);
     for (const group of step.groups) {
-      const middle = (n + group.coins.length / 2) / 10;
-      for (const c of group.coins) { put(c, left + (n % per + 0.5) * d, (Math.floor(n / per) + 0.5) * d, d); n++; }
-      if (as === "bands") tags.push({ group, x: d * 10 + 20, y: middle * d - 20, w: w - d * 10 - 20, h: 40, as: "pile" });
+      for (const c of group.coins) { put(c, left + (n % per + 0.5) * d, down + (Math.floor(n / per) + 0.5) * d, d); n++; }
     }
+    step.groups.forEach((group, i) => { if (as === "bands") tag({ group, x: d * 10 + 20, y: names[i]! - high / 2, w: w - d * 10 - 20, h: high, as: under ? "pile" : "line" }); });
   } else if (as === "rows") {
     const { d } = set, fit = rowsOf(step, w, h, set);
     if (!fit) return pour(step, w, h);
@@ -110,11 +131,11 @@ export function plan(step: CoinStep, w: number, h: number, set = rowSet([step], 
     step.groups.forEach((group, i) => {
       const x = Math.floor(i / n) * (wide + between), y = (i % n + 0.5) * row;
       group.coins.forEach((c, j) => put(c, x + name + gap + (Math.floor(j / lines) + 0.5) * d, y + (j % lines - (lines - 1) / 2) * d, d));
-      tags.push({ group, x, y: y - row / 2, w: name, h: row, as: "row", stacked: set.amount === "under" ? true : set.amount === "none" ? null : undefined });
+      tag({ group, x, y: y - row / 2, w: name, h: row, as: "row", stacked: set.amount === "under" ? true : set.amount === "none" ? null : undefined });
     });
     if (step.rest && rest) {
       const top = Math.max(n * row + rest.gap, h - rest.title - rest.high);
-      tags.push({ group: step.rest, x: 0, y: top, w, h: rest.title, as: "rest" });
+      tag({ group: step.rest, x: 0, y: top, w, h: rest.title, as: "rest" });
       step.rest.coins.forEach((c, i) => put(c, (i % rest.across + 0.5) * d, top + rest.title + (Math.floor(i / rest.across) + 0.5) * d, d));
     }
   } else {
@@ -127,7 +148,7 @@ export function plan(step: CoinStep, w: number, h: number, set = rowSet([step], 
     let y = 0;
     shelves.forEach((shelf, s) => {
       shelf.forEach((group, i) => {
-        tags.push({ group, x: i * cell, y, w: cell - gap, h: title, as: "pile" });
+        tag({ group, x: i * cell, y, w: cell - gap, h: title, as: "pile" });
         group.coins.forEach((c, j) => put(c, i * cell + (j % cols + 0.5) * d, y + title + (Math.floor(j / cols) + 0.5) * d, d));
       });
       y += title + deep[s]! * d + gap;
@@ -174,7 +195,7 @@ export function CoinField({ steps, bind }: CoinFieldProps) {
           {spots.map(([x, y, r], i) => <circle key={i} r={1} data-quiet={step.slots[i]! < 0 ? "" : undefined} data-dim={back.has(i) ? "" : undefined} style={{ "--i": i, transform: `translate(${px(x)}px, ${px(y)}px) scale(${px(r)})`, fill: step.slots[i]! < 0 ? undefined : fill(step.slots[i]!) } as CSSProperties} />)}
         </svg>
         {/* text needs the real box: before the first measurement only the first step, which has none, is ever drawn */}
-        {size && <div key={at} className="story-coins-tags" aria-hidden="true">{tags.map((t) => t.group.label && <p key={t.group.label} data-as={t.as} data-stacked={t.stacked ? "" : undefined} data-dim={t.as === "rest" ? undefined : dim(t.group.label)} style={{ left: px(t.x), top: px(t.y), width: px(t.w), height: px(t.h) }}><b>{narrow || rows.cols > 1 && t.as === "row" ? shortName(t.group) : t.group.label}</b>{t.stacked !== null && <span>{t.group.value}</span>}</p>)}</div>}
+        {size && <div key={at} className="story-coins-tags" aria-hidden="true">{tags.map((t) => t.group.label && <p key={t.group.label} data-as={t.as} data-stacked={t.stacked ? "" : undefined} data-dim={t.as === "rest" ? undefined : dim(t.group.label)} style={{ left: px(t.x), top: px(t.y), width: px(t.w), height: px(t.h) }}><b>{t.text}</b>{t.stacked !== null && <span>{t.group.value}</span>}</p>)}</div>}
       </div>
       <div className="story-coins-foot">
         {step.note && <span>{step.note}</span>}

@@ -96,11 +96,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   @media (max-width: 1100px) { .tools :global(.ub-cluster) { grid-column: 1 / -1; justify-content: flex-start; } } /* check-tokens: ok as above */
   .every { margin-top: var(--space-8); }
   .dots-key { display: none; }
-  /* a phone: only the filter and the hint, so the map starts on the first screen. With nothing chosen the summary repeats the key figures */
-  @media (max-width: 640px) {
-    .tools { grid-template-columns: minmax(0, 1fr); }
+  /* a phone, a fold or an upright tablet: only the filter and the hint, so the map starts on the first screen. With nothing
+     chosen the summary repeats the key figures */
+  @media (max-width: 980px) {
+    .tools :global(.ub-cluster) { grid-column: auto; }
     .tools :global(.tools-key) { display: none; }
     .tools :global([data-idle] > [role="status"]) { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .dots-key { display: block; }
+  }
+  @media (max-width: 640px) { .tools { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 980px) and (not (max-width: 640px)) { .tools :global(.ub-cluster) { flex-wrap: nowrap; } } /* the words take a second line, not the button: then nothing below moves */
+  /* a phone held sideways: beside the page's title. The hint, and the button that stands in for it, keep the place of one line */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .tools { grid-template-columns: calc(var(--space-16) * 2.5) max-content; column-gap: var(--space-4); }
+    .tools :global(.tools-key) { display: none; }
+    .tools :global([role="status"]) { position: absolute; width: 0; height: 0; overflow: hidden; }
     .dots-key { display: block; }
   }
 </style>

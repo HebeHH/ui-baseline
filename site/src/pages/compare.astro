@@ -3,7 +3,7 @@ import "ui-baseline/css/layout.css";
 import Split from "ui-baseline/layouts/Split.astro";
 import QuerySwitch from "../components/QuerySwitch.astro";
 import { Difference, Half, Pick } from "../islands/page-dashboard-compare";
-import { budget } from "../data/budget-tree";
+import { budget, SHORT } from "../data/budget-tree";
 import { ministryDetails as ministries } from "../data/dashboard";
 import { site } from "../data/site-nav";
 const start = { a: "Health", b: "Education" };
@@ -21,7 +21,7 @@ const start = { a: "Health", b: "Education" };
 
   <section class="below">
     <h2 class="ub-heading" data-size="section">The difference</h2>
-    <Difference client:visible ministries={ministries} start={start} />
+    <Difference client:visible ministries={ministries} start={start} short={SHORT} />
     <p class="ub-small">Source: {budget.meta.sources[0]!.title}. Organs of State groups the courts, Parliament and six other offices, and is counted as one ministry.</p>
   </section>
 </Split>
@@ -40,5 +40,10 @@ const start = { a: "Health", b: "Education" };
     .compare-difference > :last-child { grid-column: 1 / -1; grid-row: auto; }
     .compare-difference .ub-pull-figure { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   }
-  @media (max-width: 640px) { .compare-difference { grid-template-columns: minmax(0, 1fr); } }
+  .compare-short { display: none; }
+  @media (max-width: 640px) {
+    .compare-difference { grid-template-columns: minmax(0, 1fr); }
+    .compare-long { display: none; }
+    .compare-short { display: inline; }
+  }
 </style>

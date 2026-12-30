@@ -86,10 +86,11 @@ export function SankeyExplorer({ bind, nodes, label, format, titles, sides, filt
           </div>
         )}
         <div className="ub-toolbar-end">
+          {/* first, so it is in sight when the row is too short and slides */}
+          <div data-wide-only=""><ToggleGroup label="Layout" labelHidden options={MODES} value={mode} onValueChange={(v) => setMode(v as SankeyMode)} /></div>
           <Button data-wide-only="" size="sm" variant="ghost" icon="layers" disabled={!next.length} title={next.length ? undefined : "Every branch is open"} onClick={() => setOpen(openBranch(open, ...next))}>Open next level</Button>
           <Button data-wide-only="" size="sm" variant="ghost" icon="collapse" disabled={!open.length} onClick={() => { setOpen([]); if (selected && (tree.byId.get(selected)?.depth ?? 0) > 1) setSelected(null); }}>Collapse all</Button>
           <Button size="sm" variant="ghost" icon="undo" disabled={pristine} onClick={() => { setOpen(start); setSelected(null); setPicked([]); setMode(defaultMode); }}>Reset</Button>
-          <div data-wide-only=""><ToggleGroup label="Layout" labelHidden options={MODES} value={mode} onValueChange={(v) => setMode(v as SankeyMode)} /></div>
         </div>
       </div>
       <div className="ub-docked ub-sankey-main">

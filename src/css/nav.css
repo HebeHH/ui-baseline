@@ -35,12 +35,12 @@
 }
 .ub-tab-count { font: var(--text-xs) var(--font-data); font-variant-numeric: var(--numeric); color: var(--color-ink-muted); }
 .ub-tab-panel:focus-visible { outline-offset: var(--space-1); }
-.ub-tabs[data-orientation="vertical"] { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+.ub-tabs[data-orientation="vertical"] { grid-template-columns: minmax(min(40%, calc(var(--space-16) * 3.25)), 1fr) minmax(0, 3fr); }
 /* down the side: the rule and the mark are at the start, beside the words, so they stay with them at any width */
 .ub-tabs-list[data-orientation="vertical"] { flex-direction: column; overflow: visible; max-width: calc(var(--space-16) * 5); box-shadow: inset var(--border-width-control) 0 0 var(--color-rule-strong); }
 .ub-tabs-list[data-orientation="vertical"] .ub-tab { justify-content: space-between; padding-block: var(--space-1); text-align: left; white-space: normal; line-height: var(--leading-snug); }
 .ub-tabs-list[data-orientation="vertical"] .ub-tab[aria-selected="true"] { box-shadow: inset var(--border-width-control) 0 0 var(--color-rule-strong), inset calc(var(--border-width-current) + var(--border-width-control)) 0 0 var(--color-accent); }
-.ub-tabs-list[data-orientation="vertical"] .ub-tab-count { flex: none; }
+.ub-tabs-list[data-orientation="vertical"] .ub-tab-count { flex: none; margin-left: auto; text-align: right; }
 
 /* ---------- on this page ---------- */
 .ub-toc { font: var(--text-sm) / var(--leading-snug) var(--font-ui); }

@@ -209,6 +209,8 @@ export interface LayoutInput {
   metrics?: SankeyMetrics;
   /** Real letter widths, once there are any. */
   measure?: Measure;
+  /** How amounts are written. Zoom gives every box the lines its name and amount need at full size. */
+  format?: (v: number) => string;
 }
 export interface SankeyLayout {
   boxes: Box[];
@@ -380,10 +382,21 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   const shown = present.slice(first, first + room);
 
   const measure = input.measure ?? estimate;
-  // zoom has a canvas as wide as it likes, so its columns are even; fit gives the width to the columns with the long names
-  const across = () => (mode === "zoom" ? shown.map(() => Math.max(input.width / shown.length, m.pitch)) : columnWidths(shown.map((c) => cols.get(c)!), input.width, top * 0.5, m, measure));
+  // a closed box on the left edge needs room there for its fan
+  const indentNow = () => (cols.get(shown[0]!)!.some((b) => b.side === "in" && !b.fold && b.openable && !b.opened) ? m.nodeWidth * FAN : 0);
+  // zoom has a canvas as wide as it likes, so its columns are even. When not all fit, a whole number of them does: no name starts
+  // in view and ends out of it until the reader moves the chart. Fit gives the width to the columns with the long names
+  const per = Math.max(2, Math.floor(input.width / m.colMin)), beyond = mode === "zoom" && shown.length > per;
+  const across = () => (beyond ? shown.map(() => (input.width - indentNow()) / per) : mode === "zoom" ? shown.map(() => input.width / shown.length) : columnWidths(shown.map((c) => cols.get(c)!), input.width, top * 0.5, m, measure));
   /** The names that need a second line in a column this wide. A bar two lines tall has the room already. */
   const long = (c: number, width: number, k: number) => (c === 0 ? [] : cols.get(c)!.filter((b) => !b.fold && b.flow * k < m.slot + m.line && measure(b.label, m.textLabel, "name") > width - barRoom(m)));
+
+  /** Lines a box needs in zoom for its whole name and its amount, as placeLabels breaks them. */
+  const lines = (b: Box, room: number) => {
+    const name = (t: string) => measure(t, m.textLabel, "name"), figure = m.textLabel * 0.45 + (input.format ? measure(input.format(b.value), m.textLabel, "value") : m.textLabel * 4.2);
+    for (let n = 1; n <= MOST; n++) { const rows = whole(b.label, room, n, name); if (rows) return name(rows.at(-1)!) + figure <= room ? rows.length : Math.min(MOST, rows.length + 1); }
+    return MOST;
+  };
 
   // the scale: as large as the fullest column allows, folding small boxes before it gets poor
   let height = input.height;
@@ -400,12 +413,14 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
     }
     cols = colsNow();
   } else {
+    const widths = across();
+    shown.forEach((c, i) => { if (c) for (const b of cols.get(c)!) b.lines = lines(b, widths[i]! - barRoom(m)); });
     // zoom folds nothing: the canvas is as tall as the fullest column needs at a comfortable scale
     for (let i = 0; i < 12; i++) for (const c of shown) height = Math.max(height, need(cols.get(c)!, top * 0.8, height, m));
   }
   // a name wider than its column gets a second line, unless that would shrink the bars much
   const widths = across();
-  {
+  if (mode === "fit") {
     for (const c of shown) for (const b of cols.get(c)!) b.lines = 1;
     const most = (col: Box[]) => { let lo = 0, hi = top; for (let i = 0; i < 24; i++) { const at = (lo + hi) / 2; if (need(col, at, height, m) <= height) lo = at; else hi = at; } return lo; };
     const best = Math.min(...shown.map((c) => most(cols.get(c)!)));
@@ -459,10 +474,8 @@ export function layoutSankey(tree: SankeyTree, input: LayoutInput): SankeyLayout
   settleColumn([hub], scale, 0, height, m, () => [beside.length ? sum(beside, (b) => mid(b) * b.flow) / sum(beside, (b) => b.flow) : height / 2, 1]);
 
   // across: labels inside their column, its bar on the column's left edge
-  const width = mode === "zoom" ? sum(widths, (w) => w) : input.width;
-  // a closed box on the left edge needs room there for its fan
-  const indent = cols.get(shown[0]!)!.some((b) => b.side === "in" && !b.fold && b.openable && !b.opened) ? m.nodeWidth * FAN : 0;
-  const step = (width - indent) / shown.length, squeeze = (width - indent) / width;
+  const indent = indentNow(), width = beyond ? sum(widths, (w) => w) + indent : input.width;
+  const step = (width - indent) / shown.length, squeeze = (width - indent) / sum(widths, (w) => w);
   let left = indent;
   const boxes: Box[] = [], columns: Column[] = [];
   shown.forEach((c, i) => {
@@ -556,6 +569,8 @@ export function trace(layout: SankeyLayout, id: string | null | undefined): Set<
 export type Measure = (text: string, size: number, role: LabelRole) => number;
 export type LabelRole = "name" | "value" | "lead" | "hub";
 export interface LabelPart { text: string; role: LabelRole }
+/** Most lines a label takes. */
+const MOST = 3;
 export interface LabelLine { y: number; parts: LabelPart[] }
 export interface Label { id: string; box: Box; x: number; room: number; top: number; bottom: number; lines: LabelLine[] }
 
@@ -593,6 +608,8 @@ export interface LabelInput {
   width: number; height: number;
   /** Set the biggest boxes' figures large, and let a name push its figure out. A plain list of rows wants neither. */
   leads?: boolean;
+  /** A canvas that moves: a column that is partly past the right edge keeps its labels as they are and the edge cuts them off, as on a map. */
+  canvas?: boolean;
 }
 /** The text broken into at most `lines` lines, or null when that means cutting it. */
 function whole(text: string, room: number, lines: number, width: (t: string) => number): string[] | null {
@@ -611,7 +628,7 @@ export function tailRoom(layout: SankeyLayout, { format, measure = estimate, wid
   return Math.ceil(m.nodeWidth * 1.6 + Math.min(Math.max(want, m.line * 6), width * 0.3) + 2);
 }
 /** Text for the boxes in view, at a constant size whatever the zoom. Biggest first; none ever covers another. */
-export function placeLabels(layout: SankeyLayout, { format, measure = estimate, view = { s: 1, tx: 0, ty: 0 }, width, height, leads = true }: LabelInput): Label[] {
+export function placeLabels(layout: SankeyLayout, { format, measure = estimate, view = { s: 1, tx: 0, ty: 0 }, width, height, leads = true, canvas = false }: LabelInput): Label[] {
   const m = layout.metrics, taken = new Map<number, [number, number][]>(), out: Label[] = [];
   const inset = m.nodeWidth * 0.6, first = layout.columns[0]?.col, last = layout.columns.at(-1)?.col, sx = view.sx ?? view.s;
   const up = (b: Box) => b.slot0 * view.s + view.ty, down = (b: Box) => b.slot1 * view.s + view.ty;
@@ -626,7 +643,9 @@ export function placeLabels(layout: SankeyLayout, { format, measure = estimate, 
   for (const b of order) {
     const y0 = Math.max(0, up(b)), y1 = Math.min(height, down(b));
     const x = b.x1 * sx + view.tx + inset, edge = width - x - 1;
-    const room = b.col === last ? edge : Math.min((wide.get(b.col) ?? layout.step) * sx - (b.x1 - b.x0) * sx - inset * 2, edge);
+    const mine = (wide.get(b.col) ?? layout.step) * sx - (b.x1 - b.x0) * sx - inset * 2;
+    const room = canvas ? (b.col === last ? Math.max(mine, edge) : mine) : b.col === last ? edge : Math.min(mine, edge);
+    if (canvas && edge < m.line * 2) continue;
     if (y1 - y0 < Math.min(m.line * 0.4, (down(b) - up(b)) * 0.6) || x < 0 || room < m.line * 2) continue;
     const [o0, o1] = own.get(b)!, lo = Math.max(0, Math.min(o0, y0)), hi = Math.min(height, Math.max(o1, y1));
     const tall = Math.max(m.line, y1 - y0), space = Math.max(tall, hi - lo), text = format(b.value);
@@ -640,7 +659,7 @@ export function placeLabels(layout: SankeyLayout, { format, measure = estimate, 
       rows = [{ h, parts: [{ text, role: lead }] }, ...wrap(b.label, room, clamp(Math.floor((space - h) / m.line), 1, 2), name).map((t) => line(t))];
     } else {
       // the name on as few lines as hold it, with its figure at the end or on a line of its own
-      const most = clamp(Math.floor((space + 0.5) / m.line), 1, 3);
+      const most = clamp(Math.floor((space + 0.5) / m.line), 1, MOST);
       for (let n = 1; n <= most && !rows.length; n++) {
         const names = whole(b.label, room, n, name);
         if (!names) continue;

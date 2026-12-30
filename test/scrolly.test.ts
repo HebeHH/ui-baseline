@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getShared } from "../src/state/index.js";
 import { pickStep, readPlace, startAll, startScrolly, topFor } from "../src/scrolly/scrolly-observer.js";
 import { coinSteps } from "../site/src/data/story.js";
-import { plan, rowSet } from "../site/src/islands/page-story-coins.js";
+import { plan, rowSet, tagHeight } from "../site/src/islands/page-story-coins.js";
 
 const boxes = (...tops: number[]) => tops.map((top, i) => ({ top, bottom: tops[i + 1] ?? top + 500 }));
 
@@ -210,18 +210,44 @@ describe("startScrolly", () => {
 
 describe("the story's coins", () => {
   // phones upright and sideways, open folds, tablets, desktops: the box the coins get, after the text and the headings
-  const BOXES = [[320, 240], [328, 300], [372, 330], [294, 160], [418, 200], [370, 290], [520, 300], [500, 510], [667, 380], [700, 540], [640, 1100], [860, 660], [900, 250], [120, 60], [40, 400]] as const;
+  const BOXES = [[320, 240], [328, 300], [372, 330], [294, 160], [418, 200], [370, 290], [520, 300], [500, 510], [667, 380], [700, 540], [640, 1100], [860, 660], [900, 250], [280, 165], [320, 185], [334, 190], [563, 240], [579, 225], [629, 330], [629, 350], [667, 277], [704, 460], [760, 420], [120, 60], [40, 400]] as const;
   it.each(BOXES)("are all inside a box of %i by %i, and none lies on a name", (w, h) => {
     for (const step of coinSteps) {
       const { spots, tags } = plan(step, w, h, rowSet(coinSteps, step, w, h));
       expect(spots.filter(Boolean)).toHaveLength(100);
       for (const [x, y, r] of spots) { expect(x - r).toBeGreaterThanOrEqual(-0.01); expect(y - r).toBeGreaterThanOrEqual(-0.01); expect(x + r).toBeLessThanOrEqual(w + 0.01); expect(y + r).toBeLessThanOrEqual(h + 0.01); }
       for (const t of tags) {
-        if (!t.group.label || t.as !== "row") continue;
+        if (!t.group.label || t.as !== "row" && t.as !== "line") continue;
         expect(t.y).toBeGreaterThanOrEqual(-0.01); expect(t.y + t.h).toBeLessThanOrEqual(h + 0.01);
         for (const [x, y, r] of spots) expect(x + r > t.x + 0.01 && x - r < t.x + t.w - 0.01 && y + r > t.y + 0.01 && y - r < t.y + t.h - 0.01).toBe(false);
       }
     }
+  });
+  it.each(BOXES)("have names in a box of %i by %i that stay in their own rows and off each other", (w, h) => {
+    const size = w < 560 ? 12 : 13;
+    for (const step of coinSteps) {
+      // where a name's words end up: in the middle of a row, from the top of a pile
+      const said = plan(step, w, h, rowSet(coinSteps, step, w, h)).tags.filter((t) => t.group.label).map((t) => {
+        const high = tagHeight(t, size), top = t.as === "pile" ? t.y : t.y + (t.h - high) / 2;
+        expect(high, `${t.text} in ${t.w} by ${t.h}`).toBeLessThanOrEqual(t.h + 1);
+        return { name: t.text, x0: t.x, x1: t.x + t.w, y0: top, y1: top + high };
+      });
+      for (const [i, a] of said.entries()) for (const b of said.slice(i + 1)) {
+        const over = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 ? Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) : 0;
+        expect(over, `${a.name} over ${b.name}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+  it("say a ministry's short name where its row has one line, and the whole one where it has two", () => {
+    const names = (w: number, h: number) => plan(coinSteps[3]!, w, h, rowSet(coinSteps, coinSteps[3]!, w, h)).tags.map((t) => t.text);
+    expect(names(629, 340)).toEqual(expect.arrayContaining(["Environment", "Digital"]));
+    expect(names(700, 540)).toContain("Sustainability and the Environment");
+  });
+  it("lie twenty to a row where a square would leave much of the width empty", () => {
+    const across = (w: number, h: number) => { const xs = plan(coinSteps[0]!, w, h).spots.map(([x, , r]) => [x - r, x + r]); return (Math.max(...xs.map((x) => x[1]!)) - Math.min(...xs.map((x) => x[0]!))) / w; };
+    expect(across(667, 277)).toBeGreaterThan(0.9);
+    expect(across(629, 340)).toBeGreaterThan(0.9);
+    expect(across(860, 660)).toBeGreaterThan(0.7);
   });
   it("stand in columns only where the box is wide and low", () => {
     const rows = coinSteps[3]!;

@@ -37,6 +37,10 @@ describe("automatic filters", () => {
     expect(screen.getByRole("searchbox", { name: "Programme" })).toBeTruthy();
     expect(screen.queryByLabelText("Amount")).toBeNull();
   });
+  it("says how many filters there are, so they take equal columns, all in one row where that fits", () => {
+    setup();
+    expect(document.querySelector<HTMLElement>(".ub-dt-filters")!.style.getPropertyValue("--filters")).toBe("2");
+  });
   it("a column can override", () => {
     setup({ columns: [{ ...columns[0]!, filter: false }, { ...columns[1]!, filter: "text" }, { ...columns[2]!, filter: "multiselect" }] });
     expect(screen.queryByLabelText("Programme")).toBeNull();

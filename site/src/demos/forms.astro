@@ -41,11 +41,11 @@ const money = [["SGD", "Singapore dollar", "S$"], ["NZD", "New Zealand dollar", 
     <div class="ub-toolbar-group" style="flex: 1 1 calc(var(--space-16) * 3)"><Combobox client:visible label="Find a ministry" labelHidden mode="jump" shortcut="/" options={ministries} /></div>
     <div class="ub-toolbar-group" style="flex: 1 1 calc(var(--space-16) * 3)"><MultiSelect client:visible label="Ministries" labelHidden noun="ministries" options={ministries} defaultValue={["sp:h-O", "sp:h-K", "sp:h-W"]} /></div>
     <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.25)"><MultiSelect client:visible label="Sectors" labelHidden noun="sectors" summary="count" options={sectors} defaultValue={["social", "economic"]} /></div>
-    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.25)"><NativeSelect client:visible label="Year" inline options={years} /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.75)"><NativeSelect client:visible label="Year" inline options={years} /></div>
     <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.75)"><Select client:visible label="Sort by" inline options={["Largest first", "Smallest first", "A to Z"]} defaultValue="Largest first" /></div>
     <div class="ub-toolbar-group"><ToggleGroup client:visible label="View" labelHidden options={[{ value: "flow", label: "Flow", icon: "flow" }, { value: "chart", label: "Bars", icon: "chart" }, { value: "table", label: "Table", icon: "table" }]} iconOnly /></div>
     <div class="ub-toolbar-group"><ToggleGroup client:visible label="Per" labelHidden options={["Total", "Per person"]} /></div>
-    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 1.75)"><NumberField client:visible label="Smallest to show, in millions" labelHidden defaultValue={50} min={0} step={10} suffix="m" /></div>
+    <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 2.5)"><NumberField client:visible label="Smallest to show, in millions" labelHidden defaultValue={50} min={0} step={10} suffix="m" /></div>
     <div class="ub-toolbar-group" style="flex: 0 1 calc(var(--space-16) * 3.5)"><Slider client:visible label="Rows" inline min={5} max={50} step={5} defaultValue={20} /></div>
     <div class="ub-toolbar-group"><Switch client:visible label="Labels" defaultValue /></div>
     <div class="ub-toolbar-end"><Toggle client:visible label="Only changes" /><ButtonGroup joined label="Zoom"><IconButton icon="minus" label="Zoom out" variant="default" /><IconButton icon="plus" label="Zoom in" variant="default" /></ButtonGroup><Button icon="download" variant="default">CSV</Button></div>

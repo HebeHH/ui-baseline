@@ -62,8 +62,8 @@
    the lines stay right however the strip wraps */
 .ub-key-figures-box { container-type: inline-size; }
 .ub-key-figures { display: flex; flex-wrap: wrap; overflow: hidden; border-block: var(--border-width-feature) solid var(--color-rule-strong); }
-/* --wide and --mid come from KeyFigures.astro: the share of its row each figure takes at that width. The hairline
-   overlaps leave a little to grow into, so a row never spills for a rounding error */
+/* --wide comes from KeyFigures.astro: the share of its row each figure takes. The hairline overlaps leave a little to
+   grow into, so a row never spills for a rounding error */
 .ub-key-figures > div { --part: var(--wide, 0.2); flex: 1 1 calc(var(--part) * 100%); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2-5) var(--space-3); margin: calc(var(--border-width-hair) * -1) 0 0 calc(var(--border-width-hair) * -1); border: solid var(--color-rule); border-width: var(--border-width-hair) 0 0 var(--border-width-hair); }
 .ub-key-figures dt { font: var(--text-xs) / var(--leading-snug) var(--font-ui); color: var(--color-ink-muted); }
 .ub-key-figures dt > small { display: block; font-size: inherit; }
@@ -71,14 +71,15 @@
 .ub-key-figures > div:first-child { background: var(--color-feature-figure); padding-inline: var(--space-4); }
 .ub-key-figures > div:first-child dd { font-size: var(--text-3xl); color: var(--color-on-feature-figure); }
 .ub-key-figures > div:first-child dt { color: var(--color-on-feature-figure); }
-@container (max-width: 980px) { .ub-key-figures > div { --part: var(--mid, 0.25); } }
-/* a phone: one row that slides sideways, or the figures would push everything else off the first screen. The one at the
-   edge is cut, and fades while there is more to see (the same mask as a wide table's, table.css) */
-@container (max-width: 640px) {
+/* a phone, an open fold, an upright tablet: one row that slides sideways, or the figures would push everything else off the
+   first screen. The one at the edge is cut, and fades while there is more to see (the same mask as a wide table's, table.css).
+   The label stands beside its figure, so the row is two lines of small type high */
+@container (max-width: 980px) {
   .ub-key-figures { --fade: var(--space-8); flex-wrap: nowrap; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
-  .ub-key-figures > div { flex: 1 0 calc(var(--space-16) * 1.9); }
-  .ub-key-figures > div:first-child { flex-basis: calc(var(--space-16) * 2.4); padding-inline: var(--space-3); }
-  .ub-key-figures > div:first-child dd { font-size: var(--text-2xl); }
+  .ub-key-figures > div { flex: 1 0 auto; flex-direction: row-reverse; align-items: center; gap: var(--space-2); padding-block: var(--space-1-5); }
+  .ub-key-figures > div:first-child { padding-inline: var(--space-3); }
+  .ub-key-figures > div:first-child dd { font-size: var(--text-xl); }
+  .ub-key-figures :is(dt, dd) { white-space: nowrap; }
   @supports (animation-timeline: scroll(self inline)) {
     .ub-key-figures {
       mask: linear-gradient(to right, var(--color-ink) calc(100% - var(--fade)), transparent) 0 0 / calc(100% + var(--fade)) 100% no-repeat;
@@ -87,6 +88,13 @@
       animation-range: calc(100% - var(--space-10)) 100%;
     }
   }
+}
+/* an upright phone has height for the label under its figure, and then more of them show at once */
+@media (max-width: 640px) and (orientation: portrait) {
+  .ub-key-figures > div { flex: 1 0 calc(var(--space-16) * 1.9); flex-direction: column-reverse; align-items: stretch; padding-block: var(--space-2-5); }
+  .ub-key-figures > div:first-child { flex-basis: calc(var(--space-16) * 2.4); }
+  .ub-key-figures > div:first-child dd { font-size: var(--text-2xl); }
+  .ub-key-figures dt { white-space: normal; }
 }
 @keyframes ub-key-figures-more { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
 
@@ -112,6 +120,7 @@
 .ub-page-head .ub-heading { max-width: none; }
 .ub-page-head .ub-dek { font-size: var(--text-base); max-width: calc(var(--measure) * 1.5); }
 .ub-page-head > .ub-cluster { flex: none; max-width: 100%; }
+@media (max-width: 980px) { .ub-page-head { padding-block: var(--space-3) var(--space-2); } }
 
 .ub-dash { container-type: inline-size; }
 .ub-dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--areas); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-5) var(--space-6); padding-top: var(--space-4); }
@@ -125,7 +134,21 @@
   .ub-dash-grid > * { grid-area: auto; grid-column: 1 / -1; }
   .ub-dash-grid > [data-slot="lead"] { min-height: 0; }
 }
-@media (max-height: 480px) and (orientation: landscape) { .ub-dash-grid > [data-slot="lead"] { min-height: 0; } }
+/* a phone held sideways: the title, its actions and the controls share one line where they fit, the figures lie under it, and
+   the lead starts on the first screen */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ub-dash-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-0-5) var(--space-4); padding-block: var(--space-0-5); }
+  .ub-dash-top > .ub-page-head { flex: 1 1 calc(var(--space-16) * 5); min-width: 0; flex-wrap: nowrap; align-items: center; column-gap: var(--space-4); padding: 0; }
+  .ub-dash-top > .ub-page-head > .ub-title-block { flex: 1 1 0; min-width: 0; }
+  .ub-dash-top > .ub-page-head .ub-heading { font-size: var(--text-base); line-height: var(--leading-snug); }
+  .ub-dash-top > .ub-page-head .ub-dek { display: none; }
+  .ub-dash-top > .ub-stage-tools { flex: 0 1 auto; max-width: 100%; padding: 0; border: 0; }
+  .ub-dash-top > .ub-key-figures-box { order: 1; flex: 1 0 100%; min-width: 0; }
+  .ub-dash-grid { padding-top: var(--space-2); }
+  .ub-dash-grid > [data-slot="lead"] { min-height: 0; }
+  .ub-dash-grid > [data-slot="lead"] > .ub-cell { gap: var(--space-1-5); }
+  .ub-dash-grid > [data-slot="lead"] .ub-cell-head > .ub-heading { font-size: var(--text-md); }
+}
 
 /* ---------- Index: a front page or a gallery ---------- */
 /* one lead in the hero's colour, up to three seconds of falling size, then everything else as a
@@ -206,15 +229,19 @@
   .ub-index-group > ul:not([data-columns]) > li > span:not([data-col]) { grid-column: 1 / -1; order: 1; }
   .ub-index-group > ul > li > span[data-col="kind"] { display: none; }
 }
-/* a phone held sideways: the lead's words and its picture share the first screen, side by side whichever way they were asked to go */
-@media (max-height: 480px) and (orientation: landscape) {
+/* a low window, wider than tall (a phone held sideways, a fold open flat): the lead's words and its picture share the first
+   screen, side by side whichever way they were asked to go */
+@media (max-width: 980px) and (orientation: landscape), (max-height: 480px) and (orientation: landscape) {
   .ub-index-lead[data-picture="under"]:has(> .ub-index-visual) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-bottom: var(--border-width-section) solid var(--color-rule-strong); }
   .ub-index-lead[data-picture="under"] > .ub-hero { display: grid; align-items: center; border-bottom: 0; }
-  .ub-index-lead[data-picture="under"] > .ub-index-visual { border-bottom: 0; }
+  .ub-index-lead[data-picture="under"] > .ub-index-visual { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; border-bottom: 0; }
   .ub-index-lead[data-picture="under"]:has(> .ub-index-visual) .ub-hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); }
   .ub-index-lead[data-picture="under"]:has(> .ub-index-visual) .ub-hero-more { display: grid; }
   .ub-index-lead[data-picture="under"]:has(> .ub-index-visual) .ub-hero-more > .ub-cluster { grid-column: auto; justify-self: start; }
   .ub-index-lead[data-visual] > .ub-wrap { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .ub-index-lead[data-visual] .ub-index-lead-copy { padding: var(--space-4) 0 var(--space-4) var(--space-5); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
   .ub-index-lead[data-visual] .ub-index-visual { min-height: calc(var(--space-16) * 3); }
   .ub-index-lead[data-visual] .ub-index-lead-copy { padding: var(--space-3) 0 var(--space-3) var(--space-5); }
   .ub-index-lead[data-visual] .ub-heading { font-size: var(--text-xl); }
@@ -343,8 +370,10 @@
    that leads home and its second line goes; the source waits just below the screen. A figure that needs more height
    than there is (a list of rows) still gets it, and then the page scrolls. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .ub-layout-stage { --stage-foot: 0px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; height: auto; min-height: calc(100dvh + var(--stage-foot)); overflow: visible; }
-  .ub-layout-stage:has(> .ub-stage-foot) { --stage-foot: calc(var(--text-xs) * var(--leading-snug) + var(--space-1-5) * 2 + var(--border-width-hair)); }
+  .ub-layout-stage { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto; height: auto; min-height: 100dvh; overflow: visible; }
+  /* the four rows above the source are as tall as the screen, so it starts right under it, whole, on however many lines it
+     takes. A height guessed for it here left it half in sight when it wrapped */
+  .ub-layout-stage::before { content: ""; grid-area: 1 / 1 / 5 / 2; width: 0; height: 100dvh; }
   .ub-layout-stage > * { grid-area: 1 / 1 / auto / -1; }
   .ub-layout-stage > .ub-stage-head { grid-row: 2; flex-wrap: nowrap; padding-block: var(--space-1); }
   .ub-layout-stage > .ub-stage-tools { grid-row: 3; padding-block: var(--space-1); }

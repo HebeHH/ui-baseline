@@ -21,7 +21,7 @@ const STATIC = { w: 1200, h: 600 }, NARROW = 640, ZOOM_MAX = 8;
 /** How far from a box a finger may land and still mean it, in px: a bar 10 wide and 15 high takes 42 by 47, less where another is nearer. */
 const REACH = 16;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const REST = { s: 1, sx: 1, tx: 0, ty: 0 };
+const REST = { z: 1, s: 1, sx: 1, tx: 0, ty: 0 };
 /** One parent at a time. The same line as the container query in sankey.css, which decides before there is a measurement. */
 export const isNarrow = (size) => size.w <= NARROW;
 /** A flow diagram of one budget: money in on the left, through the hub, out to the right, each box opening into its parts. */
@@ -46,6 +46,13 @@ export function Sankey(props) {
         if (selected)
             column[1](null);
     }
+    // what the reader opened last, for zoom to start on: one branch, with the ones on the way to it. A whole level at once is no place
+    const [opened, setOpened] = useState({ open, last: null });
+    if (opened.open !== open) {
+        const added = open.filter((id) => !opened.open.includes(id)), end = added.at(-1);
+        const path = end ? pathTo(tree, end).map((n) => n.id) : NONE;
+        setOpened({ open, last: end ? (added.every((id) => id === end || path.includes(id)) ? end : null) : opened.last && open.includes(opened.last) ? opened.last : null });
+    }
     const [side, setSide] = useState(() => (tree.root.kids.some((k) => k.side === "out") ? "out" : "in"));
     /** One step in the narrow view. The branches on the way open too, so the wide view would show the same box. */
     const go = (id) => {
@@ -67,9 +74,9 @@ export function Sankey(props) {
         }
     }, [tree, open, selected, setOpen, setSelected]);
     const shared = { tree, money, label, selected, open, metrics, measure };
-    return (_jsxs("div", { ref: host, className: cx("ub-sankey-host", className), "data-mode": mode, "data-height": typeof height === "string" ? height : undefined, "data-static": measured ? undefined : "", style: { width: width ? `${width}px` : undefined, "--sankey-height": typeof height === "number" ? `${height}px` : undefined }, children: [narrow !== true && _jsx(Wide, { ...shared, titles: titles, only: only, mode: mode, area: area, fixed: width != null ? { w: width, h: typeof height === "number" ? height - METRICS.line * 3.2 : STATIC.h } : undefined, act: act, setOpen: setOpen, setSelected: setSelected, zoomState: zoom, columnState: column, tapTip: tapTip }), narrow !== false && _jsx(Steps, { ...shared, sides: sides, side: side, setSide: setSide, width: measured?.w ?? 360, go: go })] }));
+    return (_jsxs("div", { ref: host, className: cx("ub-sankey-host", className), "data-mode": mode, "data-height": typeof height === "string" ? height : undefined, "data-static": measured ? undefined : "", style: { width: width ? `${width}px` : undefined, "--sankey-height": typeof height === "number" ? `${height}px` : undefined }, children: [narrow !== true && _jsx(Wide, { ...shared, titles: titles, only: only, mode: mode, area: area, fixed: width != null ? { w: width, h: typeof height === "number" ? height - METRICS.line * 3.2 : STATIC.h } : undefined, act: act, setOpen: setOpen, setSelected: setSelected, last: opened.last, zoomState: zoom, columnState: column, tapTip: tapTip }), narrow !== false && _jsx(Steps, { ...shared, sides: sides, side: side, setSide: setSide, width: measured?.w ?? 360, go: go })] }));
 }
-function Wide({ tree, money, label, selected, open, metrics, measure, titles, only, mode, area, fixed, act, setOpen, setSelected, zoomState, columnState, tapTip }) {
+function Wide({ tree, money, label, selected, open, metrics, measure, titles, only, mode, area, fixed, act, setOpen, setSelected, last, zoomState, columnState, tapTip }) {
     const uid = useId().replace(/\W/g, "");
     const svg = useRef(null), scroll = useRef(null);
     const known = useBox(area) ?? fixed, box = known ?? STATIC;
@@ -79,12 +86,12 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
     const wanted = useRef(null); // the box to focus once it has been drawn
     const tapped = useRef(false); // the click on its way is a finger's
     const anchor = useRef(null); // the box to hold still while the chart changes around it
-    const layout = useMemo(() => layoutSankey(tree, { width: box.w, height: box.h, open, mode, keep: selected, only, start, titles, metrics, measure }), [tree, box.w, box.h, open, mode, selected, only, start, titles, metrics, measure]);
+    const layout = useMemo(() => layoutSankey(tree, { width: box.w, height: box.h, open, mode, keep: selected, only, start, titles, metrics, measure, format: money }), [tree, box.w, box.h, open, mode, selected, only, start, titles, metrics, measure, money]);
     const zoomed = mode === "zoom", moving = useMoving([open, start, only]) && !zoomed;
     const tail = useMemo(() => tailRoom(layout, { format: money, measure, width: box.w }), [layout, money, measure, box.w]);
-    const zoom = useZoom(svg, layout, box, tail, zoomed, !!known, anchor, selected, zoomState);
+    const zoom = useZoom(svg, layout, box, tail, zoomed, !!known, anchor, selected, last, zoomState);
     const view = zoom.view;
-    const labels = useMemo(() => placeLabels(layout, { format: money, measure, view, width: box.w, height: zoomed ? box.h : layout.height }), [layout, money, measure, view, box.w, box.h, zoomed]);
+    const labels = useMemo(() => placeLabels(layout, { format: money, measure, view, width: box.w, height: zoomed ? box.h : layout.height, canvas: zoomed }), [layout, money, measure, view, box.w, box.h, zoomed]);
     const at = hover && layout.boxes.some((b) => b.id === hover.id) ? hover : null;
     const on = useMemo(() => {
         if (at?.flow) {
@@ -256,9 +263,9 @@ function Wide({ tree, money, label, selected, open, metrics, measure, titles, on
             setHover(null); }, children: [_jsx("div", { className: "ub-sankey-heads", "aria-hidden": "true", children: layout.columns.map((c, i) => {
                     // a column half off the left edge keeps its name in view, over the part that still shows
                     const x = c.x * view.sx + view.tx, left = Math.max(0, x), right = i === layout.columns.length - 1 ? Math.max(x + c.width * view.sx, box.w) : x + c.width * view.sx;
-                    return right > 0 && (_jsx("div", { className: "ub-sankey-head", "data-hub": c.col === 0 ? "" : undefined, style: { left: pct(left), width: pct(right - left) }, children: right - left >= metrics.line * 3 && _jsxs(_Fragment, { children: [_jsx("strong", { children: c.title }), _jsx("span", { children: money(c.total) })] }) }, c.col));
-                }) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { ref: scroll, className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at && !at.touch ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, "data-whole": zoomed && zoom.whole ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: onDown, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
-                                setHover(null); }, children: [_jsx("g", { transform: zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined, children: _jsx(Marks, { layout: layout, on: on, dim: dim, selected: selected, tabId: tabId, uid: uid, money: money, least: 1 / view.s }) }), _jsx(Labels, { labels: labels, on: on, dim: dim, selected: selected })] }) }), _jsxs("p", { id: `${uid}-how`, className: "ub-sr-only", children: ["Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.", zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."] }), zoomed && (_jsxs("div", { className: "ub-sankey-zoom", role: "group", "aria-label": "Zoom", "data-density": "compact", children: [_jsx(IconButton, { icon: "minus", size: "sm", label: "Zoom out (\u2212)", disabled: view.s <= zoom.min + 1e-6, onClick: () => zoom.by(1 / 1.4) }), _jsxs("output", { children: [Math.round(view.s * 100), "%"] }), _jsx(IconButton, { icon: "plus", size: "sm", label: "Zoom in (+)", disabled: view.s >= ZOOM_MAX - 1e-6, onClick: () => zoom.by(1.4) }), _jsx(IconButton, { icon: "zoom-fit", size: "sm", label: "Show everything (0)", disabled: view.s <= zoom.min + 1e-6, onClick: zoom.all })] })), _jsx(Datatip, { content: tipBox && at ? tipFor(tree, tipBox, at.flow, money, selected) : null, x: tipAt.x, y: tipAt.y, touch: at?.touch })] })] }));
+                    return right > 0 && (_jsx("div", { className: "ub-sankey-head", "data-hub": c.col === 0 ? "" : undefined, "data-tight": right - left < metrics.line * 8 ? "" : undefined, style: { left: pct(left), width: pct(right - left) }, children: right - left >= metrics.line * 3 && _jsxs(_Fragment, { children: [_jsx("strong", { children: c.title }), _jsx("span", { children: money(c.total) })] }) }, c.col));
+                }) }), !zoomed && layout.moreLeft > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "left", size: "sm", variant: "default", icon: "chevron-left", label: `Show the column to the left (${layout.moreLeft} hidden)`, onClick: () => setStart(layout.start - 1) }), !zoomed && layout.moreRight > 0 && _jsx(IconButton, { className: "ub-sankey-more", "data-side": "right", size: "sm", variant: "default", icon: "chevron-right", label: `Show the column to the right (${layout.moreRight} hidden)`, onClick: () => setStart(layout.start + 1) }), _jsxs("div", { ref: area, className: "ub-sankey-area", children: [_jsx("div", { ref: scroll, className: "ub-sankey-scroll", "data-taller": taller ? "" : undefined, children: _jsxs("svg", { ref: svg, className: "ub-sankey", role: "group", "aria-label": label, "aria-describedby": `${uid}-how`, "data-tracing": at && !at.touch ? "" : undefined, "data-moving": moving ? "" : undefined, "data-dragging": zoom.dragging ? "" : undefined, "data-whole": zoomed && zoom.level ? "" : undefined, viewBox: `0 0 ${box.w} ${zoomed ? box.h : layout.height}`, style: { "--sankey-w": `${box.w}px`, "--sankey-h": `${zoomed ? box.h : layout.height}px` }, onClick: onClick, onPointerDown: onDown, onPointerMove: onMove, onPointerUp: zoom.up, onPointerCancel: zoom.up, onKeyDown: onKeyDown, onFocus: onFocus, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget))
+                                setHover(null); }, children: [_jsx("g", { transform: zoomed ? `translate(${view.tx} ${view.ty}) scale(${view.sx} ${view.s})` : undefined, children: _jsx(Marks, { layout: layout, on: on, dim: dim, selected: selected, tabId: tabId, uid: uid, money: money, least: 1 / view.s }) }), _jsx(Labels, { labels: labels, on: on, dim: dim, selected: selected })] }) }), _jsxs("p", { id: `${uid}-how`, className: "ub-sr-only", children: ["Arrow keys move between boxes, Enter selects one and opens it, Space opens or closes it.", zoomed && " Plus and minus zoom, 0 shows everything, Shift with an arrow moves the view."] }), zoomed && (_jsxs("div", { className: "ub-sankey-zoom", role: "group", "aria-label": "Zoom", "data-density": "compact", children: [_jsx(IconButton, { icon: "minus", size: "sm", label: "Zoom out (\u2212)", disabled: zoom.whole, onClick: () => zoom.by(1 / 1.4) }), _jsxs("output", { children: [Math.round(view.z * 100), "%"] }), _jsx(IconButton, { icon: "plus", size: "sm", label: "Zoom in (+)", disabled: view.z >= ZOOM_MAX - 1e-6, onClick: () => zoom.by(1.4) }), _jsx(IconButton, { icon: "zoom-fit", size: "sm", label: "Show everything (0)", disabled: zoom.whole, onClick: zoom.all })] })), _jsx(Datatip, { content: tipBox && at ? tipFor(tree, tipBox, at.flow, money, selected) : null, x: tipAt.x, y: tipAt.y, touch: at?.touch })] })] }));
 }
 const byKeyboard = (el) => { try {
     return el.matches(":focus-visible");
@@ -280,8 +287,11 @@ const Marks = memo(function Marks({ layout, on, dim, selected, tabId, uid, money
     const length = Math.min(m.nodeWidth * FAN, layout.step * 0.3);
     const boxes = layout.boxes.map((b) => {
         const kind = b.node?.kind, closed = b.openable && !b.opened && !b.fold; // a fan beside a fold's count would read as a minus sign
+        // As far out as the fan and the same the other way, where the flow into it is, which means the same box. So the middle of the
+        // target is always the bar, never the first letter of the label, which lies over the fan
+        const hitX = closed ? length + m.nodeWidth * 0.3 : m.nodeWidth * 0.3;
         const hitTop = Math.min(b.slot0, b.y0), hitH = Math.max(b.slot1, b.y1) - hitTop;
-        return (_jsxs("g", { className: "ub-sankey-node", role: "button", tabIndex: b.id === tabId ? 0 : -1, "data-box": b.id, "data-tone": tone(b), "data-on": on.has(b.id) ? "" : undefined, "data-dim": dim.has(b.id) ? "" : undefined, "aria-label": `${kind ? `${kind}: ` : ""}${b.label}, ${money(b.value)}`, "aria-expanded": b.openable ? b.opened : undefined, "aria-current": b.id === selected ? "true" : undefined, children: [_jsx("rect", { className: "ub-sankey-hit", x: b.x0 - m.nodeWidth * 0.3, y: hitTop, width: m.nodeWidth * 2.2, height: hitH }), closed && _jsx("g", { className: "ub-sankey-fan", fill: fanOf(b), children: fanPaths(b, length, m.line).map((d, i) => _jsx("path", { d: d }, i)) }), _jsx("rect", { className: "ub-sankey-bar", x: b.x0, y: Math.min(b.y0, (b.y0 + b.y1 - 2 * least) / 2), width: b.x1 - b.x0, height: Math.max(2 * least, b.y1 - b.y0), style: paint("--node", b.fold ? undefined : b.color) })] }, b.id));
+        return (_jsxs("g", { className: "ub-sankey-node", role: "button", tabIndex: b.id === tabId ? 0 : -1, "data-box": b.id, "data-tone": tone(b), "data-on": on.has(b.id) ? "" : undefined, "data-dim": dim.has(b.id) ? "" : undefined, "aria-label": `${kind ? `${kind}: ` : ""}${b.label}, ${money(b.value)}`, "aria-expanded": b.openable ? b.opened : undefined, "aria-current": b.id === selected ? "true" : undefined, children: [_jsx("rect", { className: "ub-sankey-hit", x: b.x0 - hitX, y: hitTop, width: m.nodeWidth + (closed ? hitX * 2 : m.nodeWidth * 1.2), height: hitH }), closed && _jsx("g", { className: "ub-sankey-fan", fill: fanOf(b), children: fanPaths(b, length, m.line).map((d, i) => _jsx("path", { d: d }, i)) }), _jsx("rect", { className: "ub-sankey-bar", x: b.x0, y: Math.min(b.y0, (b.y0 + b.y1 - 2 * least) / 2), width: b.x1 - b.x0, height: Math.max(2 * least, b.y1 - b.y0), style: paint("--node", b.fold ? undefined : b.color) })] }, b.id));
     });
     return (_jsxs(_Fragment, { children: [_jsx("defs", { children: [...fans.values()].map((f) => (_jsxs("linearGradient", { id: f.id, x1: f.left ? 1 : 0, x2: f.left ? 0 : 1, y1: 0, y2: 0, style: paint("--fan", f.color), children: [_jsx("stop", { offset: 0, className: "ub-sankey-fan-from" }), _jsx("stop", { offset: 1, className: "ub-sankey-fan-to" })] }, f.id))) }), _jsx("g", { children: layout.flows.map((f) => _jsx("path", { className: "ub-sankey-link", "data-flow": f.id, "data-tone": f.color == null || f.far.fold?.reason === "filter" ? "neutral" : undefined, "data-on": on.has(f.near.id) && on.has(f.far.id) ? "" : undefined, "data-dim": dim.has(f.far.id) ? "" : undefined, d: flowPath(f, least), style: paint("--flow", f.color) }, f.id)) }), _jsx("g", { children: boxes })] }));
 });
@@ -400,92 +410,121 @@ function useType(ref) {
     }, [ref]);
     return type;
 }
+/** At which zoom the height and the width each just fit, and the smaller of the two: everything shows. */
+function limits({ layout: l, box: b, tail }) {
+    const x = l.columns.at(-1)?.x ?? 0, down = Math.min(1, b.h / l.height), across = Math.min(1, Math.max(0.1, x > 0 ? Math.min((b.w - Math.min(tail, l.step)) / x, b.w / (x + l.step)) : 1));
+    return { down, across, low: Math.min(down, across) };
+}
+/** The zoom, as the scale of each side. */
+const scales = (z, f) => { const { down, across } = limits(f); return { s: Math.max(z, down), sx: Math.max(z, across) }; };
+/** How wide the chart is: the last column needs room for its labels, which don't shrink. */
+const wide = (sx, { layout: l, tail }) => (l.columns.at(-1)?.x ?? 0) * sx + Math.max(Math.min(tail, l.step), l.step * Math.min(1, sx)) + l.metrics.nodeWidth * Math.max(0, sx - 1);
 /** The nearest view to the one asked for that leaves no empty side: what fits is centred, the rest stops at its edges. */
-/** Zoom across for a zoom. Normally never smaller than what fits the width; when the columns need more room than that even fully zoomed out (a panel is open), the width is fitted on its own, so the height still fills. */
-const zoomAcross = (s, across, min) => (across < min ? across * (s / min) : Math.max(s, across));
-function settle(v, { layout: l, box: b, min, across, tail }) {
-    const s = clamp(v.s, min, ZOOM_MAX), sx = zoomAcross(s, across, min);
-    const w = (l.columns.at(-1)?.x ?? 0) * sx + tail + l.metrics.nodeWidth * Math.max(0, sx - 1), h = l.height * s;
-    return { s, sx, tx: w <= b.w ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0) };
+function settle(v, frame) {
+    const { layout: l, box: b } = frame, { low } = limits(frame), z = clamp(v.z, low, ZOOM_MAX), { s, sx } = scales(z, frame), w = wide(sx, frame), h = l.height * s;
+    return { z, s, sx, tx: w <= b.w + 0.5 ? (b.w - w) / 2 : clamp(v.tx, b.w - w, 0), ty: h <= b.h + 0.5 ? (b.h - h) / 2 : clamp(v.ty, b.h - h, 0), all: z <= low + 1e-6 && low < 1 - 1e-6 };
 }
 /** Everything, as large as it goes. */
-const ALL = { s: 0, tx: 0, ty: 0 };
-function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state, setState]) {
-    // state is null while everything shows, which is how it starts, so that stays true at any size
+const ALL = { z: 0, tx: 0, ty: 0 };
+/** Moved sideways, and no further than it takes, until a box's column shows whole, with the one its branch opened into where both fit. */
+function bring(v, b, frame) {
+    const { layout: l, box } = frame, at = l.columns.findIndex((c) => c.col === b.col), end = l.columns.length - 1;
+    const left = (i) => l.columns[i].x * v.sx, right = (i) => (i >= end ? wide(v.sx, frame) : left(i + 1));
+    const next = b.opened && b.col !== 0 ? at + (b.side === "in" ? -1 : 1) : at, [lo, hi] = next >= 0 && next <= end && Math.abs(right(Math.max(at, next)) - left(Math.min(at, next))) <= box.w + 1 ? [Math.min(at, next), Math.max(at, next)] : [at, at];
+    if (left(lo) + v.tx >= -1 && right(hi) + v.tx <= box.w + 1)
+        return v.tx;
+    if (left(lo) + v.tx < 0)
+        return -left(lo);
+    // off the right: start on a whole column, so that nothing is cut at either side
+    let first = lo;
+    while (first > 0 && right(hi) - left(first - 1) <= box.w + 1)
+        first--;
+    return -left(first);
+}
+/** Full size, with this box's column in the middle of the whole ones that fit beside it. */
+function aim(b, frame) {
+    const { layout: l, box } = frame, at = l.columns.findIndex((c) => c.col === b.col), { s, sx } = scales(1, frame);
+    const n = clamp(Math.floor((box.w + 1) / (l.step * sx)), 1, l.columns.length), before = b.side === "in" && b.col !== 0 ? Math.ceil((n - 1) / 2) : Math.floor((n - 1) / 2);
+    return settle({ z: 1, tx: -l.columns[clamp(at - before, 0, l.columns.length - n)].x * sx, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s }, frame);
+}
+function useZoom(svg, layout, box, tail, active, ready, anchor, selected, last, [state, setState]) {
+    // It opens at full size, where every name and amount has its room, on what is chosen, else on what was opened last, else on the
+    // hub. The state is null until the reader moves it or picks something, so until then it opens afresh at any size
     const [dragging, setDragging] = useState(false);
-    const lastX = layout.columns.at(-1)?.x ?? 0;
-    /** The zoom at which every column, and the last one's labels, just fit across. */
-    const across = lastX > 0 ? Math.min(1, Math.max(0.1, (box.w - tail) / lastX)) : 1;
-    const min = Math.min(1, box.h / layout.height);
-    const frame = { layout, box, min, across, tail }, now = state ?? settle(ALL, frame);
+    const frame = { layout, box, tail }, { low } = limits(frame), box0 = (id) => (id === null ? undefined : layout.boxes.find((x) => x.id === id));
+    const now = state ?? aim(box0(selected) ?? box0(last) ?? layout.boxes.find((x) => x.col === 0) ?? layout.boxes[0], frame);
     const live = useRef({ ...frame, view: now, active });
     live.current = { ...live.current, ...frame, active };
+    if (!state)
+        live.current.view = now;
     const drag = useRef({ points: new Map(), from: null, /** How far apart the fingers were and at what zoom, and the point of the chart between them. */ pinch: null, moved: false, over: 0, until: 0 });
     const set = useCallback((v) => {
         const next = settle(v, live.current);
         live.current.view = next;
-        setState(next.s <= live.current.min + 1e-6 ? null : next);
+        setState(next);
     }, [setState]);
-    const to = useCallback((s, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
-        const v = live.current.view, next = clamp(s, live.current.min, ZOOM_MAX);
-        set({ s: next, tx: x - (x - v.tx) * (zoomAcross(next, live.current.across, live.current.min) / v.sx), ty: y - (y - v.ty) * (next / v.s) });
+    const to = useCallback((zoom, x = live.current.box.w / 2, y = live.current.box.h / 2) => {
+        const v = live.current.view, z = clamp(zoom, limits(live.current).low, ZOOM_MAX), { s, sx } = scales(z, live.current);
+        set({ z, tx: x - (x - v.tx) * (sx / v.sx), ty: y - (y - v.ty) * (s / v.s) });
     }, [set]);
     const pan = useCallback((dx, dy) => { const v = live.current.view; set({ ...v, tx: v.tx + dx, ty: v.ty + dy }); }, [set]);
-    // the chart changed under the view: hold the box that was pressed where it was, then make room for what it opened
-    const before = useRef(null);
+    // the chart changed under the view: the zoom stays, the box that was pressed stays where it was, and what it opened gets room
+    const before = useRef(null), drawn = useRef(now);
     useLayoutEffect(() => {
         if (!ready)
             return; // not measured yet
-        const prev = before.current;
-        before.current = { layout, active, selected, min, box };
+        const prev = before.current, old = state ? live.current.view : drawn.current, pressed = anchor.current;
+        before.current = { layout, active, selected, box };
+        anchor.current = null;
         if (!active) {
             drag.current.points.clear();
             return;
         }
-        // back from the narrow view, or from another page: where it was
-        if (!prev && state)
-            return set(state);
-        const old = live.current.view, resized = !!prev && (prev.box.w !== box.w || prev.box.h !== box.h);
+        const pad = layout.metrics.line * 2;
+        /** With this box in sight, up and down as well. */
+        const show = (b, v) => {
+            const at = settle(v, live.current), y = ((b.y0 + b.y1) / 2) * at.s + at.ty;
+            set({ z: at.z, tx: bring(at, b, live.current), ty: y < 0 || y > box.h ? box.h / 2 - (y - at.ty) : at.ty - Math.min(0, y - pad) - Math.max(0, y - (box.h - pad)) });
+        };
+        // back from the narrow view: where it was, unless something else has been chosen there
+        if (!prev && state) {
+            const b = box0(selected);
+            return b ? show(b, state) : set(state.all ? ALL : state);
+        }
+        if (!prev?.active)
+            return setState(null);
+        if (!state && !pressed && prev.selected === selected)
+            return; // nothing touched yet: it opens afresh
+        if (old.all && !selected)
+            return set(ALL); // everything stays everything, until something is chosen
+        const resized = prev.box.w !== box.w || prev.box.h !== box.h;
         // where a box stood on the screen before the change, and whether it could be seen
-        const place = (x) => { const px = x.x0 * old.sx + old.tx, py = ((x.y0 + x.y1) / 2) * old.s + old.ty; return { px, py, seen: !!prev && px >= 0 && px <= prev.box.w && py >= 0 && py <= prev.box.h }; };
-        const named = layout.boxes.find((x) => x.id === (anchor.current ?? selected)), was0 = prev && named && prev.layout.boxes.find((x) => x.id === named.id);
-        // a turned tablet keeps what was in the middle, unless what is picked was in view
+        const place = (x) => { const px = x.x0 * old.sx + old.tx, py = ((x.y0 + x.y1) / 2) * old.s + old.ty; return { px, py, seen: px >= 0 && px <= prev.box.w && py >= 0 && py <= prev.box.h }; };
+        const hub = layout.boxes.find((x) => x.col === 0), then = (b) => b && prev.layout.boxes.find((x) => x.id === b.id);
+        // a turned tablet with nothing chosen keeps what was in the middle
         const middle = () => { let best, near = Infinity; for (const x of prev.layout.boxes) {
             const p = place(x), d = Math.hypot(p.px - prev.box.w / 2, p.py - prev.box.h / 2);
-            if (d < near) {
+            if (d < near && box0(x.id)) {
                 near = d;
                 best = x;
             }
-        } return layout.boxes.find((x) => x.id === best?.id); };
-        const b = (resized && !(was0 && place(was0).seen) ? middle() : named) ?? layout.boxes.find((x) => x.col === 0);
-        anchor.current = null;
-        // it opens on everything, and goes on showing everything through a resize, a panel or a new branch until the reader zooms in
-        if (!prev?.active || live.current.view.s <= prev.min + 1e-6)
-            return set(ALL);
+        } return best && box0(best.id); };
+        const b = box0(pressed) ?? box0(selected) ?? middle() ?? hub ?? layout.boxes[0];
         // the panel has closed on a view far from the hub, whose own columns are blank there: go back to where they are
-        if (prev.selected && !selected) {
-            const { s, sx, tx, ty } = live.current.view, y = ((b.y0 + b.y1) / 2) * s + ty;
-            if (y < 0 || y > box.h || b.x0 * sx + tx < 0)
-                return set({ s, tx: 0, ty: box.h / 2 - ((b.y0 + b.y1) / 2) * s });
+        if (prev.selected && !selected && !resized && hub) {
+            const inside = layout.columns.filter((c) => c.x * old.sx + old.tx >= -1 && c.x * old.sx + old.tx < box.w - pad);
+            const blank = inside.filter((c) => !layout.boxes.some((x) => x.col === c.col && x.y1 * old.s + old.ty > 0 && x.y0 * old.s + old.ty < box.h));
+            if (blank.length * 2 >= inside.length)
+                return set({ z: old.z, tx: old.tx, ty: box.h / 2 - ((hub.y0 + hub.y1) / 2) * old.s });
         }
-        const v = live.current.view, was = prev.layout.boxes.find((x) => x.id === b.id), sx = zoomAcross(v.s, across, min);
-        let tx = v.tx + (was?.x0 ?? b.x0) * v.sx - b.x0 * sx;
-        let ty = v.ty + ((was ? was.y0 + was.y1 : b.y0 + b.y1) - (b.y0 + b.y1)) * 0.5 * v.s;
-        if (prev.layout !== layout && b.opened && b.col !== 0) {
-            const edge = b.side === "in" ? (b.x0 - layout.step) * sx + tx : b.col + 1 === layout.columns.at(-1).col ? (b.x0 + layout.step) * sx + tail + tx : (b.x0 + 2 * layout.step) * sx + tx;
-            if (b.side === "in" && edge < 0)
-                tx += Math.min(-edge, box.w - (b.x0 + layout.step) * sx - tx);
-            if (b.side === "out" && edge > box.w)
-                tx -= Math.max(0, Math.min(edge - box.w, b.x0 * sx + tx));
-        }
-        if (resized && was && place(was).seen) {
-            // still in sight when the room it was in has gone
-            const pad = layout.metrics.line * 2;
-            tx -= Math.max(0, b.x0 * sx + tx - Math.max(pad, box.w - layout.step * sx * 0.7));
-            ty -= Math.max(0, ((b.y0 + b.y1) / 2) * v.s + ty - Math.max(pad, box.h - pad));
-        }
-        set({ s: v.s, tx, ty });
-    }, [layout, active, ready, box.w, box.h, set]); // eslint-disable-line react-hooks/exhaustive-deps
+        const { s, sx } = scales(old.z, live.current), was = then(b), stood = was && place(was);
+        // held where it was; one that wasn't there, or not in sight, is brought into view
+        const v = { z: old.z, tx: stood ? stood.px - b.x0 * sx : old.tx, ty: stood ? stood.py - ((b.y0 + b.y1) / 2) * s : old.ty };
+        if (pressed || selected || resized)
+            return show(b, v);
+        set(v);
+    }, [layout, active, ready, box.w, box.h, selected, set]); // eslint-disable-line react-hooks/exhaustive-deps
+    useLayoutEffect(() => { drawn.current = now; });
     useEffect(() => {
         const el = svg.current;
         if (!el || !active)
@@ -498,9 +537,9 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
             // a trackpad pinch arrives as ctrl+wheel; a mouse wheel moves in big whole steps; a two-finger scroll in small ones
             const mouse = e.deltaMode !== 0 || (!dx && Math.abs(dy) >= 50 && Number.isInteger(dy));
             if (e.ctrlKey || e.metaKey)
-                to(live.current.view.s * Math.exp(-dy * 0.01), x, y);
+                to(live.current.view.z * Math.exp(-dy * 0.01), x, y);
             else if (mouse && !e.shiftKey)
-                to(live.current.view.s * Math.exp(-dy * 0.0015), x, y);
+                to(live.current.view.z * Math.exp(-dy * 0.0015), x, y);
             else if (e.shiftKey && !dx)
                 pan(-dy, 0);
             else
@@ -526,7 +565,7 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
         const d = drag.current, view = live.current.view, [p] = [...d.points.values()];
         if (d.points.size > 1) {
             const p = pair(d.points);
-            d.pinch = { d: p.d, s: view.s, x: (p.x - view.tx) / view.sx, y: (p.y - view.ty) / view.s };
+            d.pinch = { d: p.d, z: view.z, x: (p.x - view.tx) / view.sx, y: (p.y - view.ty) / view.s };
         }
         else
             d.pinch = null;
@@ -550,23 +589,23 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
         setDragging(false);
     };
     return {
-        view: active ? now : REST, min, dragging,
-        by: (f) => to(live.current.view.s * f),
+        view: active ? now : REST, dragging,
+        by: (f) => to(live.current.view.z * f),
         all: () => set(ALL),
         /** Bring a box, and room for its label, into view. */
         ensure: (id) => {
             const b = layout.boxes.find((x) => x.id === id);
             if (!active || !b)
                 return;
-            const v = live.current.view, pad = layout.metrics.line * 2, x0 = b.x0 * v.sx + v.tx, x1 = b.col === layout.columns.at(-1).col ? b.x0 * v.sx + v.tx + tail : (b.x0 + layout.step * 0.7) * v.sx + v.tx, y = ((b.y0 + b.y1) / 2) * v.s + v.ty;
-            pan(x0 < pad ? pad - x0 : x1 > box.w ? Math.max(pad - x0, box.w - x1) : 0, y < pad ? pad - y : y > box.h - pad ? box.h - pad - y : 0);
+            const v = live.current.view, pad = layout.metrics.line * 2, y = ((b.y0 + b.y1) / 2) * v.s + v.ty;
+            pan(bring(v, { ...b, opened: false }, live.current) - v.tx, y < pad ? pad - y : y > box.h - pad ? box.h - pad - y : 0);
         },
         key: (e) => {
             const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
             if (e.key === "+" || e.key === "=")
-                to(live.current.view.s * 1.25);
+                to(live.current.view.z * 1.25);
             else if (e.key === "-" || e.key === "_")
-                to(live.current.view.s / 1.25);
+                to(live.current.view.z / 1.25);
             else if (e.key === "0")
                 set(ALL);
             else if (e.shiftKey && arrow)
@@ -575,8 +614,10 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
                 return false;
             return true;
         },
-        /** Everything is in view, so there is nothing to pan. */
-        whole: now.s <= min + 1e-6,
+        /** Everything is in view. */
+        whole: now.z <= low + 1e-6,
+        /** Its height is, so there is nothing to pan up or down. */
+        level: layout.height * now.s <= box.h + 0.5,
         down: (e) => {
             const d = drag.current;
             if (!active || (e.pointerType === "mouse" && e.button !== 0))
@@ -605,8 +646,8 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
             d.points.set(e.pointerId, [e.clientX, e.clientY]);
             if (d.pinch) {
                 // that point stays between them, also when both travel
-                const at = pair(d.points), l = live.current, s = clamp(d.pinch.s * (at.d / d.pinch.d), l.min, ZOOM_MAX);
-                set({ s, tx: at.x - d.pinch.x * zoomAcross(s, l.across, l.min), ty: at.y - d.pinch.y * s });
+                const at = pair(d.points), l = live.current, z = clamp(d.pinch.z * (at.d / d.pinch.d), limits(l).low, ZOOM_MAX), { s, sx } = scales(z, l);
+                set({ z, tx: at.x - d.pinch.x * sx, ty: at.y - d.pinch.y * s });
                 return true;
             }
             if (!d.from)
@@ -622,7 +663,7 @@ function useZoom(svg, layout, box, tail, active, ready, anchor, selected, [state
                 return false;
             set({ ...d.from.view, tx: d.from.view.tx + dx, ty: d.from.view.ty + dy });
             // the chart can fill a phone: once it is at its top or foot, the rest of a finger's way moves the page
-            if (touch && d.from.view.s > live.current.min + 1e-6) {
+            if (touch && live.current.layout.height * d.from.view.s > live.current.box.h + 0.5) {
                 const over = dy - (live.current.view.ty - d.from.view.ty);
                 if (Math.abs(over - d.over) >= 1) {
                     window.scrollBy({ top: d.over - over, behavior: "instant" });
