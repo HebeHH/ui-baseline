@@ -28,7 +28,7 @@
 .ub-toolbar-sep { align-self: stretch; width: 0; border-left: var(--border-width-hair) solid var(--color-rule); }
 .ub-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-left: auto; }
 @media (max-height: 480px) and (orientation: landscape) {
-  .ub-toolbar { flex-wrap: nowrap; }
+  .ub-toolbar:not(:has(> :nth-child(5))) { flex-wrap: nowrap; } /* four parts at most: a longer bar still wraps, or its controls are squeezed over each other */
   .ub-toolbar-group:has(.ub-ms, .ub-cb) { flex: 1 1 calc(var(--space-16) * 2.25); }
   .ub-toolbar-group:has(.ub-cb) { flex-basis: calc(var(--space-16) * 3); }
   /* the padding is room for a focus ring, which a box that scrolls would cut off */
