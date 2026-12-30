@@ -14,7 +14,7 @@
   One unit is one pixel: <Drawing> measures its box and hands the size over, so words and lines never shrink.
 */
 /* as tall as its ratio asks for, within what the screen has room for */
-.ub-drawing { display: block; width: 100%; aspect-ratio: 1 / var(--ratio, 0.5); min-height: calc(var(--space-16) * 3.5); max-height: var(--bench-h, none); overflow: visible; }
+.ub-drawing { display: block; width: 100%; aspect-ratio: 1 / var(--ratio, 0.5); min-height: calc(var(--space-16) * 2.75); max-height: var(--bench-h, none); overflow: visible; }
 .ub-drawing [data-ink] { stroke: none; stroke-linejoin: round; stroke-linecap: round; }
 .ub-drawing [data-ink="solid"] { fill: var(--color-ink); }
 .ub-drawing [data-ink="object"] { fill: var(--color-surface); stroke: var(--color-ink); stroke-width: var(--draw-line); }
