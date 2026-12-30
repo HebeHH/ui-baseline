@@ -1,0 +1,1 @@
+export{t as Tabs,n as slotFor}from"./tabs.9D_2zE-B.js";
