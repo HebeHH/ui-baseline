@@ -1,9 +1,28 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import "ui-baseline/css/drawing.css";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
-/** The frame for anything drawn: a cup, a building, a coast. Give its shapes data-ink (drawing.css lists the seven). */
-export function Drawing({ width, height, label, className, children, ...rest }) {
-    return _jsx("svg", { className: cx("ub-drawing", className), viewBox: `0 0 ${width} ${height}`, role: label ? "img" : undefined, "aria-label": label, "aria-hidden": label ? undefined : "true", ...rest, children: children });
+/** The frame for anything drawn: a cup, a building, a coast. One unit is one pixel. Give its shapes data-ink (drawing.css lists the seven). */
+export function Drawing({ ratio = 0.5, label, className, style, children, ...rest }) {
+    const ref = useRef(null);
+    const [box, setBox] = useState({ w: 860, h: Math.round(860 * ratio) }); // a guess for the server; CSS already holds the right space
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el)
+            return;
+        const measure = () => {
+            const r = el.getBoundingClientRect(), w = Math.floor(r.width), h = Math.floor(r.height);
+            if (w > 0 && h > 0)
+                setBox((was) => (was.w === w && was.h === h ? was : { w, h }));
+        };
+        measure();
+        if (typeof ResizeObserver === "undefined")
+            return;
+        const watch = new ResizeObserver(measure);
+        watch.observe(el);
+        return () => watch.disconnect();
+    }, []);
+    return _jsx("svg", { ref: ref, className: cx("ub-drawing", className), style: { "--ratio": ratio, ...style }, viewBox: `0 0 ${box.w} ${box.h}`, role: label ? "img" : undefined, "aria-label": label, "aria-hidden": label ? undefined : "true", ...rest, children: children(box.w, box.h) });
 }
 const n = (v) => Math.round(v * 100) / 100;
 /** The same small unevenness every time, so marks look cut by hand but never move. */

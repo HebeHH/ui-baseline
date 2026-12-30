@@ -27,7 +27,7 @@ Anything with inputs, play, a game or a graph to fiddle with goes on `layouts/Be
 - **At most two pictures at the top:** one drawing and one chart of the same thing, sharing an axis if they can. A third goes in the notes or goes away.
 - **One suggestion, in the answer's `action`:** a button that changes a setting to something worth seeing ("Put the lid on").
 - **The rail holds five controls at most.** Plain sliders with their value at the right, toggles for two to four short choices, a select for more. No hint text under a control unless it can't be used without one.
-- **Fill the space or give it back.** If the rail is short, the figure isn't: no holes beside the figure, between the answer and the figure, or under the rail.
+- **Fill the space or give it back.** Choose the drawing's `ratio` so that the picture touches the top and both sides of its box. If the rail is short, the figure isn't: no holes beside the figure, between the answer and the figure, or under the rail.
 
 ### Playing
 
@@ -37,7 +37,7 @@ Things move the way they would: they speed up and slow down (`--ease-in-out`), t
 
 ### Small screens
 
-`<Bench>` folds itself: the answer stays at the top of a phone while the settings are used, and a phone held sideways has the figure on the left. Your part: give the main `<svg>` the height `var(--bench-h)` (`<Drawing>` has it already), measure the box, and redraw for it: fewer ticks, shorter labels, bigger people. On a phone a drawing and its chart stack; if both don't fit one screen, the drawing leads. Digits and people that carry meaning are never under 11px and 14px tall.
+`<Bench>` folds itself: the answer stays at the top of a phone while the settings are used, and a phone held sideways has the figure on the left. Your part: work out every position from the size of the box, never scale a finished picture down, and draw differently for a small one: fewer ticks, shorter labels, bigger and fewer people. `<Drawing>` hands you its width and height in pixels; a chart in the figure takes its height from `var(--bench-h)`. On a phone a drawing and its chart stack; if both don't fit one screen, the drawing leads. Digits and people that carry meaning are never under 11px and 14px tall.
 
 ## Drawing
 

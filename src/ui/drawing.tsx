@@ -1,18 +1,33 @@
 import "ui-baseline/css/drawing.css";
-import type { ReactNode, SVGProps } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from "react";
 import { cx } from "../lib/cx.js";
 
-export interface DrawingProps extends Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" | "height"> {
-  /** Its size in its own units. 100 units should be about 100px on a laptop. */
-  width: number;
-  height: number;
+export interface DrawingProps extends Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" | "height" | "children"> {
+  /** Height over width: 0.4 for a wide scene, 1 for a board. It is less tall than that where the screen is short. */
+  ratio?: number;
   /** What the drawing shows now, in words. Leave it out only if the answer already says it. */
   label?: string;
-  children?: ReactNode;
+  /** Draws it for a box this big, in pixels. Work out every position from w and h, and draw fewer, bigger things when w is small. */
+  children: (w: number, h: number) => ReactNode;
 }
-/** The frame for anything drawn: a cup, a building, a coast. Give its shapes data-ink (drawing.css lists the seven). */
-export function Drawing({ width, height, label, className, children, ...rest }: DrawingProps) {
-  return <svg className={cx("ub-drawing", className)} viewBox={`0 0 ${width} ${height}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"} {...rest}>{children}</svg>;
+/** The frame for anything drawn: a cup, a building, a coast. One unit is one pixel. Give its shapes data-ink (drawing.css lists the seven). */
+export function Drawing({ ratio = 0.5, label, className, style, children, ...rest }: DrawingProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState({ w: 860, h: Math.round(860 * ratio) }); // a guess for the server; CSS already holds the right space
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect(), w = Math.floor(r.width), h = Math.floor(r.height);
+      if (w > 0 && h > 0) setBox((was) => (was.w === w && was.h === h ? was : { w, h }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return <svg ref={ref} className={cx("ub-drawing", className)} style={{ "--ratio": ratio, ...style } as CSSProperties} viewBox={`0 0 ${box.w} ${box.h}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"} {...rest}>{children(box.w, box.h)}</svg>;
 }
 
 const n = (v: number) => Math.round(v * 100) / 100;

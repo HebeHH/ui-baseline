@@ -74,7 +74,7 @@ const options = ["Health", "Defence", "Education"], links = [{ label: "Budget", 
 /** One entry per module, named after its file. */
 const ui: Record<string, ReactElement> = {
   bench: <Bench answer={<Answer figure="14 min" detail="Rough.">to wait</Answer>} figure={<i />} bar={<><Playback playing={false} onPlayingChange={() => {}} at={3} onAtChange={() => {}} max={9} track="Minute" steps speeds={["1×", "4×"]} onRestart={() => {}} /><BenchBar>x</BenchBar></>} rail={<BenchGroup label="Your tea" note="One">x</BenchGroup>} />,
-  drawing: <Drawing width={100} height={50} label="A person"><rect data-ink="object" width={9} height={9} /><Cut x={0} y={0} width={30} height={20} /><Cut x={0} y={0} width={30} height={20} run="across" on="solid" /><Person x={9} y={40} yours /><Person x={9} y={40} pose="asleep" flip behind /></Drawing>,
+  drawing: <Drawing ratio={0.4} label="A person">{(w, h) => <><rect data-ink="object" width={9} height={9} /><Cut x={0} y={0} width={30} height={20} /><Cut x={0} y={0} width={30} height={20} run="across" on="solid" /><Person x={9} y={40} yours /><Person x={9} y={40} pose="asleep" flip behind /><text x={w} y={h}>One</text></>}</Drawing>,
   accordion: <Accordion items={[{ value: "a", title: "Health", content: "Text" }]} />,
   alert: <><Alert title="Late">Text</Alert><Callout title="Note">Text</Callout></>,
   avatar: <><Avatar name="Health" /><AvatarGroup people={[{ name: "A B" }, { name: "C D" }]} max={1} /></>,

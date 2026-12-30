@@ -5,7 +5,7 @@ import type { IconName } from "./icon.js";
 export interface BenchProps {
     /** An <Answer>: what the reader's choices come to, in a sentence. */
     answer: ReactNode;
-    /** The drawing, or a drawing and its chart. Give the main svg the height var(--bench-h). */
+    /** A <Drawing>, or a drawing and its chart. */
     figure: ReactNode;
     /** The figure is two things that belong side by side: a drawing and its chart. */
     pair?: boolean;

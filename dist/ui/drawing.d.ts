@@ -1,15 +1,15 @@
 import "ui-baseline/css/drawing.css";
-import type { ReactNode, SVGProps } from "react";
-export interface DrawingProps extends Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" | "height"> {
-    /** Its size in its own units. 100 units should be about 100px on a laptop. */
-    width: number;
-    height: number;
+import { type ReactNode, type SVGProps } from "react";
+export interface DrawingProps extends Omit<SVGProps<SVGSVGElement>, "viewBox" | "width" | "height" | "children"> {
+    /** Height over width: 0.4 for a wide scene, 1 for a board. It is less tall than that where the screen is short. */
+    ratio?: number;
     /** What the drawing shows now, in words. Leave it out only if the answer already says it. */
     label?: string;
-    children?: ReactNode;
+    /** Draws it for a box this big, in pixels. Work out every position from w and h, and draw fewer, bigger things when w is small. */
+    children: (w: number, h: number) => ReactNode;
 }
-/** The frame for anything drawn: a cup, a building, a coast. Give its shapes data-ink (drawing.css lists the seven). */
-export declare function Drawing({ width, height, label, className, children, ...rest }: DrawingProps): import("react").JSX.Element;
+/** The frame for anything drawn: a cup, a building, a coast. One unit is one pixel. Give its shapes data-ink (drawing.css lists the seven). */
+export declare function Drawing({ ratio, label, className, style, children, ...rest }: DrawingProps): import("react").JSX.Element;
 /** One pull of the gouge: a sliver that starts at a point, widens and closes again. */
 export declare const gouge: (x1: number, y1: number, x2: number, y2: number, width: number, bend?: number) => string;
 export interface CutProps {

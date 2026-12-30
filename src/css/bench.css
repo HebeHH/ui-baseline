@@ -9,7 +9,7 @@
                                                      rail in columns        rail
     a phone held sideways:  figure | answer, bar, rail
 
-  --bench-h is the height for the main drawing at every size. Use it, and the bar under the figure stays on screen.
+  --bench-h is the most height the figure may take at each size, so that the bar under it stays on screen.
 */
 .ub-bench {
   --bench-h: clamp(calc(var(--space-16) * 5), 100vh - var(--space-16) * 6.5, calc(var(--space-16) * 8.5));
