@@ -1,1 +1,0 @@
-export{t as Tabs,n as slotFor}from"./tabs.CiCpUBJl.js";

@@ -1,1 +1,0 @@
-import{r}from"./rolldown-runtime.BLXQ4ufn.js";import{t}from"./react.BtYpAJzN.js";import{z as n}from"./useOpenInteractionType.Dt7TIfz7.js";var e=r(t(),1).forwardRef(function(r,t){let{children:e,container:i,className:a,render:o,style:s,...c}=r,{subtree:l}=n({container:i,ref:t,componentProps:r,elementProps:c,children:e});return l});export{e as t};

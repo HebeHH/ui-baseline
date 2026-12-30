@@ -1,1 +1,0 @@
-import{r}from"./rolldown-runtime.BLXQ4ufn.js";import{t}from"./react.BtYpAJzN.js";var n=r(t(),1);function e({controlled:r,default:t,name:e,state:i=`value`}){let{current:a}=n.useRef(r!==void 0),[o,s]=n.useState(()=>t);return[a&&r!==void 0?r:o,n.useCallback(r=>{a||s(r)},[])]}export{e as t};

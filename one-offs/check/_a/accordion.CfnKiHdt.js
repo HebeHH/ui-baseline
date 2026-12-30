@@ -1,1 +1,0 @@
-export{t as Accordion,n as AccordionItem,r as AccordionPanel,i as AccordionRoot,a as AccordionTrigger}from"./accordion.B2GbrnUJ.js";

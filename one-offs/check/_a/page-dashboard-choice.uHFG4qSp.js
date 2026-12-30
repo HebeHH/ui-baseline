@@ -1,1 +1,0 @@
-import{n}from"./state.Cv3pnOJf.js";var t=`budget.sectors`,e=`budget.ministries`,r=[];function i(){let[i]=n(t,{initial:r,persist:`url`}),[a,o]=n(e,{initial:r,persist:`url`});return{sectors:i,ministries:a,setMinistries:o,pick:n=>o(n===null?r:[n].flat())}}var a=(n,t)=>!n.length||n.includes(t);export{i as n,a as t};

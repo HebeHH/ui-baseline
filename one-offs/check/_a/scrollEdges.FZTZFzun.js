@@ -1,1 +1,0 @@
-import{t}from"./clamp.D0kAXd-u.js";function e(t,e){return Math.max(0,t-e)}function n(e,n){if(n<=0)return 0;let r=t(e,0,n),i=r,a=n-r,o=i<=1,s=a<=1;return o&&s?i<=a?0:n:o?0:s?n:r}export{n,e as t};
