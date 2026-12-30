@@ -21,17 +21,20 @@ Anything with inputs, play, a game or a graph to fiddle with goes on `layouts/Be
 | **Rail** | right; below on tablets and phones | `<BenchGroup>`s: settings first, then the reader's record (words found, games played, last try). |
 | **Notes** | under everything | Two or three `<BenchNote>`s. The last is "How rough this is" if any figure is a guess. |
 
+- **The answer answers the title.** Read them one after the other: "Can you walk to the island?" "47 min to spare. You get there and back with dry feet."
 - **The answer never moves and never changes form.** It is there before the reader does anything, while it runs and when it is over. Only its words change. Its figure is the one thing the page is about: "14 min", "5am", "2 in 3", "12 points". A verdict on the reader goes in the same sentence ("5.7 sheep apart. You got the ending right"). No second result elsewhere, no tick or cross icon beside it, no coloured panel.
-- **Open on a worked example, never on an empty one.** Start with sensible settings, a real answer and the drawing part-way through. A game opens on a finished sample round. No empty charts, no "nothing yet", no dash where a figure will be, no main button greyed out: if there is nothing to press yet, say in the bar what to do.
-- **One orange button on the page**, first in the bar, named for what it does here ("Pour", "Walk it", "Shake"). Everything else is a default or ghost button. If the thing to press is in the drawing (a door, a die), the bar says so in words.
+- **Open on a worked example, never on an empty one.** Start with sensible settings, a real answer and the drawing part-way through. No empty charts, no "nothing yet", no dash where a figure will be, no greyed-out main button. If the opening shows a result that nobody made, the answer's quiet line says "This is an example."
+- **Unless the page keeps a secret.** A guess, a puzzle or a game with a twist opens at the first move: everything drawn full size and ready to press, and the answer says what is at stake without giving it away ("3 doors, and one hides a car"). The answer's figure is something true from the start.
+- **One orange button on the page, always there,** first in the bar, for the page's main act ("Pour", "Walk it", "Shake", "I see lightning"). Its name stays the same from one press to the next. Playing something back is that button when it is the main act, and the small play button at the end of the bar when it isn't. Everything else is a default or ghost button. If the thing to press is in the drawing (a door, a die), the drawing makes that plain and the bar repeats it, small and grey, beside the button.
 - **At most two pictures at the top:** one drawing and one chart of the same thing, sharing an axis if they can. A third goes in the notes or goes away.
 - **One suggestion, in the answer's `action`:** a button that changes a setting to something worth seeing ("Put the lid on").
 - **The rail holds five controls at most.** Plain sliders with their value at the right, toggles for two to four short choices, a select for more. No hint text under a control unless it can't be used without one.
+- **No rail for the sake of it.** With one setting or none, put it in the bar and let the figure have the whole width. A page whose subject is a big scene, a board or a map should look like that. This is where pages may differ most from each other, so take it when the subject offers it.
 - **Fill the space or give it back.** Choose the drawing's `ratio` so that the picture touches the top and both sides of its box. If the rail is short, the figure isn't: no holes beside the figure, between the answer and the figure, or under the rail.
 
 ### Playing
 
-Use `usePlayback` and `<Playback>`: button, the value now, the track, speed. Normal speed runs the whole thing in 6 to 12 seconds. It doesn't start by itself. Dragging the track pauses it. Changing a setting keeps the place and keeps the answer up to date. Reduced motion goes straight to the end. The answer isn't read aloud while it plays (`live={!playing}`).
+Use `usePlayback` and `<Playback>`: button, the value now, the track, speed. Normal speed runs the whole thing in 6 to 12 seconds. It doesn't start by itself. Speeds, if any, are ½×, 1× and 4×. Dragging the track pauses it. Changing a setting keeps the place and keeps the answer up to date. Reduced motion goes straight to the end. The answer isn't read aloud while it plays (`live={!playing}`).
 
 Things move the way they would: they speed up and slow down (`--ease-in-out`), they don't bounce, fade in or slide from the side. Move the thing itself, not a panel. A change of state takes `--duration-base`; an object crossing the drawing takes as long as it needs.
 
@@ -48,14 +51,15 @@ Every interactive page has a drawing of its subject, and the drawing does work: 
 - **Two weights of line:** heavy round the outside of an object, fine for detail inside it. Nothing between.
 - **Simple solid shapes with one or two true details:** the handle and the thermometer, not the glaze. Corners are square or properly round.
 - **One texture,** `<Cut>`: a patch on the lower right of each main object, none on anything small. It is gouges in one look and dots in the other, so never draw your own hatching.
-- **People are `<Person>`,** always. The reader, or the one being followed, wears the orange coat.
+- **People are `<Person>`,** always. The reader, or the one being followed, wears the orange coat, and is big enough to find at a glance. Don't merge them with furniture: they stand in front of it, with an edge of paper round them.
 - **Pale areas** (sea, sky at the horizon, "asleep") use `tint` with a `--color-tint-N`. Two tints in one drawing at most.
 - **Nothing runs through words.** Text in a drawing or a chart has a halo (`<Drawing>` text has it; in a chart use `data-halo`), and sits clear of markers and edges.
 
 ## Colour
 
 - **Orange means yours, now.** The main button, the answer's figure, and in the figure the one thing the reader moves, picked or follows. Not "bad", not a category, not decoration, not every door. If three things are orange, two are wrong.
-- **In a chart the reader's line is series 1** (orange) with the heavier stroke. What it is compared with (last try, the average, the other rule) is ink: solid if it is real, dashed if it is expected or past. Only when three or more things compare do series 2 to 8 come in.
+- **In a chart the reader's line is series 1** (orange) with the heavier stroke. What it is compared with is ink: solid if it runs alongside, dashed if it is a reference. Only when three or more things compare do series 2 to 8 come in.
+- **Dashed means one thing:** a line to compare with, such as the last try, the average or a threshold. What hasn't happened yet isn't dashed: it is the same line, thinned (`--color-chart-context`), or not drawn.
 - **Kinds of time or place** (asleep, at work, sea, land) are tints with ink words on them, never the full chart colours. The plain or usual one is paper.
 - **Red and green** are for figures that went down or up. A bad result is said in words.
 - Selected is ink with paper words, in controls and in tables. Orange isn't used for selected rows, tabs or toggles.

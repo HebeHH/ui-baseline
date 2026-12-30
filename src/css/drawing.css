@@ -41,6 +41,8 @@
 .ub-person { fill: var(--color-ink); stroke: var(--color-ink); stroke-linecap: round; stroke-linejoin: round; }
 .ub-person > * { fill: none; }
 .ub-person > circle { fill: inherit; stroke: none; }
+.ub-person > [data-edge] { stroke: var(--halo, var(--color-ground)); }
+.ub-person > circle[data-edge] { fill: var(--halo, var(--color-ground)); stroke: none; }
 .ub-person > [data-coat] { stroke: var(--color-accent); }
 .ub-person[data-behind] { color: inherit; opacity: 0.45; }
 }

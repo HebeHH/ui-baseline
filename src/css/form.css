@@ -165,7 +165,7 @@ fieldset.ub-field > legend { float: left; width: 100%; padding: 0; }
 .ub-slider[data-inline] > .ub-slider-label { flex: none; white-space: nowrap; }
 .ub-slider[data-inline] > .ub-slider-control { flex: 1 1 var(--space-16); min-width: var(--space-16); }
 .ub-slider[data-inline] > .ub-slider-value { flex: none; min-width: var(--slider-value-width, 5ch); margin-left: 0; text-align: left; }
-.ub-slider[data-inline] > .ub-slider-scale { flex: 1 0 100%; }
+.ub-slider[data-inline] > .ub-slider-scale { flex: 1 1 100%; min-width: 0; }
 .ub-slider-control { display: flex; align-items: center; min-height: max(var(--size-control-sm), var(--space-6)); padding-inline: calc(var(--size-box) / 2); touch-action: pan-y; cursor: pointer; }
 .ub-slider-track { position: relative; width: 100%; height: var(--size-track); border-radius: var(--radius-bar); background: color-mix(in srgb, var(--color-ink) 24%, transparent); }
 .ub-slider-fill { height: 100%; border-radius: inherit; background: var(--color-accent); }

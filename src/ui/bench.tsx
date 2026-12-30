@@ -16,7 +16,7 @@ export interface BenchProps {
   pair?: boolean;
   /** Under the figure: a <Playback>, or a <BenchBar> with the main button first. */
   bar?: ReactNode;
-  /** Beside the figure: one or more <BenchGroup>. Settings first, then the reader's record. */
+  /** Beside the figure: one or more <BenchGroup>. Settings first, then the reader's record. Leave it out when there is only one setting: that goes in the bar. */
   rail?: ReactNode;
   className?: string;
 }
@@ -86,7 +86,7 @@ export interface PlaybackProps {
   format?: FormatSpec;
   /** Marks under the track. */
   scale?: boolean | number[];
-  /** Speeds, slowest first: ["1×", "4×"]. */
+  /** Speeds, slowest first. Use ["½×", "1×", "4×"], or leave them out. */
   speeds?: string[];
   speed?: string;
   onSpeedChange?: (speed: string) => void;
@@ -105,12 +105,14 @@ export function Playback({ playing, onPlayingChange, label = "Play", icon = "pla
   return (
     <div className="ub-playback" role="group" aria-label={track}>
       <Button className="ub-playback-go" variant="primary" icon={playing ? "pause" : icon} onClick={() => { if (done) onAtChange(min); onPlayingChange(!playing); }}>{playing ? "Pause" : done ? `${label} again` : label}</Button>
-      {steps && <><IconButton icon="chevron-left" label="One step back" variant="default" disabled={at <= min} onClick={() => move(-step)} /><IconButton icon="chevron-right" label="One step on" variant="default" disabled={at >= max} onClick={() => move(step)} /></>}
+      {steps && <span className="ub-playback-steps ub-playback-end"><IconButton icon="chevron-left" label="One step back" variant="default" disabled={at <= min} onClick={() => move(-step)} /><IconButton icon="chevron-right" label="One step on" variant="default" disabled={at >= max} onClick={() => move(step)} /></span>}
       <output className="ub-playback-now" style={{ "--now-width": `${wide}ch` } as CSSProperties}>{write(at)}</output>
       <div className="ub-playback-track"><Slider label={track} labelHidden output={false} min={min} max={max} step={step} value={Math.min(max, Math.max(min, at))} onValueChange={(v) => { onPlayingChange(false); onAtChange(v); }} format={format} scale={scale} /></div>
+      {(speeds || onRestart || children) && <span className="ub-playback-end">
       {speeds && <ToggleGroup label="Speed" labelHidden size="sm" options={speeds} value={speed ?? speeds[0]!} onValueChange={onSpeedChange} />}
       {onRestart && <IconButton icon="undo" label="Back to the start" onClick={onRestart} />}
       {children}
+      </span>}
     </div>
   );
 }

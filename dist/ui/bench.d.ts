@@ -11,7 +11,7 @@ export interface BenchProps {
     pair?: boolean;
     /** Under the figure: a <Playback>, or a <BenchBar> with the main button first. */
     bar?: ReactNode;
-    /** Beside the figure: one or more <BenchGroup>. Settings first, then the reader's record. */
+    /** Beside the figure: one or more <BenchGroup>. Settings first, then the reader's record. Leave it out when there is only one setting: that goes in the bar. */
     rail?: ReactNode;
     className?: string;
 }
@@ -63,7 +63,7 @@ export interface PlaybackProps {
     format?: FormatSpec;
     /** Marks under the track. */
     scale?: boolean | number[];
-    /** Speeds, slowest first: ["1×", "4×"]. */
+    /** Speeds, slowest first. Use ["½×", "1×", "4×"], or leave them out. */
     speeds?: string[];
     speed?: string;
     onSpeedChange?: (speed: string) => void;

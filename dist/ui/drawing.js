@@ -56,8 +56,8 @@ const POSES = {
     sit: ["M0 -.52V-.3", "M.02 -.28H.22V-.05M.06 -.5L.2 -.38", 0, -0.73],
     asleep: ["M-.2 -.1H.1", "M.1 -.07H.46", -0.4, -0.12],
 };
-/** The one way to draw a person. */
+/** The one way to draw a person. A thin edge of paper keeps them clear of whatever they stand in front of. */
 export function Person({ x, y, height = 40, pose = "stand", yours, behind, flip }) {
     const [torso, limbs, hx, hy] = POSES[pose];
-    return (_jsxs("g", { className: "ub-person", "data-behind": behind ? "" : undefined, transform: `translate(${n(x)} ${n(y)}) scale(${flip ? -height : height} ${height})`, children: [_jsx("path", { strokeWidth: 0.09, d: limbs }), _jsx("path", { strokeWidth: 0.25, d: torso }), yours && _jsx("path", { "data-coat": "", strokeWidth: 0.17, d: torso }), _jsx("circle", { cx: hx, cy: hy, r: 0.11 })] }));
+    return (_jsxs("g", { className: "ub-person", "data-behind": behind ? "" : undefined, transform: `translate(${n(x)} ${n(y)}) scale(${flip ? -height : height} ${height})`, children: [_jsx("path", { "data-edge": "", strokeWidth: 0.13, d: limbs }), _jsx("path", { "data-edge": "", strokeWidth: 0.29, d: torso }), _jsx("circle", { "data-edge": "", cx: hx, cy: hy, r: 0.13 }), _jsx("path", { strokeWidth: 0.09, d: limbs }), _jsx("path", { strokeWidth: 0.25, d: torso }), yours && _jsx("path", { "data-coat": "", strokeWidth: 0.17, d: torso }), _jsx("circle", { cx: hx, cy: hy, r: 0.11 })] }));
 }

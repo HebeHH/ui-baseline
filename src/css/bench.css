@@ -9,6 +9,8 @@
                                                      rail in columns        rail
     a phone held sideways:  figure | answer, bar, rail
 
+  A page with nothing for the rail leaves it out, and the figure has the whole width.
+
   --bench-h is the most height the figure may take at each size, so that the bar under it stays on screen.
 */
 .ub-bench {
@@ -22,7 +24,7 @@
 .ub-bench-figure { grid-area: figure; min-width: 0; display: grid; gap: var(--space-4) var(--space-6); }
 /* a drawing and its chart, side by side while there is room for both */
 .ub-bench-figure[data-pair] { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 5)), 1fr)); }
-.ub-bench-bar { grid-area: bar; min-width: 0; }
+.ub-bench-bar { grid-area: bar; min-width: 0; container-type: inline-size; }
 .ub-bench-rail { grid-area: rail; min-width: 0; display: grid; gap: var(--space-5) var(--space-6); align-content: start; }
 .ub-bench-group { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .ub-bench-group > h2, .ub-bench-group > h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding-bottom: var(--space-1); border-bottom: var(--border-width-hair) solid var(--color-rule-strong); font: var(--font-weight-label) var(--text-label) / var(--leading-snug) var(--font-label); }
@@ -40,6 +42,12 @@
 .ub-playback-go { min-width: calc(var(--space-16) * 1.75); }
 .ub-playback-now { flex: none; min-width: var(--now-width, 5ch); font: var(--font-weight-figure) var(--text-lg) / var(--leading-none) var(--font-figure); font-variant-numeric: var(--numeric); white-space: nowrap; }
 .ub-playback-track { flex: 1 1 calc(var(--space-16) * 3); min-width: 0; }
+.ub-playback-end { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+/* with speeds or steps in it, a narrow bar gives the track a line of its own and keeps the buttons together on the first */
+@container (max-width: 640px) {
+  .ub-playback:has(> .ub-playback-end, > .ub-playback-steps) > .ub-playback-track { flex-basis: 100%; order: 1; }
+  .ub-playback > .ub-playback-end { margin-left: auto; }
+}
 
 /* what sits under the bench: even columns, each under the same thin ink line */
 .ub-bench-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 4)), 1fr)); gap: var(--space-6) var(--space-6); padding-top: var(--space-8); }
@@ -55,11 +63,17 @@
   .ub-bench-group:only-child > .ub-bench-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 4)), 1fr)); }
 }
 .ub-bench-fields { display: grid; gap: var(--space-4) var(--space-6); align-items: start; }
+/* the group's own line is enough */
+.ub-bench-fields .ub-facts { border-top: 0; margin-top: calc(var(--space-1-5) * -1); }
 @media (max-width: 640px) {
   .ub-bench { --bench-h: clamp(calc(var(--space-16) * 3.75), 42vh, calc(var(--space-16) * 6)); }
-  /* the answer stays in view while the settings further down change it */
-  .ub-bench-answer { position: sticky; top: var(--sticky-top, 0px); z-index: var(--z-sticky); margin-inline: calc(var(--layout-gutter) * -1); padding: var(--space-2) var(--layout-gutter); margin-top: calc(var(--space-2) * -1); background: var(--color-ground); }
-  .ub-answer { min-height: 0; }
+  .ub-bench, .ub-bench:not(:has(> .ub-bench-rail)) { display: flex; flex-direction: column; align-items: stretch; }
+  .ub-bench > * { flex: none; }
+  /* only the answer's own line stays in view while the settings further down change it: the rest of it scrolls away */
+  .ub-bench > .ub-bench-answer, .ub-bench > .ub-bench-answer .ub-answer { display: contents; }
+  .ub-answer-words { display: contents; }
+  .ub-answer-line { position: sticky; top: var(--sticky-top, 0px); z-index: var(--z-sticky); margin: calc(var(--space-3) * -1) calc(var(--layout-gutter) * -1) 0; padding: var(--space-2) var(--layout-gutter); background: var(--color-ground); border-bottom: var(--border-width-hair) solid var(--color-rule); }
+  .ub-answer > .ub-btn { align-self: start; }
   .ub-answer-line { font-size: var(--text-md); }
   .ub-answer-figure { font-size: var(--text-lg); }
   .ub-answer-detail { font-size: var(--text-sm); }
@@ -67,11 +81,11 @@
 }
 /* a phone held sideways: the figure takes the height, everything that steers it scrolls beside it */
 @media (max-height: 480px) and (orientation: landscape) {
-  .ub-bench { --bench-h: max(calc(var(--space-16) * 3.5), 100vh - var(--space-6)); grid-template: "figure answer" auto "figure bar" auto "figure rail" 1fr / minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--space-5); }
+  .ub-bench { --bench-h: max(calc(var(--space-16) * 3.5), 100vh - var(--space-16) * 2); grid-template: "figure answer" auto "figure bar" auto "figure rail" 1fr / minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--space-5); }
   .ub-bench:not(:has(> .ub-bench-rail)) { grid-template: "figure answer" auto "figure bar" 1fr / minmax(0, 3fr) minmax(0, 2fr); }
   .ub-bench-figure { position: sticky; top: var(--space-3); }
   .ub-bench-figure[data-pair] { position: static; grid-template-columns: minmax(0, 1fr); }
-  .ub-bench-answer { position: static; margin: 0; padding: 0; }
+  .ub-answer-line { position: static; margin: 0; padding: 0; border: 0; }
   .ub-answer { min-height: 0; }
   .ub-answer-line { font-size: var(--text-md); }
   .ub-answer-figure { font-size: var(--text-lg); }

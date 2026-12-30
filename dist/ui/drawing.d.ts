@@ -48,6 +48,6 @@ export interface PersonProps {
     behind?: boolean;
     flip?: boolean;
 }
-/** The one way to draw a person. */
+/** The one way to draw a person. A thin edge of paper keeps them clear of whatever they stand in front of. */
 export declare function Person({ x, y, height, pose, yours, behind, flip }: PersonProps): import("react").JSX.Element;
 export {};

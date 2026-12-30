@@ -85,11 +85,12 @@ export interface PersonProps {
   behind?: boolean;
   flip?: boolean;
 }
-/** The one way to draw a person. */
+/** The one way to draw a person. A thin edge of paper keeps them clear of whatever they stand in front of. */
 export function Person({ x, y, height = 40, pose = "stand", yours, behind, flip }: PersonProps) {
   const [torso, limbs, hx, hy] = POSES[pose];
   return (
     <g className="ub-person" data-behind={behind ? "" : undefined} transform={`translate(${n(x)} ${n(y)}) scale(${flip ? -height : height} ${height})`}>
+      <path data-edge="" strokeWidth={0.13} d={limbs} /><path data-edge="" strokeWidth={0.29} d={torso} /><circle data-edge="" cx={hx} cy={hy} r={0.13} />
       <path strokeWidth={0.09} d={limbs} /><path strokeWidth={0.25} d={torso} />{yours && <path data-coat="" strokeWidth={0.17} d={torso} />}<circle cx={hx} cy={hy} r={0.11} />
     </g>
   );
