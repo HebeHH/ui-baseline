@@ -12,5 +12,5 @@ const sets={
  devices:[f(344,882,.8,L,M,0,"fold closed 344x882"),f(673,841,.8,L,M,0,"fold open 673x841"),f(768,1024,.7,L,M,0,"iPad upright 768x1024"),f(844,390,.75,L,M,0,"phone sideways 844x390"),f(1024,768,.7,L,M,0,"iPad sideways 1024x768")]};
 setTimeout(()=>{for(const x of sets[set]){const g=document.createElement("figure");g.innerHTML=`<figcaption>${x.name}</figcaption><div class=b style="width:${x.w*x.k}px;height:${x.h*x.k}px"><iframe tabindex=-1 width=${x.w} height=${x.h} style="transform:scale(${x.k})"></iframe></div>`;
  const i=g.querySelector("iframe");i.onload=()=>{const d=i.contentDocument.documentElement;if(x.w<1100)d.append(Object.assign(document.createElement('style'),{textContent:'::-webkit-scrollbar{display:none}'}));const go=()=>{d.dataset.look=x.look;d.dataset.mode=x.mode;i.contentWindow.scrollTo({top:x.y,behavior:"instant"});};go();setTimeout(go,900);const over=d.scrollWidth-i.contentWindow.innerWidth;if(over>0)g.querySelector("figcaption").textContent+=`  (SCROLLS SIDEWAYS by ${over})`;};
- i.src=p.replace(/[^\w./-]/g,"")+"/?v="+(q.get("v")||1);document.getElementById("s").append(g);}},3500);
+ i.src=p.replace(/[^\w./-]/g,"")+"/?v="+(q.get("v")||1);document.getElementById("s").append(g);}},7000);
 </script>
